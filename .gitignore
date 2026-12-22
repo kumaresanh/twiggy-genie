@@ -1,0 +1,12 @@
+node_modules/
+coverage/
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store

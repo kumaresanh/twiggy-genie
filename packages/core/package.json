@@ -1,0 +1,14 @@
+{
+  "name": "@twiggy/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure ordering rules: no database, network, clock or framework.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
