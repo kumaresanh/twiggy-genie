@@ -1,6 +1,8 @@
-import { parseSearchQuery } from "@twiggy/core";
+import { dishFamily, parseSearchQuery } from "@twiggy/core";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
+
+const GUEST = { guest: "Bengaluru" } as const;
 
 let twiggy: Twiggy;
 beforeAll(async () => {
@@ -169,6 +171,61 @@ test.each([
   expect(await search(counted)).toEqual(expected);
 });
 
+test.each(["show me dosas", "give me a dosa please", "I would like this dosa"])(
+  "%j is a search for dosa",
+  async (query) => {
+    const { call } = await signedIn();
+    const { body } = await call("search_restaurants", { query });
+    expect(body).toMatchObject({ match: "exact", applied: { words: ["dosa"] } });
+  },
+);
+
+test("sorts by what matters most, and shows the cheapest portion otherwise", async () => {
+  const { call } = await signedIn();
+  const first = async (query: string) => {
+    const [place] = (await call("search_restaurants", { query })).body.restaurants;
+    return { restaurant_id: place.restaurant_id, ...place.dishes[0] };
+  };
+  const { restaurants } = (await call("search_restaurants", { query: "dosa", limit: 20 })).body;
+  const places: { restaurant_id: string }[] = restaurants;
+  const menus = await Promise.all(
+    places.map((place) => twiggy.commerce.getMenu(GUEST, place.restaurant_id)),
+  );
+  const dosas = menus.flatMap(({ dishes }) => dishes.filter(({ name }) => name.includes("Dosa")));
+  expect((await first("cheapest dosa")).price).toBe(Math.min(...dosas.map(({ price }) => price)));
+  const ratings = dosas.map(({ rating }) => rating);
+  expect((await first("best rated dosa")).rating).toBe(Math.max(...ratings));
+  const { name, price, restaurant_id } = await first("masala dosa");
+  const menu = menus.find(({ restaurant }) => restaurant.restaurant_id === restaurant_id);
+  const portions = menu?.dishes.filter((dish) => dishFamily(dish.name) === dishFamily(name)) ?? [];
+  expect(price).toBe(Math.min(...portions.map((portion) => portion.price)));
+});
+
+test("names the closest dish and the one limit in its way", async () => {
+  const { call } = await signedIn();
+  const { body } = await call("search_restaurants", { query: "dosa under 100" });
+  const [nearest, ...others] = body.nearest;
+  expect(others).toEqual([]);
+  expect(nearest).toMatchObject({ limit: "max_price", asked: 100, needed: nearest.dish.price });
+  const retry = { query: `dosa under ${nearest.needed}` };
+  expect((await call("search_restaurants", retry)).body.match).toBe("exact");
+  const cheaper = { query: `dosa under ${nearest.needed - 1}` };
+  expect((await call("search_restaurants", cheaper)).body.match).toBe("alternatives");
+});
+
+test("the closest dish never breaks a diet or an allergy", async () => {
+  const { call } = await signedIn({ diet: "veg", allergens: ["dairy"], city: "Mumbai" });
+  const { body } = await call("search_restaurants", { query: "butter chicken under 50" });
+  expect(body).toMatchObject({ match: "none", nearest: [] });
+});
+
+test("says which word nobody has", async () => {
+  const { call } = await signedIn();
+  const { body } = await call("search_restaurants", { query: "paneer pizza" });
+  expect(body.match).toBe("alternatives");
+  expect(body.notes[0]).toBe("No restaurant that delivers here has: pizza.");
+});
+
 test("finds a dish by name, spelling variants included", async () => {
   const { call } = await signedIn({ city: "Mumbai" });
   const { body } = await call("search_restaurants", { query: "chicken biriyanis for two" });
@@ -213,6 +270,32 @@ test("search shows distinct dishes and leaves every portion in the menu", async 
   expect(
     menu.dishes.filter(({ name }) => name.startsWith("Mysore Masala Dosa")).length,
   ).toBeGreaterThan(1);
+});
+
+test.each([
+  ["order 10 paneer biryanis for the office", "Paneer Biryani"],
+  ["2 plates of chicken biryani", "Hyderabadi Chicken Biryani"],
+  ["chicken biryani for two people", "Hyderabadi Chicken Biryani"],
+  ["paneer biryani, price does not matter", "Paneer Biryani"],
+  ["a dozen idli", "Idli Sambar"],
+  ["one plate idli", "Idli Sambar"],
+  ["one more masala dosa", "Masala Dosa"],
+  ["masala dosa for my wife tomorrow", "Masala Dosa"],
+])("%j is an exact match in three cities", async (query, name) => {
+  for (const guest of ["Mumbai", "Hyderabad", "Chennai"] as const) {
+    const found = await twiggy.commerce.searchRestaurants(
+      { guest },
+      { query, limit: 5, exclude_allergens: [] },
+    );
+    expect(found.match).toBe("exact");
+    expect(found.restaurants[0]?.dishes[0]?.name).toContain(name);
+  }
+});
+
+test("two dishes in one search are explained, not called unavailable", async () => {
+  const { call } = await signedIn();
+  const { body } = await call("search_restaurants", { query: "medu vada and masala dosa" });
+  expect(body.notes).toEqual([expect.stringContaining("one dish at a time")]);
 });
 
 test("is honest when nothing matches", async () => {

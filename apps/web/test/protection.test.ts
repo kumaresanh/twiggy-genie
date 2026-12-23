@@ -38,6 +38,55 @@ async function instance() {
 }
 const login = () => ({ email: `${randomUUID()}@test.invalid`, password: randomUUID() });
 
+test("a demo signs in a fresh customer with a usual and no pending cart", async () => {
+  const { startDemo } = await import("../src/server/demo.ts");
+  const { createAuth } = await import("../src/server/auth.ts");
+  const { db, commerce } = twiggy;
+  const auth = createAuth(db);
+  const start = (origin: string) =>
+    startDemo(
+      new Request(`${SITE}/login/demo`, {
+        method: "POST",
+        headers: { origin, "x-forwarded-for": "203.0.113.20" },
+      }),
+      db,
+      auth,
+    );
+  expect((await start("https://other.test")).status).toBe(403);
+  const users = new Set<string>();
+  for (let i = 0; i < 2; i++) {
+    const result = await start(SITE);
+    expect(result.status).toBe(204);
+    const cookies = result.headers.getSetCookie();
+    expect(cookies.join()).toMatch(/HttpOnly/i);
+    const cookie = cookies.map((value) => value.split(";")[0]).join("; ");
+    const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
+    if (!session) throw new Error("Missing session");
+    const id = session.user.id;
+    users.add(id);
+    expect(await commerce.getProfile(id)).toMatchObject({
+      city: "Bengaluru",
+      diet: "veg",
+      allergens: ["peanut"],
+      budget: 500,
+    });
+    expect((await commerce.viewCart(id)).items).toEqual([]);
+    const { orders } = await commerce.listOrders(id);
+    expect(orders.map((order) => order.status)).toEqual(["DELIVERED", "DELIVERED"]);
+    expect(orders[0]?.items).toEqual(orders[1]?.items);
+    expect(orders[0]?.items).toHaveLength(1);
+    expect(orders[0]?.placed_at).not.toEqual(orders[1]?.placed_at);
+  }
+  expect(users.size).toBe(2);
+
+  const key = "eval-token:203.0.113.20";
+  const [limit] = await db.select().from(schema.rateLimits).where(eq(schema.rateLimits.key, key));
+  expect(limit?.count).toBe(2);
+  expect(limit?.resetsAt.getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
+  await db.update(schema.rateLimits).set({ count: 200 }).where(eq(schema.rateLimits.key, key));
+  expect((await start(SITE)).status).toBe(429);
+});
+
 test("a huge name is cut before it reaches the database", async () => {
   const send = await instance();
   const user = login();

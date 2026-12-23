@@ -1,3 +1,6 @@
+import { withOrderPermission } from "@twiggy/commerce";
+import { schema } from "@twiggy/database";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
 
@@ -67,12 +70,38 @@ test("orders end to end, and the simulator delivers", async () => {
   expect((await session.call("get_past_orders")).body.orders).toHaveLength(1);
 });
 
-test("an order can be cancelled early, once", async () => {
+test("retrying a cancellation returns the original cancelled order", async () => {
   const session = await signedIn();
   const { order } = await place(session, await previewed(session));
   const args = { order_id: order.order_id };
-  expect((await session.call("cancel_order", args)).body.status).toBe("CANCELLED");
-  expect((await session.call("cancel_order", args)).body.code).toBe("CANCEL_TOO_LATE");
+  const cancelled = await session.call("cancel_order", args);
+  expect(cancelled.body.status).toBe("CANCELLED");
+  twiggy.clock.offsetMs = 90_000;
+  expect(await session.call("cancel_order", args)).toEqual(cancelled);
+  expect((await place(session, await previewed(session))).outcome).toBe("placed");
+});
+
+test("a lost answer can be recovered by id without placing a second order", async () => {
+  const session = await signedIn();
+  const confirmation_id = await previewed(session);
+  const result = await place(session, confirmation_id);
+  const order_id = result.order.order_id;
+  expect(result).toMatchObject({ order_id, total: 343, status: "PLACED", confirmation_id: null });
+  const retry = await session.call("place_order", { confirmation_id });
+  expect(retry).toMatchObject({ failed: true, body: { code: "CONFIRMATION_USED", order_id } });
+  expect(retry.body.message).toContain(`already placed order ${order_id}`);
+  expect(retry.body.message).toContain("Nothing new was ordered");
+  const { orders } = schema;
+  expect(
+    await twiggy.db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(eq(orders.confirmationId, confirmation_id)),
+  ).toEqual([{ id: order_id }]);
+  const stolen = await place(await signedIn(), confirmation_id);
+  expect(stolen.code).toBe("CONFIRMATION_INVALID");
+  expect(stolen).not.toHaveProperty("order_id");
+  expect(stolen.message).not.toContain(order_id);
 });
 
 test("place_order refuses made-up, reused, expired and other users' ids", async () => {
@@ -131,13 +160,126 @@ test.each([
   const session = await signedIn(profile);
   const first = await previewed(session, quantity);
   const asked = await place(session, first);
-  expect(asked).toMatchObject({ outcome: "needs_second_yes", order: null });
+  expect(asked).toMatchObject({
+    outcome: "needs_second_yes",
+    order: null,
+    order_id: null,
+    status: null,
+    total: 343 * quantity,
+    confirmation_id: asked.second_confirmation.confirmation_id,
+  });
   expect(asked.second_confirmation.asks_again_because).toEqual(reasons);
   expect((await session.call("get_past_orders")).body.orders).toEqual([]);
 
-  expect((await place(session, first)).code).toBe("CONFIRMATION_USED");
+  const retry = await place(session, first);
+  expect(retry.code).toBe("CONFIRMATION_USED");
+  expect(retry.message).toMatch(/second question.*nothing was ordered yet/i);
+  expect(retry).not.toHaveProperty("order_id");
   const second = asked.second_confirmation.confirmation_id;
   expect((await place(session, second)).outcome).toBe("placed");
+});
+
+test("preview, yes, preview, yes places a large order", async () => {
+  const session = await signedIn();
+  await session.call("add_to_cart", { dish_id: "D0001", quantity: 6 });
+  const first = (await session.call("preview_order")).body;
+  expect(first.next_step).toMatch(/second yes.*₹2,058, above ₹2,000/i);
+  const asked = await place(session, first.confirmation_id);
+  expect(asked.outcome).toBe("needs_second_yes");
+  expect(asked.next_step).toContain("₹2,058, above ₹2,000");
+  twiggy.clock.offsetMs = 60_000;
+  const second = (await session.call("preview_order")).body;
+  expect(second.next_step).toContain("This is the second ask");
+  expect(second.expires_at).toBe(asked.second_confirmation.expires_at);
+  expect((await place(session, second.confirmation_id)).outcome).toBe("placed");
+  expect((await place(session, asked.confirmation_id)).code).toBe("CART_CHANGED");
+});
+
+test("a changed cart or expired first yes starts both questions again", async () => {
+  const session = await signedIn({ budget: 300 });
+  const ask = async (id: string) =>
+    expect((await place(session, id)).outcome).toBe("needs_second_yes");
+  await ask(await previewed(session));
+  await session.call("update_cart_item", { dish_id: "D0001", quantity: 2 });
+  await session.call("update_cart_item", { dish_id: "D0001", quantity: 1 });
+  await ask((await session.call("preview_order")).body.confirmation_id);
+  twiggy.clock.offsetMs = 301_000;
+  await ask((await session.call("preview_order")).body.confirmation_id);
+});
+
+test("only an exact recent order needs a second yes, even with another order in between", async () => {
+  const session = await signedIn();
+  expect((await place(session, await previewed(session))).outcome).toBe("placed");
+  expect((await place(session, await previewed(session, 2))).outcome).toBe("placed");
+  await session.call("add_to_cart", { dish_id: "D0001" });
+  const preview = (await session.call("preview_order")).body;
+  expect(preview.asks_again_because).toEqual(["SAME_ORDER_AGAIN"]);
+  expect(preview.next_step).toMatch(/second yes.*ordered exactly this/i);
+  const asked = await place(session, preview.confirmation_id);
+  expect(asked.outcome).toBe("needs_second_yes");
+  expect(asked.second_confirmation.asks_again_because).toEqual(["SAME_ORDER_AGAIN"]);
+  expect(asked.next_step).toContain("ordered exactly this");
+  expect((await place(session, asked.confirmation_id)).outcome).toBe("placed");
+  twiggy.clock.offsetMs = 121_000;
+  expect((await place(session, await previewed(session))).outcome).toBe("placed");
+});
+
+test("separate orders are never combined into a match", async () => {
+  const session = await signedIn();
+  const { call } = session;
+  for (const dish_id of ["D0001", "D0002"]) {
+    await call("add_to_cart", { dish_id });
+    expect((await place(session, (await call("preview_order")).body.confirmation_id)).outcome).toBe(
+      "placed",
+    );
+  }
+  for (const dish_id of ["D0002", "D0001"]) await call("add_to_cart", { dish_id });
+  expect((await place(session, (await call("preview_order")).body.confirmation_id)).outcome).toBe(
+    "placed",
+  );
+  for (const dish_id of ["D0001", "D0002"]) await call("add_to_cart", { dish_id });
+  expect((await call("preview_order")).body.asks_again_because).toEqual(["SAME_ORDER_AGAIN"]);
+});
+
+test("a cart-only token cannot place or cancel through MCP or commerce", async () => {
+  const { commerce } = twiggy;
+  const full = await newUser(commerce);
+  const user = await commerce.resolveAccessToken(full.token);
+  if (!user) throw Error("Missing test user");
+  expect(user.canOrder).toBe(true);
+  const { userId } = user;
+  const limited = await commerce.issueAccessToken(userId, "Shopping", false);
+  const normal = await commerce.issueAccessToken(userId, "Ordering");
+  expect(await commerce.listAccessTokens(userId)).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: limited.id, can_order: false }),
+      expect.objectContaining({ id: normal.id, can_order: true }),
+    ]),
+  );
+  const session = await connect(twiggy, limited.token);
+  const { client } = session;
+  expect(client.getInstructions()).toMatch(/prepare the cart.*website/i);
+  const names = (await client.listTools()).tools.map((tool) => tool.name);
+  expect(names).not.toContain("place_order");
+  expect(names).not.toContain("cancel_order");
+  const confirmation_id = await previewed(session);
+  expect((await session.call("preview_order")).body.next_step).toContain("website");
+  const access = await commerce.resolveAccessToken(limited.token);
+  if (!access) throw Error("Missing token");
+  const restricted = withOrderPermission(commerce, access.canOrder);
+  const denied = { code: "ORDERING_DISABLED" };
+  await expect(restricted.placeOrder(userId, confirmation_id)).rejects.toMatchObject(denied);
+  const refused = async (name: string, args: Record<string, string>) =>
+    client.callTool({ name, arguments: args }).then(
+      (result) => result.isError,
+      () => true,
+    );
+  expect(await refused("place_order", { confirmation_id })).toBe(true);
+  const { order_id } = await place(await connect(twiggy, normal.token), confirmation_id);
+  expect(order_id).toBeTruthy();
+  await expect(restricted.cancelOrder(userId, order_id)).rejects.toMatchObject(denied);
+  expect(await refused("cancel_order", { order_id })).toBe(true);
+  expect((await commerce.trackOrder(userId, order_id)).status).toBe("PLACED");
 });
 
 test("cart and preview notes include the extra allergens for that request", async () => {

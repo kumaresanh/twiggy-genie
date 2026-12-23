@@ -13,7 +13,7 @@ import {
 
 test("safety limits add up, and the stricter diet wins", () => {
   const jain = readLimits("jain food only").avoid;
-  const later = addAvoid(jain, readLimits("veg dosa, no peanuts").avoid);
+  const later = addAvoid(jain, readLimits("veg dosa, no peanuts"));
   expect(later).toEqual({ diet: "jain", allergens: ["peanut"] });
   const wish = readLimits("veg dosa").wishes.diet;
   expect(restrictionsOf(later, wish)).toEqual({ diet: "jain", exclude_allergens: ["peanut"] });
@@ -22,12 +22,37 @@ test("safety limits add up, and the stricter diet wins", () => {
 test.each(["I am vegetarian", "I'm veg", "hum veg hai", "मैं शाकाहारी हूँ"])(
   "%j lasts for the chat",
   (text) => {
-    expect(readLimits(text)).toEqual({ avoid: { diet: "veg", allergens: [] }, wishes: {} });
+    expect(readLimits(text)).toMatchObject({ avoid: { diet: "veg", allergens: [] }, wishes: {} });
   },
 );
 
+test.each([
+  ["nuts are fine", ["egg", "onion"]],
+  ["egg is ok, but no nuts", ["peanut", "tree_nut", "onion"]],
+  ["Remove that restriction", []],
+  ["I am not allergic to anything", []],
+  ["I can eat anything except egg", ["egg"]],
+  ["no, that is wrong", ["peanut", "tree_nut", "egg", "onion"]],
+])("%j takes back a limit of this chat", (text, kept) => {
+  const before = { diet: null, allergens: ["peanut", "tree_nut", "egg", "onion"] };
+  expect(addAvoid(before, readLimits(text)).allergens.toSorted()).toEqual(kept.toSorted());
+});
+
+test.each([
+  ["forget the limit", {}],
+  ["price does not matter, place the order", {}],
+  ["any price is fine", {}],
+  ["paise ki tension nahi", {}],
+  ["forget the limit, under 500 is fine", { max_price: 500 }],
+  ["forget it", { max_price: 300, priceFor: "cart" }],
+])("%j drops only the price wish", (text, price) => {
+  const before: Wishes = { max_price: 300, priceFor: "cart", max_spice: 2 };
+  expect(addWishes(before, readLimits(text))).toEqual({ ...price, max_spice: 2 });
+  expect(readLimits(text).avoid).toEqual({ diet: null, allergens: [] });
+});
+
 test("'veg dosa' is only a wish", () => {
-  expect(readLimits("veg dosa")).toEqual({
+  expect(readLimits("veg dosa")).toMatchObject({
     avoid: { diet: null, allergens: [] },
     wishes: { diet: "veg" },
   });
@@ -102,12 +127,12 @@ test.each<[string, Wishes]>([
 
 test("newer wishes replace older ones of the same kind", () => {
   const before = readLimits("something spicy under 300 each").wishes;
-  expect(addWishes(before, readLimits("less spicy").wishes)).toEqual({
+  expect(addWishes(before, readLimits("less spicy"))).toEqual({
     max_price: 300,
     priceFor: "plate",
     max_spice: 2,
   });
-  expect(addWishes(before, readLimits("under 500").wishes)).toEqual({
+  expect(addWishes(before, readLimits("under 500"))).toEqual({
     max_price: 500,
     min_spice: 3,
   });

@@ -13,17 +13,19 @@ import {
   updateCartItemInput,
 } from "@twiggy/core";
 import { tool } from "ai";
-import { showPreview } from "../actions.ts";
+import { showPreview } from "../actions/checkout.ts";
 import {
   type ConversationState,
   dishesInMenu,
   dishesInOrder,
   dishesInSearch,
+  dishesNearby,
   type KnownDish,
   remember,
 } from "../memory/state.ts";
 import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
-import { SEE_ABOVE, statusOf } from "../prompts/replies.ts";
+import { type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
+import { replaceCart, SEE_ABOVE, statusOf, takeNearest } from "../prompts/replies.ts";
 import { type InputOf, type OutputOf, Refusal, type ToolName, type Twiggy } from "./connection.ts";
 import {
   cartSummary,
@@ -43,22 +45,20 @@ export interface Turn {
   readonly wishes: Wishes;
   readonly cartBefore: CartView;
   cart: CartView;
-  /** From the user's own words, see policy/permission.ts. */
-  readonly cancellable: ReadonlySet<string>;
-  readonly mayReplaceCart: boolean;
-  readonly mayRemoveDish: boolean;
   /** The cart changed after the last preview, so the user has not seen it as it is now. */
   needsPreview: boolean;
+  /** What code asks at the end, so that a plain yes can only mean this. See `state.open`. */
+  question: string | null;
   /** What code says about the last tool when the model says nothing. */
   outcome: string | null;
-  cancelled: boolean;
 }
 
 const say = (value: string) => ({ type: "text" as const, value });
 
 /**
- * The tools the model may use. `place_order` is not one of them: only code calls it, after the
- * user's own yes to a preview from an earlier message. Prompts cannot talk around a missing tool.
+ * The tools the model may use. `place_order` and `cancel_order` are not among them: nobody can undo
+ * these, so only code calls them, after the user's own words. A prompt cannot talk around a missing
+ * tool. The model may change the cart freely, because the user sees it before saying yes.
  */
 export async function createToolbox(twiggy: Twiggy, turn: Turn) {
   const { state, wishes } = turn;
@@ -85,16 +85,15 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     return order;
   }
 
+  function ask(offer: Offer | null, question: string | null) {
+    state.open = offer && { about: "offer", offer };
+    turn.question = question;
+  }
+
   /** From the first attempt on, an earlier preview in this message no longer counts. */
-  async function changeCart(
-    removesDish: boolean,
-    change: () => Promise<CartView>,
-  ): Promise<CartView> {
-    if (removesDish && !turn.mayRemoveDish) {
-      throw new Refusal("ASK_FIRST", "Ask the user before removing or swapping a dish.");
-    }
-    if (state.waitingFor) {
-      state.waitingFor = null;
+  async function changeCart(change: () => Promise<CartView>): Promise<CartView> {
+    if (state.open?.about === "preview") {
+      state.open = null;
       turn.needsPreview = true;
     }
     const cart = await change();
@@ -104,8 +103,9 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     return cart;
   }
 
-  function assertMayAdd(dishId: string) {
-    if (!state.known.some(({ dish_id }) => dish_id === dishId)) {
+  function assertMayAdd(dishId: string): KnownDish {
+    const dish = state.known.find(({ dish_id }) => dish_id === dishId);
+    if (!dish) {
       throw new Refusal("DISH_NOT_FOUND", "Find the dish with a search or a menu first.");
     }
     if (onlyAlternatives && !knownBefore.has(dishId)) {
@@ -114,6 +114,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     if (added.has(dishId)) {
       throw new Refusal("ALREADY_ADDED", "This dish is in the cart now. Do not add it again.");
     }
+    return dish;
   }
 
   const tools = {
@@ -123,9 +124,11 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       execute: async (input) => {
         const view = await call("search_restaurants", input);
         const found = dishesInSearch(view);
-        learn(found);
+        learn([...dishesNearby(view), ...found]);
         state.shown = found.map(({ dish_id }) => dish_id);
         onlyAlternatives = view.match === "alternatives";
+        const [nearest] = view.nearest;
+        ask(nearest ? toTakeNearest(nearest, 1) : null, nearest ? takeNearest(nearest) : null);
         return view;
       },
       toModelOutput: ({ output }) => say(searchSummary(output)),
@@ -144,15 +147,15 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       description: await twiggy.describe("add_to_cart"),
       inputSchema: addToCartInput,
       execute: (input) =>
-        changeCart(!!input.replaces_dish_id, async () => {
-          assertMayAdd(input.dish_id);
+        changeCart(async () => {
+          const dish = assertMayAdd(input.dish_id);
           try {
             const cart = await call("add_to_cart", input);
             added.add(input.dish_id);
             return cart;
           } catch (error) {
             if (error instanceof Refusal && error.code === "CART_RESTAURANT_CONFLICT") {
-              state.replacing = true;
+              ask(toReplaceCart(input.dish_id, input.quantity), replaceCart(turn.cart, dish));
             }
             throw error;
           }
@@ -162,7 +165,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     update_cart_item: tool({
       description: await twiggy.describe("update_cart_item"),
       inputSchema: updateCartItemInput,
-      execute: (input) => changeCart(input.quantity === 0, () => call("update_cart_item", input)),
+      execute: (input) => changeCart(() => call("update_cart_item", input)),
       toModelOutput: ({ output }) => say(`Cart ${cartSummary(output)}`),
     }),
     preview_order: tool({
@@ -181,20 +184,6 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       description: await twiggy.describe("track_order"),
       inputSchema: orderInput,
       execute: async (input) => report(await call("track_order", input)),
-      toModelOutput: ({ output }) => say(orderSummary(output)),
-    }),
-    cancel_order: tool({
-      description: await twiggy.describe("cancel_order"),
-      inputSchema: orderInput,
-      execute: async (input) => {
-        if (!turn.cancellable.has(input.order_id)) {
-          throw new Refusal("NOT_ASKED", "The user has not asked to cancel this order. Ask them.");
-        }
-        const order = report(await call("cancel_order", input));
-        state.cancelling = false;
-        turn.cancelled = true;
-        return order;
-      },
       toModelOutput: ({ output }) => say(orderSummary(output)),
     }),
     get_past_orders: tool({
@@ -225,7 +214,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     add_to_cart: ({ dish_id, quantity, replaces_dish_id }: AddToCartInput): AddToCartInput => ({
       dish_id,
       quantity,
-      replace_cart: turn.mayReplaceCart,
+      replace_cart: false,
       ...(replaces_dish_id && { replaces_dish_id }),
       ...limitsFor(quantity, replaces_dish_id),
     }),

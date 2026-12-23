@@ -102,8 +102,8 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
             <Check />
             {limits}. All dishes checked.
           </p>
-          {second ? null : warning(check) ? (
-            <p className="notice">Above {warning(check)}. We’ll ask you twice.</p>
+          {second || check.is_second_ask ? null : warning(check) ? (
+            <p className="notice">{warning(check)} We’ll ask you twice.</p>
           ) : (
             cart.budget && (
               <p className="fit">
@@ -133,7 +133,7 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
         <Confirm
           key={check.confirmation_id}
           check={check}
-          second={!!second}
+          second={!!second || !!check.is_second_ask}
           disabled={busy || editing}
           yes={() =>
             run(async () => {

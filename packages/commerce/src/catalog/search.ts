@@ -2,6 +2,7 @@ import {
   type Dish,
   dishFamily,
   isDeliverable,
+  nearestSentence,
   parseSearchQuery,
   type Restaurant,
   restrictionProblem,
@@ -21,25 +22,51 @@ import { namedBranch, searchTerms, wordsOf } from "./query.ts";
 
 const DISHES_PER_RESTAURANT = 3;
 
+type Shown = ReturnType<typeof presentDish>;
+
 interface Candidate {
-  dish: ReturnType<typeof presentDish>;
+  dish: Shown;
   restaurant: Restaurant;
   matchedWords: number;
   score: number;
 }
 
-function matchesNumbers(dish: ReturnType<typeof presentDish>, input: SearchLimits): boolean {
-  return (
-    dish.price <= (input.max_price ?? Number.POSITIVE_INFINITY) &&
-    dish.eta_minutes <= (input.max_eta_minutes ?? Number.POSITIVE_INFINITY) &&
-    dish.spice_level >= (input.min_spice ?? 0) &&
-    dish.spice_level <= (input.max_spice ?? 5)
+/** How far a dish is outside each limit. Up to 0 it fits. */
+const EXCESS = {
+  max_price: (dish: Shown, most: number) => dish.price - most,
+  max_eta_minutes: (dish: Shown, most: number) => dish.eta_minutes - most,
+  min_spice: (dish: Shown, least: number) => least - dish.spice_level,
+  max_spice: (dish: Shown, most: number) => dish.spice_level - most,
+};
+type Limit = keyof typeof EXCESS;
+const LIMITS = Object.keys(EXCESS) as Limit[];
+
+const excess = (dish: Shown, limit: Limit, limits: SearchLimits) => {
+  const asked = limits[limit];
+  return asked === undefined ? 0 : EXCESS[limit](dish, asked);
+};
+
+/** What comes first when the user says what matters most. */
+const SORT_BY: Record<NonNullable<SearchInput["sort"]>, (dish: Shown) => number> = {
+  cheapest: (dish) => dish.price,
+  fastest: (dish) => dish.eta_minutes,
+  top_rated: (dish) => -dish.rating,
+};
+
+function ranked(candidates: Candidate[], sort: SearchInput["sort"]): Candidate[] {
+  const key = sort ? SORT_BY[sort] : () => 0;
+  return candidates.toSorted(
+    (a, b) =>
+      b.matchedWords - a.matchedWords ||
+      key(a.dish) - key(b.dish) ||
+      b.score - a.score ||
+      a.dish.dish_id.localeCompare(b.dish.dish_id),
   );
 }
 
 /**
- * Counts how many of the words fit a dish. A food word must be in the dish name: "chicken biryani"
- * is not Butter Chicken from a place called Biryani Hub. Naming the place itself selects its menu.
+ * The words that fit a dish. A food word must be in the dish name: "chicken biryani" is not Butter
+ * Chicken from a place called Biryani Hub. Naming the place itself selects its whole menu.
  */
 function matcher(
   { literal, food }: ReturnType<typeof searchTerms>,
@@ -47,42 +74,45 @@ function matcher(
   dishWords: Set<string>,
 ) {
   const name = new Set(wordsOf(restaurant.name));
-  if (food.length > 1 && literal.every((word) => name.has(word))) return () => food.length;
+  if (food.length > 1 && literal.every((word) => name.has(word))) return () => food;
   const place = name.intersection(new Set(literal)).union(new Set(wordsOf(restaurant.cuisine)));
   return (dish: Dish) => {
     const own = new Set(wordsOf(dish.name));
-    return food.filter((word) => own.has(word) || (!dishWords.has(word) && place.has(word))).length;
+    return food.filter((word) => own.has(word) || (!dishWords.has(word) && place.has(word)));
   };
 }
 
-function distinctDishes(ranked: Candidate[]) {
-  const picks = new Map<string, Candidate["dish"]>();
-  for (const { dish } of ranked) {
+/** One portion of each dish. Without a wish about it, that is the cheapest one that fits. */
+function distinctDishes(best: Candidate[], sort: SearchInput["sort"]): Shown[] {
+  const picks = new Map<string, Shown>();
+  for (const { dish } of best) {
     const family = dishFamily(dish.name);
-    if (!picks.has(family)) picks.set(family, dish);
-    if (picks.size === DISHES_PER_RESTAURANT) break;
+    const shown = picks.get(family);
+    if (!shown || (!sort && dish.price < shown.price)) picks.set(family, dish);
   }
-  return [...picks.values()];
+  return [...picks.values()].slice(0, DISHES_PER_RESTAURANT);
 }
 
-function groupByRestaurant(candidates: Candidate[], limit: number): SearchView["restaurants"] {
-  const best = candidates.toSorted(
-    (a, b) =>
-      b.matchedWords - a.matchedWords ||
-      b.score - a.score ||
-      a.dish.dish_id.localeCompare(b.dish.dish_id),
-  );
-  return [...Map.groupBy(best, (candidate) => candidate.restaurant)]
-    .slice(0, limit)
-    .map(([restaurant, group]) => ({
-      ...presentRestaurant(restaurant),
-      dishes: distinctDishes(group),
-    }));
+/** For each limit that alone is in the way: the dish that misses it by the least. */
+function closest(missed: Map<Limit, Candidate[]>, limits: SearchLimits): SearchView["nearest"] {
+  return LIMITS.flatMap((limit) => {
+    const candidates = missed.get(limit) ?? [];
+    const [best] = candidates.toSorted(
+      (a, b) => excess(a.dish, limit, limits) - excess(b.dish, limit, limits) || b.score - a.score,
+    );
+    if (!best) return [];
+    const { dish, restaurant } = best;
+    const asked = limits[limit] ?? 0;
+    const by = excess(dish, limit, limits);
+    const needed = limit === "min_spice" ? asked - by : asked + by;
+    const { id: restaurant_id, name } = restaurant;
+    return [{ limit, asked, needed, dish, restaurant: { restaurant_id, name } }];
+  });
 }
 
 /**
- * Diet, allergen, price, time and spice limits are never relaxed. When nothing matches the words
- * or cuisine, the result says so and lists other dishes that still respect every limit.
+ * Diet, allergen, price, time and spice limits are never relaxed. When nothing fits, the result says
+ * which words nobody has, names the closest dish, and lists others that respect every limit.
  */
 export async function searchRestaurants(
   { db, catalog }: Context,
@@ -99,11 +129,13 @@ export async function searchRestaurants(
   const { branch, rest } = namedBranch(query, restaurants.values());
   const terms = searchTerms(rest);
   const wordCount = terms.food.length;
-  let branchFound = false;
 
   const exact: Candidate[] = [];
   const others: Candidate[] = [];
+  const missed = new Map<Limit, Candidate[]>();
   const closedMatches: string[] = [];
+  const offered = new Set<string>();
+  let branchFound = false;
   let hidden = 0;
 
   for (const restaurant of restaurants.values()) {
@@ -111,40 +143,61 @@ export async function searchRestaurants(
     const matchesBranch = !branch || restaurant.name.toLowerCase() === branch.toLowerCase();
     if (matchesBranch) branchFound = true;
     if (restaurant.rating < (input.min_rating ?? 0)) continue;
-    const menu = dishesByRestaurant.get(restaurant.id) ?? [];
     const cuisineWords = new Set(wordsOf(restaurant.cuisine));
-    const matchesCuisine = cuisine.every((word) => cuisineWords.has(word));
-    const countMatches = matcher(terms, restaurant, dishWords);
-    if (!restaurant.is_open) {
-      if (
-        matchesBranch &&
-        matchesCuisine &&
-        (branch || cuisine.length + wordCount > 0) &&
-        menu.some((dish) => countMatches(dish) === wordCount)
-      ) {
-        closedMatches.push(restaurant.name);
+    const matchesPlace = matchesBranch && cuisine.every((word) => cuisineWords.has(word));
+    const wordsFor = matcher(terms, restaurant, dishWords);
+    for (const word of cuisineWords) offered.add(word);
+    let isClosedMatch = false;
+    for (const item of dishesByRestaurant.get(restaurant.id) ?? []) {
+      const words = wordsFor(item);
+      for (const word of words) offered.add(word);
+      const isExact = matchesPlace && words.length === wordCount;
+      if (!restaurant.is_open) {
+        isClosedMatch ||= isExact && (!!branch || cuisine.length + wordCount > 0);
+        continue;
       }
-      continue;
-    }
-    for (const item of menu) {
       const dish = presentDish(item, restaurant, customer.location);
-      if (!matchesNumbers(dish, limits)) continue;
-      const matchedWords = countMatches(item);
-      const isExact = matchesBranch && matchesCuisine && matchedWords === wordCount;
+      const [limit, ...more] = LIMITS.filter((name) => excess(dish, name, limits) > 0);
+      if (more.length > 0 || (limit && !isExact)) continue;
       if (restrictionProblem(item, restrictions)) {
-        if (isExact) hidden += 1;
+        if (isExact && !limit) hidden += 1;
         continue;
       }
       const score = item.rating + restaurant.rating - dish.eta_minutes / 30;
-      (isExact ? exact : others).push({ dish, restaurant, matchedWords, score });
+      const candidate = { dish, restaurant, matchedWords: words.length, score };
+      if (limit) missed.set(limit, [...(missed.get(limit) ?? []), candidate]);
+      else (isExact ? exact : others).push(candidate);
     }
+    if (isClosedMatch) closedMatches.push(restaurant.name);
   }
 
-  const found = exact.length > 0 ? exact : others;
   const match = exact.length > 0 ? "exact" : others.length > 0 ? "alternatives" : "none";
+  const best = ranked(match === "exact" ? exact : others, input.sort ?? limits.sort);
+  const nearest = match === "exact" ? [] : closest(missed, limits);
+  const missing = [...cuisine, ...terms.food].filter((word) => !offered.has(word));
+  const { known, unverified } = restrictions.allergens;
+  // "Idli and masala dosa": both are there, but no dish is both.
+  const isSeveralDishes =
+    wordCount > 1 && missing.length + closedMatches.length + hidden + nearest.length === 0;
   return {
-    restaurants: groupByRestaurant(found, input.limit),
+    restaurants: [...Map.groupBy(best, (candidate) => candidate.restaurant)]
+      .slice(0, input.limit)
+      .map(([restaurant, group]) => ({
+        ...presentRestaurant(restaurant),
+        dishes: distinctDishes(group, input.sort ?? limits.sort),
+      })),
     match,
+    applied: {
+      words: [...(branch ? [branch] : []), ...cuisine, ...terms.food],
+      city: customer.city,
+      diet: restrictions.diet,
+      avoided: [...known, ...unverified],
+      max_price: limits.max_price,
+      max_eta_minutes: limits.max_eta_minutes,
+      min_spice: limits.min_spice,
+      max_spice: limits.max_spice,
+    },
+    nearest,
     hidden_by_restrictions: hidden,
     closed_matches: closedMatches,
     notes: [
@@ -152,9 +205,15 @@ export async function searchRestaurants(
       ...(closedMatches.length > 0
         ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
         : []),
-      ...(match === "alternatives"
-        ? ["Nothing available matches these words. Say so before offering the dishes listed here."]
+      ...(missing.length > 0
+        ? [`No restaurant that delivers here has: ${missing.join(", ")}.`]
         : []),
+      ...(match === "exact"
+        ? []
+        : isSeveralDishes
+          ? ["No single dish matches all these words. Search for one dish at a time."]
+          : ["Nothing available matches the whole request."]),
+      ...nearest.map(nearestSentence),
       ...verificationNotes(restrictions),
     ],
   };

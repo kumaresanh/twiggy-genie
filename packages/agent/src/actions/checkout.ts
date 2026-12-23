@@ -1,0 +1,70 @@
+import type { ConversationState } from "../memory/state.ts";
+import { canStillCancel, readCancel } from "../policy/cancel.ts";
+import { limitPreview } from "../policy/limits.ts";
+import * as replies from "../prompts/replies.ts";
+import { type OutputOf, Refusal } from "../tools/connection.ts";
+import { step, type Work, write } from "./step.ts";
+
+/** The preview and the answer to it. The model has no part in either. */
+
+export async function showPreview(
+  state: ConversationState,
+  run: () => Promise<OutputOf<"preview_order">>,
+) {
+  const result = await run();
+  state.open = { about: "preview", confirmation_id: result.confirmation_id };
+  // A wish covers one choice. Without this, "under ₹300" would also block a later dessert.
+  // "₹600 in total" is about the whole cart, so it stays.
+  const { max_price, priceFor } = state.wishes;
+  state.wishes = priceFor === "cart" && max_price ? { max_price, priceFor } : {};
+  return result;
+}
+
+/** Shows the cart as it is now. From here on, a plain yes means this and nothing else. */
+export async function preview(work: Work, wishes = work.state.wishes): Promise<boolean> {
+  const { state, writer } = work;
+  try {
+    const input = limitPreview({ avoid: state.avoid, wishes });
+    await showPreview(state, () => step(work, "preview_order", input));
+    return true;
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    write(writer, replies.notReady(error.message));
+    return false;
+  }
+}
+
+/** The only place that calls place_order, with the id of the preview the user said yes to. */
+export async function placeOrder(work: Work, confirmation_id: string): Promise<void> {
+  const { state, writer } = work;
+  try {
+    const { order, second_confirmation } = await step(work, "place_order", { confirmation_id });
+    if (order) {
+      state.shown = [];
+      write(writer, replies.placed(order));
+    } else if (second_confirmation) {
+      state.open = { about: "preview", confirmation_id: second_confirmation.confirmation_id };
+      write(writer, replies.askAgain(second_confirmation));
+    }
+  } catch (error) {
+    const code = error instanceof Refusal ? error.code : "INTERNAL";
+    if (code === "CONFIRMATION_EXPIRED" || code === "CART_CHANGED") {
+      if (await preview(work)) write(writer, replies.STALE[code]);
+    } else if (!(error instanceof Refusal) || UNSURE.has(code)) {
+      console.error("Placing an order ended without an answer:", error);
+      write(writer, replies.CHECK_ORDERS);
+    } else {
+      write(writer, replies.notPlaced(error.message));
+    }
+  }
+}
+
+/** In these cases an order may exist, so Genie must not claim that nothing was ordered. */
+const UNSURE = new Set(["INTERNAL", "CONFIRMATION_USED"]);
+
+/** "Cancel" at a preview means the preview. An earlier order needs to be named to be cancelled. */
+export async function declinePreview({ text, twiggy, writer }: Work): Promise<void> {
+  const { orders } = readCancel(text) ? await twiggy.call("get_past_orders", {}) : { orders: [] };
+  const earlier = orders.find(canStillCancel);
+  write(writer, earlier ? replies.earlierOrderStays(earlier) : replies.NOT_ORDERED);
+}

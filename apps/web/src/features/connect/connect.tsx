@@ -2,21 +2,10 @@
 import type { Commerce } from "@twiggy/commerce";
 import { useEffect, useState } from "react";
 import { request, useAction } from "@/components/ui/request";
+import { CLIENTS, type Client, setup } from "./setup";
 
 type Token = Awaited<ReturnType<Commerce["issueAccessToken"]>>;
 type Entry = Awaited<ReturnType<Commerce["listAccessTokens"]>>[number];
-const clients = ["Cursor", "Claude Desktop", "MCP Inspector"];
-
-function setup(client: string, url: string, token: string) {
-  const Authorization = `Bearer ${token}`;
-  const remote = {
-    command: "npx",
-    args: ["-y", "mcp-remote", url, "--header", `Authorization:\${AUTH_HEADER}`],
-    env: { AUTH_HEADER: Authorization },
-  };
-  const config = client === "Claude Desktop" ? remote : { url, headers: { Authorization } };
-  return JSON.stringify({ mcpServers: { twiggy: config } }, null, 2);
-}
 
 function Copy({ value }: { value: string }) {
   const [message, set] = useState("");
@@ -45,11 +34,11 @@ function Copy({ value }: { value: string }) {
 export function Connect({ initial }: { initial: Entry[] }) {
   const [tokens, setTokens] = useState(initial);
   const [issued, setIssued] = useState<Token | null>(null);
-  const [client, choose] = useState("Cursor");
+  const [client, choose] = useState<Client>("Claude");
   const [url, setUrl] = useState("");
   const { busy, error, run } = useAction();
   useEffect(() => setUrl(`${location.origin}/mcp`), []);
-  const token = issued?.token ?? "YOUR_TOKEN";
+  const { steps, values } = setup(client, url, issued?.token ?? "YOUR_TOKEN");
   return (
     <div className="wrap narrow space-y-[18px]">
       <h1>Order from your own assistant</h1>
@@ -66,12 +55,18 @@ export function Connect({ initial }: { initial: Entry[] }) {
           className="form"
           onSubmit={(e) => {
             e.preventDefault();
-            const name = new FormData(e.currentTarget).get("name");
+            const form = new FormData(e.currentTarget);
+            const wanted = { name: form.get("name"), can_order: form.has("can_order") };
             run(async () => {
-              const created = await request<Token>("tokens", "POST", { name });
+              const created = await request<Token>("tokens", "POST", wanted);
               setIssued(created);
               setTokens([
-                { id: created.id, name: created.name, expires_at: created.expires_at },
+                {
+                  id: created.id,
+                  name: created.name,
+                  expires_at: created.expires_at,
+                  can_order: created.can_order,
+                },
                 ...tokens,
               ]);
             });
@@ -80,6 +75,10 @@ export function Connect({ initial }: { initial: Entry[] }) {
           <label>
             Token name
             <input name="name" required maxLength={60} defaultValue="My assistant" />
+          </label>
+          <label className="flex items-center gap-2">
+            <input className="size-5 shrink-0" type="checkbox" name="can_order" defaultChecked />
+            It may place and cancel orders. Without this it can only prepare your cart.
           </label>
           <button type="submit" disabled={busy} className="btn">
             Create a token
@@ -95,7 +94,8 @@ export function Connect({ initial }: { initial: Entry[] }) {
         {tokens.map((entry) => (
           <div className="row" key={entry.id}>
             <span>
-              {entry.name} · Expires {entry.expires_at.slice(0, 10)}
+              {entry.name} · {entry.can_order ? "Can order" : "Cart only"} · Expires{" "}
+              {entry.expires_at.slice(0, 10)}
             </span>
             <button
               className="text-chilli"
@@ -118,7 +118,7 @@ export function Connect({ initial }: { initial: Entry[] }) {
       <section className="panel space-y-3">
         <h2>2. Add Twiggy</h2>
         <div className="chips">
-          {clients.map((name) => (
+          {CLIENTS.map((name) => (
             <button
               key={name}
               className="pill"
@@ -131,25 +131,13 @@ export function Connect({ initial }: { initial: Entry[] }) {
           ))}
         </div>
         {!issued && <p>Replace YOUR_TOKEN with your token.</p>}
+        <p>{steps}</p>
         {url &&
-          (client === "MCP Inspector" ? (
-            <>
-              <p>Run this and choose Streamable HTTP.</p>
-              <Copy value="npx @modelcontextprotocol/inspector" />
-              <p>Server URL</p>
-              <Copy value={url} />
-              <p>Authorization header value</p>
-              <Copy value={`Bearer ${token}`} />
-            </>
-          ) : (
-            <>
-              <p>
-                {client === "Cursor"
-                  ? "Add this server to your private MCP settings."
-                  : "Open Settings, then Developer, then Edit config."}
-              </p>
-              <Copy key={client + token} value={setup(client, url, token)} />
-            </>
+          values.map(([label, value]) => (
+            <div key={client + value}>
+              <p className="text-muted">{label}</p>
+              <Copy value={value} />
+            </div>
           ))}
       </section>
       <section className="panel">

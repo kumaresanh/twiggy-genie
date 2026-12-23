@@ -1,6 +1,13 @@
 import { AuthForm } from "@/features/account/auth";
 import { destination, type Query } from "@/server/viewer";
+import { DemoButton } from "./demo-button";
 export const metadata = { title: "Log in" };
 export default async function Page({ searchParams }: { searchParams: Query }) {
-  return <AuthForm signup={false} next={await destination(searchParams)} />;
+  const next = await destination(searchParams);
+  return (
+    <>
+      <DemoButton next={next} />
+      <AuthForm signup={false} next={next} />
+    </>
+  );
 }

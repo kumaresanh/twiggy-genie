@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   "CONFIRMATION_USED",
   "CART_CHANGED",
   "ORDER_NOT_FOUND",
+  "ORDERING_DISABLED",
   "CANCEL_TOO_LATE",
   "PROFILE_REQUIRED",
 ] as const;
@@ -27,10 +28,12 @@ export type ErrorCode = (typeof ERROR_CODES)[number];
 /** A rule said no. The message is safe to show to the user. */
 export class DomainError extends Error {
   readonly code: ErrorCode;
+  readonly orderId?: string;
 
-  constructor(code: ErrorCode, message: string) {
+  constructor(code: ErrorCode, message: string, orderId?: string) {
     super(message);
     this.name = "DomainError";
     this.code = code;
+    if (orderId) this.orderId = orderId;
   }
 }

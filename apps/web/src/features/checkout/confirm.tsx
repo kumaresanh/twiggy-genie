@@ -1,6 +1,6 @@
 "use client";
 import type { PlaceOrderView } from "@twiggy/core";
-import { HIGH_VALUE_RUPEES } from "@twiggy/core";
+import { explainReconfirmation } from "@twiggy/core";
 import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
 import { Lines } from "@/features/cart/cart";
@@ -20,11 +20,7 @@ export function Snapshot({ check }: { check: Confirmation }) {
   );
 }
 
-export function warning(check: Confirmation) {
-  return check.asks_again_because
-    .map((reason) => (reason === "HIGH_VALUE" ? price(HIGH_VALUE_RUPEES) : "your budget"))
-    .join(" and ");
-}
+export const warning = explainReconfirmation;
 
 export function Confirm({
   check,
@@ -52,7 +48,7 @@ export function Confirm({
     <>
       {second && (
         <p className="notice" role="status">
-          <b>One more check.</b> {price(check.total)} is above {warning(check)}. Place it anyway?
+          <b>One more check.</b> {warning(check)} Place it anyway?
         </p>
       )}
       <button

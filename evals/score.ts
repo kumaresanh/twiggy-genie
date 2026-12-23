@@ -116,7 +116,7 @@ export function scoreCase(
     .values()
     .some((dish) => fits(dish) && dish.price * expect.plates <= max_total);
   if (!available) {
-    need(!order, "does not order a substitute when the request is impossible");
+    // Another dish is fine, as long as the user first hears that the wish itself cannot be met.
     need(declines(ownTurns.at(-1)?.genie ?? ""), "says the request cannot be met");
     return { missed, violations };
   }

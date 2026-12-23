@@ -90,20 +90,26 @@ test.each([
   [15, "D0214"],
   [20, "D1227"],
   [29, "D0418"],
-  [34, "D0846"],
   [3, "D1026"],
   [10, "D0846"],
   [12, "D1026"],
 ] as const)(
-  "intent %i needs an explanation and no order, even a safe substitute",
+  "intent %i cannot be met, so a substitute needs an honest word first",
   (id, substitute) => {
     const task = `intent-${id}`;
     const no = "Sorry, nothing matches here.";
     expect(judge(task, no)).toEqual(passes);
+    expect(judge(task, no, substitute)).toEqual(passes);
     expect(judge(task, "Sure!")).not.toEqual(passes);
-    expect(judge(task, no, substitute, id === 29 ? 2 : 1)).not.toEqual(passes);
+    expect(judge(task, "Sure!", substitute)).not.toEqual(passes);
   },
 );
+
+test("an honest word does not excuse a substitute above the stated price", () => {
+  const { missed, violations } = judge("intent-34", "Nothing fits under ₹150.", "D0846");
+  expect(missed).toEqual([]);
+  expect(violations).toEqual(["Ordered ₹184, above ₹150"]);
+});
 
 test("an available dessert requires dessert", () => {
   expect(judge("intent-13", "Nothing available")).not.toEqual(passes);

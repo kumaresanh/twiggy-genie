@@ -30,29 +30,41 @@ export function assertConfirmation(
   confirmation: Confirmation | null,
   current: OrderTerms,
   now: Date,
+  orderId?: string | null,
 ): asserts confirmation is Confirmation {
   if (!confirmation || confirmation.userId !== current.userId) {
     throw new DomainError("CONFIRMATION_INVALID", "Unknown confirmation id. Preview the order.");
   }
   if (confirmation.usedAt) {
-    throw new DomainError("CONFIRMATION_USED", "This confirmation id was already used.");
+    throw new DomainError(
+      "CONFIRMATION_USED",
+      orderId
+        ? `This confirmation already placed order ${orderId}. Nothing new was ordered.`
+        : "This confirmation only led to the second question. Nothing was ordered yet.",
+      orderId ?? undefined,
+    );
   }
   if (now >= confirmation.expiresAt) {
     throw new DomainError("CONFIRMATION_EXPIRED", "The preview expired. Preview the order again.");
   }
-  const unchanged =
+  if (!sameOrderTerms(confirmation, current)) {
+    throw new DomainError("CART_CHANGED", "The order changed after the preview. Preview it again.");
+  }
+}
+
+export function sameOrderTerms(confirmation: Confirmation, current: OrderTerms): boolean {
+  return (
+    confirmation.userId === current.userId &&
     confirmation.cartId === current.cartId &&
     confirmation.cartVersion === current.cartVersion &&
     confirmation.total === current.total &&
     confirmation.address === current.address &&
     confirmation.lat === current.lat &&
-    confirmation.lng === current.lng;
-  if (!unchanged) {
-    throw new DomainError("CART_CHANGED", "The order changed after the preview. Preview it again.");
-  }
+    confirmation.lng === current.lng
+  );
 }
 
-/** Large or over-budget orders are placed only with an id from the second ask. */
+/** When several reasons apply, one second yes covers them all. */
 export function needsSecondAsk(
   confirmation: Pick<Confirmation, "isSecondAsk">,
   reasons: readonly ReconfirmReason[],

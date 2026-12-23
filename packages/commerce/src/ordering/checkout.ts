@@ -3,6 +3,7 @@ import {
   assertConfirmation,
   CONFIRMATION_TTL_MS,
   DomainError,
+  explainReconfirmation,
   needsSecondAsk,
   type OrderTerms,
   type PlaceOrderView,
@@ -10,15 +11,15 @@ import {
   type PreviewView,
   type Restaurant,
   type Restrictions,
-  reconfirmReasons,
+  sameOrderTerms,
   type TighterRestrictions,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
-import { eq } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { Context } from "../context.ts";
 import { type Customer, loadCustomer, restrictionsFor } from "../profiles/customer.ts";
 import { type Cart, emptyCart, etaOf, lockCart, presentCart, totalOf } from "./cart-store.ts";
-import { loadOrder } from "./orders.ts";
+import { loadOrder, reasonsFor } from "./orders.ts";
 import { assertOrderable, assertTotal } from "./rules.ts";
 
 const { orderConfirmations, orderItems, orders } = schema;
@@ -54,11 +55,10 @@ async function issueConfirmation(
   tx: Database,
   terms: OrderTerms,
   { diet, exclude_allergens: allergens }: TighterRestrictions,
-  now: Date,
+  expiresAt: Date,
   isSecondAsk: boolean,
 ) {
   const id = newId("cnf");
-  const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS);
   await tx
     .insert(orderConfirmations)
     .values({ id, ...terms, diet, allergens, isSecondAsk, expiresAt });
@@ -71,19 +71,45 @@ export function previewOrder(
   input: PreviewInput,
 ): Promise<PreviewView> {
   return db.transaction(async (tx) => {
-    const customer = await loadCustomer(tx, userId);
     const cart = await lockCart(tx, userId);
+    const time = now();
+    const customer = await loadCustomer(tx, userId);
     const restrictions = restrictionsFor(customer, input);
     assertCartOrderable(cart, customer, restrictions);
     const terms = termsOf(cart, customer);
     assertTotal(terms.total, input.max_total);
-    const reasons = reconfirmReasons(terms.total, customer.budget);
-    return {
+    const reasons = await reasonsFor(tx, cart, terms, customer.budget, time);
+    // Only a first yes can create a pending second ask. Placing an order advances the cart version.
+    const pending = reasons.length
+      ? await tx
+          .select()
+          .from(orderConfirmations)
+          .where(
+            and(
+              eq(orderConfirmations.userId, userId),
+              eq(orderConfirmations.cartVersion, cart.version),
+              eq(orderConfirmations.isSecondAsk, true),
+              isNull(orderConfirmations.usedAt),
+              gt(orderConfirmations.expiresAt, time),
+            ),
+          )
+      : [];
+    const second = pending.find((row) => sameOrderTerms(row, terms));
+    const expiresAt = second?.expiresAt ?? new Date(time.getTime() + CONFIRMATION_TTL_MS);
+    const preview = {
       ...presentCart(cart, customer, restrictions),
-      ...(await issueConfirmation(tx, terms, input, now(), false)),
+      ...(await issueConfirmation(tx, terms, input, expiresAt, !!second)),
       asks_again_because: reasons,
+      is_second_ask: !!second,
+    };
+    const warning = second
+      ? "This is the second ask. Wait for a second yes."
+      : "A second yes will be needed.";
+    return {
+      ...preview,
       next_step:
-        "Show the items, total and address, then wait for the user to say yes before place_order.",
+        "Show the items, total and address, then wait for the user to say yes before place_order." +
+        (reasons.length ? ` ${warning} ${explainReconfirmation(preview)}` : ""),
     };
   });
 }
@@ -94,38 +120,47 @@ export function placeOrder(
   confirmationId: string,
 ): Promise<PlaceOrderView> {
   return db.transaction(async (tx) => {
-    const time = now();
-    const customer = await loadCustomer(tx, userId);
     // The cart lock makes simultaneous requests wait here and then find the id already used.
     const cart = await lockCart(tx, userId);
-    const [confirmation = null] = await tx
-      .select()
+    const time = now();
+    const customer = await loadCustomer(tx, userId);
+    const [found] = await tx
+      .select({ confirmation: orderConfirmations, orderId: orders.id })
       .from(orderConfirmations)
+      .leftJoin(orders, eq(orders.confirmationId, orderConfirmations.id))
       .where(eq(orderConfirmations.id, confirmationId));
+    const confirmation = found?.confirmation ?? null;
     const terms = termsOf(cart, customer);
-    assertConfirmation(confirmation, terms, time);
+    assertConfirmation(confirmation, terms, time, found?.orderId);
     const extra: TighterRestrictions = {
       ...(confirmation.diet && { diet: confirmation.diet }),
       ...(confirmation.allergens && { exclude_allergens: confirmation.allergens }),
     };
-    assertCartOrderable(cart, customer, restrictionsFor(customer, extra));
+    const restrictions = restrictionsFor(customer, extra);
+    assertCartOrderable(cart, customer, restrictions);
 
     await tx
       .update(orderConfirmations)
       .set({ usedAt: time })
       .where(eq(orderConfirmations.id, confirmation.id));
 
-    const reasons = reconfirmReasons(terms.total, customer.budget);
+    const reasons = await reasonsFor(tx, cart, terms, customer.budget, time);
     if (needsSecondAsk(confirmation, reasons)) {
+      const expiresAt = new Date(time.getTime() + CONFIRMATION_TTL_MS);
+      const second = {
+        ...presentCart(cart, customer, restrictions),
+        ...(await issueConfirmation(tx, terms, extra, expiresAt, true)),
+        asks_again_because: reasons,
+      };
       return {
         outcome: "needs_second_yes",
+        order_id: null,
+        status: null,
+        total: terms.total,
+        confirmation_id: second.confirmation_id,
         order: null,
-        second_confirmation: {
-          ...presentCart(cart, customer),
-          ...(await issueConfirmation(tx, terms, extra, time, true)),
-          asks_again_because: reasons,
-        },
-        next_step: `Nothing was ordered. Tell the user the total is ₹${terms.total}, ask again, and call place_order with the new id only after a second yes.`,
+        second_confirmation: second,
+        next_step: `Nothing was ordered. ${explainReconfirmation(second)} Explain why and call place_order with the new id only after a second yes.`,
       };
     }
 
@@ -150,9 +185,14 @@ export function placeOrder(
       })),
     );
     await emptyCart(tx, cart.id);
+    const order = await loadOrder(tx, userId, orderId, time);
     return {
       outcome: "placed",
-      order: await loadOrder(tx, userId, orderId, time),
+      order_id: order.order_id,
+      status: order.status,
+      total: order.total,
+      confirmation_id: null,
+      order,
       second_confirmation: null,
       next_step: "Tell the user the order is placed. Use track_order for its status.",
     };

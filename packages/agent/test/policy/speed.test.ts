@@ -3,21 +3,18 @@ import {
   mentionsUnknownAllergy,
   parseSearchQuery,
   sanitiseUntrustedText,
+  wordsToDigits,
 } from "@twiggy/core";
 import { expect, test } from "vitest";
 import { declines } from "../../../../evals/score.ts";
 import { namedBranch, searchTerms } from "../../../commerce/src/catalog/query.ts";
+import { ordersChosen, ordersToCancel, readCancel } from "../../src/policy/cancel.ts";
 import { readChoice } from "../../src/policy/choice.ts";
 import { whatIsUnclear } from "../../src/policy/clarify.ts";
 import { asksToOrder, readConsent } from "../../src/policy/consent.ts";
 import { readLimits } from "../../src/policy/limits.ts";
-import {
-  asksToCancel,
-  mayRemoveDish,
-  mayReplaceCart,
-  ordersMeant,
-} from "../../src/policy/permission.ts";
-import { readNewQuantity } from "../../src/policy/quantity.ts";
+import { acceptsOffer, toReplaceCart } from "../../src/policy/offer.ts";
+import { readNewQuantity, readPlates } from "../../src/policy/quantity.ts";
 import { createSpeech } from "../../src/policy/speech.ts";
 
 const RULES: Record<string, (text: string) => unknown> = {
@@ -27,16 +24,18 @@ const RULES: Record<string, (text: string) => unknown> = {
   dishFamily,
   declines,
   mentionsUnknownAllergy,
-  allergyAnswer: (text) => mentionsUnknownAllergy(`avoid ${text}`, true),
+  allergyAnswer: (text) => readLimits(`allergic to ${text}`),
+  wordsToDigits,
   sanitiseUntrustedText,
   readLimits,
   readConsent,
   asksToOrder,
-  asksToCancel,
-  ordersMeant: (text) => ordersMeant(text, []),
-  mayRemoveDish: (text) => mayRemoveDish(text, "") || mayRemoveDish("yes", text),
-  mayReplaceCart: (text) => mayReplaceCart(text, true),
+  readCancel,
+  ordersToCancel: (text) => ordersToCancel(text, []),
+  ordersChosen: (text) => ordersChosen(text, []),
+  acceptsOffer: (text) => acceptsOffer(text, toReplaceCart("D0001", 1)),
   readNewQuantity,
+  readPlates: (text) => readPlates(text, "Spice House 7"),
   readChoice,
   whatIsUnclear: (text) => whatIsUnclear(text, { earlier: [], hasLimits: false, hasDishes: false }),
   speech: (text) => {
@@ -57,6 +56,10 @@ const PIECES = [
   "roasted tree nuts ",
   "without garlic ",
   "peanut butter nahi ",
+  "not allergic to nuts but to ",
+  "no cashwes ",
+  "nuts are fine ",
+  "forget the price ",
   "haan ji ",
   "go for it ",
   "please ok ",
@@ -65,6 +68,7 @@ const PIECES = [
   "under ",
   "three hundred ",
   "teen sau ",
+  "saadhe ",
   "spicy... no, mild ",
   "1,",
   "300 ",

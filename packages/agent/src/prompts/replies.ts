@@ -1,7 +1,21 @@
-import type { CartView, OrderView, PlaceOrderView, SearchView } from "@twiggy/core";
+import {
+  type AllergenProfile,
+  type CartView,
+  explainReconfirmation,
+  type Nearest,
+  nearestSentence,
+  type OrderView,
+  type PlaceOrderView,
+  rupees,
+  type SearchView,
+} from "@twiggy/core";
+import type { KnownDish } from "../memory/state.ts";
 import type { Unclear } from "../policy/clarify.ts";
 
 /** Sentences written by code, for moments that must be right every time. */
+
+/** The page lists this many search results. */
+export const ON_SCREEN = 3;
 
 export const BROKEN =
   "Something went wrong on our side. Please look at your cart and orders, then try again.";
@@ -10,23 +24,50 @@ export const CHECK_ORDERS =
   "I could not confirm that order. Please look at your orders before trying again.";
 export const NOT_ORDERED =
   "Okay, nothing was ordered. Your cart is still here if you want to change it.";
+export const NOT_ORDERED_YET = 'Nothing is ordered yet. Say "place the order" to see it again.';
 export const SEE_ABOVE = "Here is what I found. Tell me which one you want.";
 
-export const PLAIN_SEARCH: Record<SearchView["match"], string> = {
-  exact:
-    "The AI service is busy, so this is a plain search for your words. You can add a dish from here.",
-  alternatives:
-    "The AI service is busy, and a plain search found nothing with those exact words. These other dishes fit your diet and limits.",
-  none: "The AI service is busy, and a plain search found nothing that fits your diet and limits. Try a higher price or a longer time.",
-};
+/** The search says itself what is missing, closed or close to fitting. */
+export function found({ match, notes }: SearchView): string {
+  if (match === "exact") return SEE_ABOVE;
+  const next =
+    match === "alternatives"
+      ? "The dishes here fit your diet and limits. Tell me which one you want."
+      : "Try another dish, a higher price or a longer time.";
+  return [...notes, next].join(" ");
+}
 
 export const QUESTION: Record<Unclear, string> = {
   vague:
     "What are you in the mood for: something spicy, something light, or a cuisine like Chinese or South Indian?",
   nothing_to_change:
     "Your cart is empty, so I am not sure what to change. Which dish would you like?",
-  which_allergy: "I want to get your allergy right. Which food should I leave out?",
 };
+export const WHICH_ALLERGY =
+  "I want to get your allergy right. Which food should I leave out? If there is none, say none.";
+
+const listOf = (foods: string[]) => foods.join(", ").replaceAll("_", " ");
+
+/** Said back at once, so a misunderstanding shows before anything is in the cart. */
+export function leavingOut({ known, unverified }: AllergenProfile): string {
+  const foods = [...known, ...unverified];
+  const limit = unverified.length
+    ? ` Menus have no label for ${unverified.join(", ")}, so I can only check dish names. Please ask the restaurant too.`
+    : "";
+  const undo = ` If that is wrong, say "${listOf(foods.slice(0, 1))} is fine".`;
+  return `Got it, I will leave out ${listOf(foods)}.${limit}${undo}`;
+}
+
+/** `saved` foods are also in the profile, and a chat never changes that. */
+export function allowedAgain(foods: string[], saved: string[]): string {
+  return [
+    foods.length > 0 && `Okay, I no longer leave out ${listOf(foods)} in this chat.`,
+    saved.length > 0 && `Your saved profile still leaves out ${listOf(saved)}.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+export const NO_PRICE_LIMIT = "Okay, I dropped your price limit.";
 
 export const STALE = {
   CONFIRMATION_EXPIRED:
@@ -35,22 +76,13 @@ export const STALE = {
     "The order changed after that preview, so nothing was ordered. Here is how it looks now. Say yes to place it.",
 } as const;
 
-const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
-
 export function placed({ items, restaurant, total, eta_minutes }: OrderView): string {
   const dishes = items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
   return `Order placed: ${dishes} from ${restaurant.name}, ${rupees(total)}. It should arrive in about ${eta_minutes} minutes. I will post updates here.`;
 }
 
-export function askAgain(
-  { total, asks_again_because }: NonNullable<PlaceOrderView["second_confirmation"]>,
-  budget: number | null,
-): string {
-  const reasons = asks_again_because.map((reason) =>
-    reason === "HIGH_VALUE" ? "above ₹2,000" : `over your ${rupees(budget ?? 0)} budget`,
-  );
-  return `Nothing is ordered yet. The total is ${rupees(total)}, which is ${reasons.join(" and ")}. Shall I still place it?`;
-}
+export const askAgain = (second: NonNullable<PlaceOrderView["second_confirmation"]>) =>
+  `Nothing is ordered yet. ${explainReconfirmation(second)} Shall I still place it?`;
 
 export const notPlaced = (reason: string) => `Nothing was ordered. ${reason}`;
 export const notReady = (reason: string) => `This cart cannot be ordered yet. ${reason}`;
@@ -58,6 +90,21 @@ export const notReady = (reason: string) => `This cart cannot be ordered yet. ${
 export const quantityChanged = (name: string, quantity: number) =>
   `Done, ${quantity} × ${name} now.`;
 export const ADDED = "Added that one.";
+
+const namesOf = (dishes: { name: string }[]) => dishes.map(({ name }) => name).join(", ");
+export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes)}.`;
+
+/** What Twiggy knows about a dish. */
+export function chosen({ name, restaurant, price, eta_minutes, spice_level }: KnownDish): string {
+  const time = eta_minutes === null ? "" : `, about ${eta_minutes} minutes`;
+  const spice = spice_level === null ? "" : `, spice ${spice_level} of 5`;
+  return `${name} from ${restaurant}: ${rupees(price)}${time}${spice}.`;
+}
+
+export const takeNearest = (nearest: Nearest) => `${nearestSentence(nearest)} Shall I take it?`;
+export const replaceCart = ({ restaurant, items }: CartView, dish: KnownDish) =>
+  `One order comes from one restaurant. Shall I replace ${namesOf(items)} from ${restaurant?.name} with ${dish.name} from ${dish.restaurant} (${rupees(dish.price)})?`;
+
 export const usual = (restaurant: string) => `Your usual from ${restaurant}.`;
 
 const PROGRESS: Record<OrderView["status"], string> = {
@@ -74,12 +121,24 @@ export function statusOf({ restaurant, status, minutes_left }: OrderView): strin
 }
 
 export const NO_ORDERS = "You have no orders yet. Tell me what you would like to eat.";
-export const NOTHING_TO_CANCEL =
-  "No such order can be cancelled now. An order can be cancelled until cooking starts.";
-export const whichOrder = (orders: OrderView[]) =>
-  `Which order should I cancel: ${orders
-    .map(({ restaurant, total }) => `${restaurant.name} (${rupees(total)})`)
-    .join(" or ")}?`;
+
+export const NO_ORDER_TO_CANCEL = "There is no order that can be cancelled.";
+export const NOTHING_CANCELLED = "Okay, I cancelled nothing.";
+export function tooLate(order: OrderView): string {
+  const rule = " An order can be cancelled until cooking starts.";
+  return `${statusOf(order)}${order.status === "CANCELLED" ? "" : rule}`;
+}
+export const earlierOrderStays = ({ restaurant }: OrderView) =>
+  `Nothing new was ordered. Your earlier order from ${restaurant.name} stays. To cancel that one, say: cancel my order from ${restaurant.name}.`;
+/** Oldest first, so that "the last one" on the list is also the latest order. */
+export function whichOrder(newestFirst: OrderView[]): string {
+  const orders = newestFirst
+    .toReversed()
+    .map(({ restaurant, total }) => `${restaurant.name} (${rupees(total)})`);
+  return orders.length === 1
+    ? `Should I cancel your order from ${orders[0]}?`
+    : `Which order should I cancel: ${orders.join(" or ")}?`;
+}
 
 export function cart({ restaurant, items, total }: CartView): string {
   if (!restaurant || items.length === 0) return "Your cart is empty. What would you like to eat?";

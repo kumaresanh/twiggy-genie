@@ -11,6 +11,7 @@ export const PATCH = userRoute<{ dishId: string }>(
     const { chat_id, quantity } = await readBody(request, input);
     const { db } = await services();
     const limits = await limitsOfChat(db, userId, chat_id);
-    return commerce.updateCartItem(userId, { dish_id: params.dishId, quantity, ...limits });
+    const dish_id = updateCartItemInput.shape.dish_id.parse(params.dishId);
+    return commerce.updateCartItem(userId, { dish_id, quantity, ...limits });
   },
 );

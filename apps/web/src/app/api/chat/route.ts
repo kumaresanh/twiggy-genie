@@ -25,8 +25,11 @@ const DAY_MS = 24 * 60 * 60 * 1_000;
 const AI_PER_ADDRESS = { limit: 400, windowMs: DAY_MS };
 const AI_FOR_EVERYONE = { limit: 2_000, windowMs: DAY_MS };
 
-export const GET = userRoute(async ({ userId }) =>
-  latestConversation((await services()).db, userId),
+// Genie can place and cancel orders through its signed-in connection.
+const chat = { requiresOrdering: true };
+export const GET = userRoute(
+  async ({ userId }) => latestConversation((await services()).db, userId),
+  chat,
 );
 
 export const POST = userRoute(async ({ request, userId, commerce }) => {
@@ -73,4 +76,4 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
   // Keeps the server working until the reply is saved, even if the browser goes away.
   after(() => saved.promise);
   return response;
-});
+}, chat);

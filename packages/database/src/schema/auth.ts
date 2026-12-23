@@ -76,6 +76,7 @@ export const accessTokens = pgTable(
     id: text("id").primaryKey(),
     userId: userReference(),
     name: text("name").notNull(),
+    canOrder: boolean("can_order").notNull().default(true),
     tokenHash: text("token_hash").notNull().unique(),
     expiresAt: instant("expires_at").notNull(),
     createdAt: createdAt(),

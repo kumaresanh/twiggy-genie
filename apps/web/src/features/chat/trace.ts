@@ -1,4 +1,5 @@
 import type { GenieMessage, GenieTools } from "@twiggy/agent/messages";
+import type { OrderView } from "@twiggy/core";
 import { price } from "../../components/ui/food.ts";
 import { stage } from "../orders/timing.ts";
 
@@ -85,6 +86,24 @@ export function trace(part: Step) {
     case "tool-get_past_orders":
       return `Found ${part.output.orders.length} past orders`;
   }
+}
+
+/** The newest state of an order that Genie's steps have seen, so that its own cancel shows at once. */
+export function newest(messages: GenieMessage[], order: OrderView): OrderView {
+  const views = messages.flatMap(steps).flatMap((part) => {
+    if (part.type !== "tool-cancel_order" && part.type !== "tool-track_order") return [];
+    return part.state === "output-available" ? [part.output] : [];
+  });
+  return views.findLast((view) => view.order_id === order.order_id) ?? order;
+}
+
+/** Who wrote the reply: a model with its time, or the rules alone. */
+export function writtenBy({ metadata }: GenieMessage): string {
+  if (!metadata) return "";
+  const { model, latencyMs } = metadata;
+  return model
+    ? `AI model ${model}, ${(latencyMs / 1000).toFixed(1)} seconds`
+    : "Answered by Twiggy\u2019s rules, without an AI model";
 }
 
 export function summary(message: GenieMessage) {

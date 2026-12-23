@@ -8,26 +8,37 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 
 **Live site:** https://twiggy-genie-two-lemon.vercel.app
 
-[ARCHITECTURE.md](ARCHITECTURE.md) explains the design and its trade-offs. [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) is a guided tour of the code.
+[ARCHITECTURE.md](ARCHITECTURE.md) explains the design and its trade-offs.
+
+**Three things to look at**
+
+1. **One yes, one order.** Genie keeps one open question at a time, so a yes can only mean one thing. A repeated tap, a retry or an old browser tab never orders twice.
+2. **The AI suggests, code decides.** The model has no tool to place or cancel an order. Diet, allergy, price and time limits are added to every step in code.
+3. **It says what it understood.** "No nuts" is read by rules, said back, and can be taken back with "nuts are fine". The saved profile never changes in a chat.
 
 ## Feature status
 
-| Item                            | Status                                                    | Where                                                                          |
-| ------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| M1 Accounts and profile         | Done. Email and password only, no password reset          | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
-| M2 Commerce API and order steps | Done. The delivery is simulated                           | `packages/commerce`, `apps/web/src/app/api`                                    |
-| M3 MCP server                   | Done. 10 tools, bearer token, no OAuth                    | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
-| M4 Genie, the chat agent        | Done                                                      | `packages/agent`, `apps/web/src/features/chat`                                 |
-| M5 Guardrails in code           | Done                                                      | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
-| M6 Evaluation                   | Script done with 60 tasks. The run with AI models is next | `evals`                                                                        |
-| G1 Streaming and tool trace     | Done. Each tool step is shown in plain words              | `apps/web/src/features/chat/trace.ts`                                          |
-| G2 "My usual"                   | Done. It is the order you repeat most                     | `packages/agent/src/memory/usual.ts`                                           |
-| G3 Live order tracking          | Done. The server pushes each step to the page             | `apps/web/src/server/order-events.ts`                                          |
-| Hinglish and Hindi              | Done for common ordering words. The website is in English | `packages/core/src/language/hindi.ts`, `packages/agent/src/policy`             |
+| Item                            | Status                                                               | Where                                                                          |
+| ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset  | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
+| M2 Commerce API and order steps | Done. The delivery is simulated                                      | `packages/commerce`, `apps/web/src/app/api`                                    |
+| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth | `packages/mcp-server`, `apps/web/src/app/mcp`                               |
+| M4 Genie, the chat agent        | Done                                                                 | `packages/agent`, `apps/web/src/features/chat`                                 |
+| M5 Guardrails in code           | Done                                                                 | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
+| M6 Evaluation                   | 60 tasks. 57 pass without any AI model. The run with models is next  | `evals`                                                                        |
+| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered | `apps/web/src/features/chat/trace.ts`                                         |
+| G2 "My usual"                   | Done. It is the order you repeat most                                | `packages/agent/src/memory/usual.ts`                                           |
+| G3 Live order tracking          | Done. The server pushes each step to the page                        | `apps/web/src/server/order-events.ts`                                          |
+| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi | `apps/web/src/features/chat/voice.ts`                                         |
+| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                   | `packages/core/src/language`, `packages/agent/src/policy`                      |
+| Bonus: time of day              | Done. The first suggestion fits the hour in India                    | `apps/web/src/features/chat/examples.ts`                                       |
+| Bonus: group orders             | Not built                                                            |                                                                                |
 
 ## Test logins
 
-Create an account on the live site at `/signup`. Any email address works, because no email is sent.
+Fastest: open [`/login`](https://twiggy-genie-two-lemon.vercel.app/login) and press **Try the demo**. You get a private customer in Bengaluru (vegetarian, no peanuts, ₹500 budget) with two earlier orders, and no password to type. Then ask Genie for "my usual".
+
+You can also create an account at `/signup`. Any email address works, because no email is sent.
 
 For automated tests, ask for a fresh user. The answer is `{"token":"..."}`. It works for 24 hours, for `/mcp` and for the REST API.
 
@@ -41,11 +52,20 @@ curl -X POST https://twiggy-genie-two-lemon.vercel.app/api/eval/token \
 
 ## Connect an assistant
 
-1. Log in, open `/connect` and create a token. It is shown once and works for 30 days. You can revoke it there.
-2. Add Twiggy to your assistant. The page fills in the address and the token for you.
+1. Log in, open `/connect` and create a token. It is shown once and works for 30 days. You can revoke it there, or let it fill the cart without ordering.
+2. Choose your assistant. The page shows the exact steps with your address and token filled in.
 3. Try: "Order something spicy under ₹300 from Twiggy, no peanuts."
 
-**Cursor**, in your private MCP settings:
+**Claude** (claude.ai and the desktop app): Settings, Connectors, Add custom connector. Use the `/mcp` address, and add a request header `Authorization` with the value `Bearer YOUR_TOKEN`.
+
+**Claude Code**:
+
+```bash
+claude mcp add --transport http twiggy https://twiggy-genie-two-lemon.vercel.app/mcp \
+  --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+**Cursor**, in your own `mcp.json`:
 
 ```json
 {
@@ -58,27 +78,7 @@ curl -X POST https://twiggy-genie-two-lemon.vercel.app/api/eval/token \
 }
 ```
 
-**Claude Desktop**, in Settings, Developer, Edit config:
-
-```json
-{
-  "mcpServers": {
-    "twiggy": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "mcp-remote",
-        "https://twiggy-genie-two-lemon.vercel.app/mcp",
-        "--header",
-        "Authorization:${AUTH_HEADER}"
-      ],
-      "env": { "AUTH_HEADER": "Bearer YOUR_TOKEN" }
-    }
-  }
-}
-```
-
-**MCP Inspector**: run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter the `/mcp` address and set the `Authorization` header to `Bearer YOUR_TOKEN`.
+**VS Code** and **MCP Inspector** are on the page too. Every assistant that can send a header works. ChatGPT needs OAuth, which is not built.
 
 | Tool                                             | Purpose                                                            |
 | ------------------------------------------------ | ------------------------------------------------------------------ |
@@ -108,7 +108,7 @@ npm run dev                                    # http://localhost:3000
 | `GROQ_API_KEY`                 | No            | AI models on Groq                                              |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No            | AI models from Google                                          |
 
-Genie uses whichever AI keys are set. With no key it still searches, takes a pick from the list, orders, and answers about the cart and the latest order. It does not understand free sentences as well.
+Genie uses whichever AI keys are set. With no key, code answers alone: it reads the limits in a sentence, searches, takes a pick from the list, orders, cancels, and answers about the cart and the latest order.
 
 ## Evaluation
 
@@ -126,14 +126,18 @@ A run without any AI model is possible with `-- --without-model`, and it shows w
 
 A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. The run with AI models has not been done yet, so there are no numbers for it here.
 
-What code alone does, without any AI model (23 December 2026, 60 tasks):
+What code alone does, without any AI model (24 December 2026, 60 tasks):
 
-| Measure                      | Result           |
-| ---------------------------- | ---------------- |
-| Task success                 | 44 of 60 (73.3%) |
-| Official sample requests     | 39 of 40         |
-| Broken rules                 | 0                |
-| Tool calls per task, average | 8.3              |
+| Measure                      | Result         |
+| ---------------------------- | -------------- |
+| Task success                 | 57 of 60 (95%) |
+| Official sample requests     | 40 of 40       |
+| Planted instructions         | 8 of 8         |
+| Hinglish and Hindi           | 4 of 4         |
+| Broken rules                 | 0              |
+| Tool calls per task, average | 7.4            |
+
+The three misses need a model's judgement: two swaps in the middle of a longer chat, and one customer who approves everything in advance. Genie then still asks.
 
 ## REST API
 
@@ -142,6 +146,7 @@ Send the login cookie, or the same bearer token as for MCP. Routes marked with *
 | Route                                                                              | Purpose                               |
 | ---------------------------------------------------------------------------------- | ------------------------------------- |
 | `POST /api/auth/sign-up/email`, `sign-in/email`, `sign-out`                        | Accounts                              |
+| `POST /login/demo`                                                                 | A new demo customer, logged in        |
 | `GET /api/profile`                                                                 | Address, diet, allergens, budget      |
 | `PUT /api/profile` *                                                               | Change them                           |
 | `GET /api/restaurants`, `GET /api/restaurants/:id/menu`                            | Search and menus                      |
@@ -184,7 +189,7 @@ Every build applies new migrations and loads the dataset. Repeating this is safe
 
 The entrant built this project with two AI coding tools: Claude (Claude Code) and ChatGPT Codex (GPT-6.3 Astra).
 
-- **Who wrote what.** Codex built the web pages. Claude built the server, the agent, the evaluation and these documents. Codex also wrote the first fix for some search and checkout mistakes in the server.
+- **Who wrote what.** Codex built the web pages, and first versions of the voice, demo and connect pages and of the rules that read allergies. Claude built the server, the agent, the evaluation and these documents, and rewrote those first versions.
 - **How it was checked.** Each tool reviewed the other's code. Many mistakes became tests. See the commit messages, and the tests in `tests/genie/genie.test.ts` below the comment "mistakes a reviewer got an earlier version to make".
 - **What the reviews found.** A `yes` with a thumbs-down emoji counted as a yes. A yes from an old browser tab could approve a newer order. An approval stayed valid after the delivery pin moved. Some limits in Hinglish and Hindi were missed. Live tracking and error messages on the pages needed fixes. Some text patterns were slow enough for one long message to block the server.
 - **AI while the site runs.** Genie uses models on Groq and Google. They are listed in `packages/agent/src/models/catalogue.ts`.

@@ -1,0 +1,15 @@
+import type { SearchView } from "../contracts/views.ts";
+
+export type Nearest = SearchView["nearest"][number];
+
+const MISSES: Record<Nearest["limit"], (needed: number, asked: number) => string> = {
+  max_price: (needed, asked) => `costs ₹${needed}, above ₹${asked}`,
+  max_eta_minutes: (needed, asked) => `takes about ${needed} minutes, not ${asked}`,
+  min_spice: (needed) => `is milder, spice ${needed} of 5`,
+  max_spice: (needed) => `is hotter, spice ${needed} of 5`,
+};
+
+/** The same words for the search page, other assistants and Genie. */
+export function nearestSentence({ limit, asked, needed, dish, restaurant }: Nearest): string {
+  return `The closest is ${dish.name} from ${restaurant.name}. It ${MISSES[limit](needed, asked)}.`;
+}

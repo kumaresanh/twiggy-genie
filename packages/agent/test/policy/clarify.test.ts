@@ -16,12 +16,15 @@ test.each([
   expect(whatIsUnclear(text, start)).toBe("vague");
 });
 
-test.each(["order a masala dosa", "something spicy", "chinese for two", "dinner"])(
-  "%j is enough to act on",
-  (text) => {
-    expect(whatIsUnclear(text, start)).toBeNull();
-  },
-);
+test.each([
+  "order a masala dosa",
+  "something spicy",
+  "chinese for two",
+  "dinner",
+  "where is my order?",
+])("%j is enough to act on", (text) => {
+  expect(whatIsUnclear(text, start)).toBeNull();
+});
 
 test.each([
   "make it two",
@@ -47,15 +50,3 @@ test("a greeting earlier in the chat does not stop the question", () => {
 test.each(["I'm hungry", "make it two"])("%j is not asked about once a chat is going", (text) => {
   expect(whatIsUnclear(text, { ...start, earlier: ["show me dosas"] })).toBeNull();
 });
-
-test("an allergy that could not be read is asked about at any point", () => {
-  const later = { earlier: ["show me dosas"], hasLimits: true, hasDishes: true };
-  expect(whatIsUnclear("I have a bad allergy", later)).toBe("which_allergy");
-});
-
-test.each(["I am allergic to pnuts", "no garlic, I also have a food allergy"])(
-  "%j still needs clarification",
-  (text) => {
-    expect(whatIsUnclear(text, start)).toBe("which_allergy");
-  },
-);

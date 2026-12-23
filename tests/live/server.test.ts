@@ -109,8 +109,11 @@ describe.skipIf(!site)("running site", () => {
     expect(placed.body.outcome).toBe("placed");
     const order = `/api/orders/${placed.body.order.order_id}`;
     expect((await http(order, { headers: bearer })).body.status).toBe("PLACED");
-    expect((await post(`${order}/cancel`, {})).body.status).toBe("CANCELLED");
-    expect((await post(`${order}/cancel`, {})).status).toBe(409);
+    // A client that lost the first answer asks again and gets the same one.
+    for (const attempt of ["first", "again"]) {
+      const { status, body } = await post(`${order}/cancel`, {});
+      expect([attempt, status, body.status]).toEqual([attempt, 200, "CANCELLED"]);
+    }
   }, 30_000);
 
   test("sign up, log in, save a profile and manage tokens", async () => {

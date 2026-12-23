@@ -2,17 +2,53 @@ import {
   assertCancellable,
   DomainError,
   minutesLeft,
+  type OrderTerms,
   type OrderView,
   orderStatus,
   orderTimeline,
+  REPEAT_WINDOW_MINUTES,
+  reconfirmReasons,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
-import { and, asc, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Context } from "../context.ts";
-import { presentLine } from "./cart-store.ts";
+import { type Cart, presentLine } from "./cart-store.ts";
 
 const { orderItems, orders, restaurants } = schema;
 const HISTORY_LENGTH = 20;
+
+/** Compare each recent order separately while checkout holds the cart lock. */
+export async function reasonsFor(
+  db: Database,
+  cart: Cart & { restaurant: NonNullable<Cart["restaurant"]> },
+  terms: OrderTerms,
+  budget: number | null,
+  now: Date,
+) {
+  const since = new Date(now.getTime() - REPEAT_WINDOW_MINUTES * 60_000);
+  const rows = await db
+    .select({ orderId: orders.id, dishId: orderItems.dishId, quantity: orderItems.quantity })
+    .from(orders)
+    .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .where(
+      and(
+        eq(orders.userId, terms.userId),
+        eq(orders.restaurantId, cart.restaurant.id),
+        gt(orders.placedAt, since),
+        isNull(orders.cancelledAt),
+      ),
+    );
+  const wanted = new Map(cart.lines.map(({ dish, quantity }) => [dish.id, quantity]));
+  const recent = Map.groupBy(rows, (row) => row.orderId);
+  const repeated = recent
+    .values()
+    .some(
+      (items) =>
+        items.length === wanted.size &&
+        items.every(({ dishId, quantity }) => wanted.get(dishId) === quantity),
+    );
+  return reconfirmReasons(terms.total, budget, repeated);
+}
 
 async function selectOrders(db: Database, where: SQL | undefined, now: Date): Promise<OrderView[]> {
   const rows = await db
@@ -72,7 +108,7 @@ export function cancelOrder({ db, now }: Context, userId: string, orderId: strin
       .from(orders)
       .where(and(eq(orders.id, orderId), eq(orders.userId, userId)))
       .for("update");
-    if (times) {
+    if (times && !times.cancelledAt) {
       assertCancellable(times, time);
       await tx.update(orders).set({ cancelledAt: time }).where(eq(orders.id, orderId));
     }

@@ -1,12 +1,19 @@
 import type { SearchInput } from "../contracts/inputs.ts";
-import { takeAvoided } from "../dietary/allergens.ts";
+import { takeAvoided } from "../dietary/avoided.ts";
 import { type Diet, parseDiet, stricterDiet } from "../dietary/diet.ts";
 import { hindiToLatin } from "../language/hindi.ts";
-import { expandAmounts } from "../language/numbers.ts";
+import { UNDER, wordsToDigits } from "../language/numbers.ts";
 
 export type SearchLimits = Pick<
   SearchInput,
-  "diet" | "veg" | "exclude_allergens" | "max_price" | "max_eta_minutes" | "min_spice" | "max_spice"
+  | "diet"
+  | "veg"
+  | "exclude_allergens"
+  | "max_price"
+  | "max_eta_minutes"
+  | "min_spice"
+  | "max_spice"
+  | "sort"
 >;
 
 /** "3 or more" is what the search contract calls spicy, and "2 or less" mild. */
@@ -26,44 +33,68 @@ const DIET = new RegExp(
   "gi",
 );
 
-const UNDER = String.raw`\b(?:under|below|less\s+than|(?:no|not)\s+more\s+than|at\s+most|within|max(?:imum)?|up\s*to|budget(?:\s+(?:is|of|hai))?\s*:?)`;
 /** Hinglish puts the limit after the number: "200 ke andar", "300 se kam", "30 minute mein". */
 const OR_LESS = String.raw`(?:ke\s+(?:andar|niche|neeche)|se\s+kam|tak|or\s+(?:less|under)|max(?:imum)?)\b`;
-const NUMBER = String.raw`(\d+(?:,\d+)*)`;
 const RUPEES = String.raw`(?:rs|rupees?|rupaye|inr)\b`;
-const MONEY = String.raw`(?:₹|rs\.?|inr)?\s*${NUMBER}(?:\s*${RUPEES})?`;
+const NUMBER = String.raw`(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?![.,]\d)(?=\b|${RUPEES})`;
+const MONEY = String.raw`(?:(?:₹|rs\.?|inr)\s*)?${NUMBER}(?:\s*${RUPEES})?`;
 /** Money that says so itself needs less around it: "dosa ₹300 mein", "in 20 minutes and ₹300". */
 const CLEAR_MONEY = String.raw`(?:(?:₹|\brs\.?|\binr)\s*${NUMBER}|\b${NUMBER}\s*${RUPEES})`;
-const MINUTES = String.raw`(\d+)\s*min(?:ute)?s?\b`;
+const MINUTES = String.raw`(?<![\d.,])(\d+)\s*min(?:ute)?s?\b`;
 
 const HOURS = new RegExp(
-  String.raw`(?:${UNDER}|\bin)\s+(half\s+an?|an|one|\d+)\s*(?:hours?|hrs?|ghante)\b|\b(ek|\d+)\s+(?:hour|ghante)\s+(?:mein|me|${OR_LESS})`,
+  String.raw`(?:${UNDER}|\bin)\s+(half\s+an?|an|one|\d+)\s*(?:hours?|hrs?|ghante)\b|\b(aadhe|ek|(?<![.,])\d+)\s+(?:hour|ghante)\s+(?:mein|me|${OR_LESS})`,
   "gi",
 );
 /** "in" needs a time unit, because "in 2 boxes" is not a price. */
 const TIME_LIMITS = [
   new RegExp(String.raw`(?:${UNDER}|\bin)\s+${MINUTES}`, "gi"),
   new RegExp(String.raw`\b${MINUTES}\s+(?:mein\b|me\b|${OR_LESS})`, "gi"),
+  new RegExp(String.raw`\b(?:ok|okay|fine)\s+if\s+it\s+takes\s+${MINUTES}`, "gi"),
 ];
+/** A bare "290 is fine" or "ok 290" answers a question about the price. */
 const PRICE_LIMITS = [
+  new RegExp(String.raw`\bi\s+have\s+(?:only\s+)?${MONEY}(?=\s*$|[.!?])`, "gi"),
+  /^\s*(?:ok(?:ay)?\s+(\d{3,})|(\d{3,})\s+(?:is\s+(?:fine|ok(?:ay)?)|chalega))\s*[.!]?$/i,
   new RegExp(String.raw`${UNDER}\s*${MONEY}`, "gi"),
   new RegExp(String.raw`(?<![\d,])${MONEY}\s*${OR_LESS}`, "gi"),
   new RegExp(String.raw`(?:\b(?:and|for|aur)\s+|,\s*)${CLEAR_MONEY}\s*$`, "gi"),
-  new RegExp(String.raw`${CLEAR_MONEY}\s+(?:mein|me|ka\s+budget|budget)\b`, "gi"),
+  new RegExp(String.raw`${CLEAR_MONEY}\s+(?:mein|me)\b`, "gi"),
+  new RegExp(String.raw`(?<![\d,])${MONEY}\s+(?:ka\s+)?budget\b`, "gi"),
 ];
 
 function hoursToMinutes(length: string): number {
-  if (/^half/i.test(length)) return 30;
+  if (/^(half|aadhe)/i.test(length)) return 30;
   return 60 * (Number(length) || 1);
 }
 
 const HOT = "(?:spicy|teekh?[aei]|tikh?[aei])";
 const HEAT = `(?:${HOT}|spic(?:e|es)|mirchi?)`;
-const FILLER = "(?:(?:too|very|so|that|much|make|made|want|like|it|be|anything|any|zyada)\\s+)*";
+const FILLER =
+  "(?:(?:too|very|so|that|much|make|made|want|like|eat|handle|take|it|be|anything|any|zyada)\\s+)*";
+/** Tried in this order, because "not mild" asks for heat and "not too mild" for nothing special. */
 const SPICE = new RegExp(
-  String.raw`\b(?:(?:no|not|don['’]?t|do\s+not|never|without|less|non|kam|bina)[\s-]+${FILLER}${HEAT}|${HOT}\s+(?:nahi|mat|na)|mild|(${HOT}))\b`,
+  String.raw`\b(?:${[
+    String.raw`not\s+too\s+mild|medium\s+${HOT}`,
+    String.raw`(?<hotter>not\s+${HOT}\s+enough|not\s+less\s+${HOT}|(?:not?|nothing)\s+mild)`,
+    `(?<milder>${[
+      String.raw`(?:no|not(?:\s+a\s+fan\s+of)?|nothing|don['’]?t|do\s+not|can['’]?t|cannot|never|without|less|hate|avoid|non|kam|bina)[\s-]+${FILLER}${HEAT}`,
+      String.raw`${HEAT}\s+(?:nahi|mat|na|kam|(?:food\s+)?makes?\s+me\s+sick)`,
+      String.raw`spice\s+level\s+2\s+or\s+less|mild`,
+    ].join("|")})`,
+    `(?<hot>${HOT})`,
+  ].join("|")})\b`,
   "gi",
 );
+/** "Spicy... no, mild" takes back what was said before. */
+const TAKES_BACK = /\b(?:no,|actually)\s*(?:make\s+it\s*)?$/i;
+
+/** "Fast food" is a kind of food, not a wish for speed. */
+const SORTS = {
+  cheapest: /\b(?:cheap(?:er|est)?|affordable|(?:sabse\s+)?sast[aei])\b/gi,
+  fastest: /\b(?:fastest|quick(?:ly|est)?|fast(?!\s+food)|asap|jaldi(?:\s+se)?)\b/gi,
+  top_rated: /\b(?:(?:best|top|highest)(?:[\s-]*rated)?|(?:sabse\s+)?(?:accha|badhiya))\b/gi,
+};
 
 /** Extract limits without treating dish quantities or restaurant numbers as prices. */
 export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
@@ -85,8 +116,8 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
 
   const { avoided, rest } = takeAvoided(hindiToLatin(text));
   avoid(avoided);
-  const expanded = expandAmounts(rest);
-  const amountOnly = expanded !== rest && /^\s*\d+\s*$/.test(expanded);
+  const expanded = wordsToDigits(rest);
+  const amountOnly = expanded !== rest && !/\bdozen\b/i.test(rest) && /^\s*\d+\s*$/.test(expanded);
   let query = (amountOnly ? atMost("max_price", Number(expanded)) : expanded)
     .replace(NO_MEAT, () => eats("veg"))
     .replace(NOT_A_DIET, " ")
@@ -105,18 +136,31 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
       atMost("max_eta_minutes", Number(minutes)),
     );
   }
+  const spice = new Set<"hot" | "mild">();
+  query = query.replace(SPICE, (...found) => {
+    const { hotter, milder, hot } = found.at(-1);
+    const index: number = found.at(-3);
+    if (TAKES_BACK.test(query.slice(Math.max(0, index - 40), index))) spice.clear();
+    if (hotter || hot) spice.add("hot");
+    if (milder) spice.add("mild");
+    return " ";
+  });
+  // "Spicy paneer and mild dal" is about two dishes, so it limits neither.
+  if (spice.size === 1) {
+    if (spice.has("hot")) limits.min_spice = Math.max(limits.min_spice ?? 0, SPICY);
+    else atMost("max_spice", MILD);
+  }
   for (const pattern of PRICE_LIMITS) {
     query = query.replace(pattern, (_, ...found: unknown[]) => {
       const amount = found.find((group) => typeof group === "string") as string;
       return atMost("max_price", Number(amount.replaceAll(",", "")));
     });
   }
-  let spicy: boolean | undefined;
-  query = query.replace(SPICE, (_, hot?: string) => {
-    spicy = !!hot;
-    return " ";
-  });
-  if (spicy) limits.min_spice = Math.max(limits.min_spice ?? 0, SPICY);
-  if (spicy === false) atMost("max_spice", MILD);
+  for (const sort of ["cheapest", "fastest", "top_rated"] as const) {
+    query = query.replace(SORTS[sort], () => {
+      limits.sort ??= sort;
+      return " ";
+    });
+  }
   return { query: query.trim().replace(/\s+/g, " "), limits };
 }

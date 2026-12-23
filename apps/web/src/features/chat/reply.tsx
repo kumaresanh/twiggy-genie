@@ -4,9 +4,9 @@ import { Results } from "@/features/catalogue/cards";
 import { Confirm, Snapshot } from "@/features/checkout/confirm";
 import { sameCart } from "@/features/checkout/snapshot";
 import { OrderCard } from "@/features/orders/tracking";
-import { inputLines, type Step, summary, textOf, trace } from "./trace";
+import { inputLines, newest, type Step, summary, textOf, trace, writtenBy } from "./trace";
 
-function Trace({ calls }: { calls: Step[] }) {
+function Trace({ calls, writer }: { calls: Step[]; writer: string }) {
   const first = calls[0];
   if (!first) return null;
   return (
@@ -27,17 +27,20 @@ function Trace({ calls }: { calls: Step[] }) {
           </li>
         ))}
       </ol>
+      <p className="fine">{writer}</p>
     </details>
   );
 }
 
 export function Reply({
   message,
+  messages,
   announce,
   enabled,
   send,
 }: {
   message: GenieMessage;
+  messages: GenieMessage[];
   announce: (line: string) => void;
   enabled: boolean;
   send: (text: string) => void;
@@ -45,9 +48,10 @@ export function Reply({
   const { calls, search, preview, placed, valid } = summary(message);
   const { cart } = useCart();
   const check = preview ?? placed?.second_confirmation;
+  const order = placed?.order && newest(messages, placed.order);
   return (
     <article className="reply space-y-2.5">
-      <Trace calls={calls} />
+      <Trace calls={calls} writer={writtenBy(message)} />
       <p className="whitespace-pre-wrap">{textOf(message)}</p>
       {check?.items && (
         <section className="preview">
@@ -56,14 +60,14 @@ export function Reply({
             <Confirm
               key={check.confirmation_id}
               check={check}
-              second={!preview}
+              second={!preview || !!check.is_second_ask}
               disabled={false}
               yes={() => send("Yes, place the order")}
             />
           )}
         </section>
       )}
-      {placed?.order && <OrderCard initial={placed.order} announce={announce} />}
+      {order && <OrderCard key={order.status} initial={order} announce={announce} />}
       {search && <Results result={search} limit={3} />}
     </article>
   );

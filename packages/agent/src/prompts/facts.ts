@@ -3,6 +3,7 @@ import type { ConversationState, KnownDish } from "../memory/state.ts";
 import type { Usual } from "../memory/usual.ts";
 import type { Unclear } from "../policy/clarify.ts";
 import { cartSummary, dishLine, itemsLine } from "../tools/summary.ts";
+import { ON_SCREEN } from "./replies.ts";
 
 /** The parts of a profile the model needs. The name, email and address are never sent. */
 export interface GenieCustomer {
@@ -24,8 +25,6 @@ interface Facts {
   now: Date;
 }
 
-/** The page lists this many search results. */
-const ON_SCREEN = 3;
 const MOST_LISTED = 12;
 
 const ASK_FIRST: Record<Unclear, string> = {
@@ -33,8 +32,6 @@ const ASK_FIRST: Record<Unclear, string> = {
     "The user has not said what they want. Ask one short question about it. If they have a usual, offer that by name.",
   nothing_to_change:
     "The cart is empty and nothing was shown, so there is nothing to change. Ask which dish they mean.",
-  which_allergy:
-    "The user mentioned an allergy that Twiggy could not read. Ask which food to leave out.",
 };
 
 const clock = new Intl.DateTimeFormat("en-IN", {

@@ -5,13 +5,16 @@ import { failure, useAction } from "@/components/ui/request";
 import { ChatCart, useCart } from "@/features/cart/cart";
 import { Bag, CartPanel } from "@/features/cart/panel";
 import { takeQuestion } from "./ask";
+import { Composer } from "./composer";
+import { examples } from "./examples";
 import { Reply } from "./reply";
 import { lastReply, latestChat, openChat, sendTurn } from "./session";
 import { summary, textOf } from "./trace";
 
 type Session = { chat: ReturnType<typeof openChat>; question: string };
 
-function Welcome({ send }: { send: (text: string) => void }) {
+function Welcome({ send, busy }: { send: (text: string) => void; busy: boolean }) {
+  const [questions] = useState(() => examples(new Date()));
   return (
     <div className="reply">
       <p>
@@ -19,8 +22,14 @@ function Welcome({ send }: { send: (text: string) => void }) {
         without your yes.
       </p>
       <div className="chips mt-3">
-        {["Something spicy under ₹300", "My usual", "Something nice"].map((question) => (
-          <button className="pill" type="button" key={question} onClick={() => send(question)}>
+        {questions.map((question) => (
+          <button
+            className="pill whitespace-normal"
+            type="button"
+            disabled={busy}
+            key={question}
+            onClick={() => send(question)}
+          >
             {question}
           </button>
         ))}
@@ -98,8 +107,10 @@ function useConversation(session: Session) {
 }
 
 function Conversation({ session, reset }: { session: Session; reset: () => void }) {
-  const { messages, last, input, setInput, send, busy, sending, status, problem, chatId } =
-    useConversation(session);
+  const conversation = useConversation(session);
+  const { messages, last, send, sending, status, problem, chatId } = conversation;
+  const [listening, setListening] = useState(false);
+  const busy = conversation.busy || listening;
   // Stage changes belong to the display, never to the model's history.
   const [updates, setUpdates] = useState<{ id: string; line: string }[]>([]);
   const announce = useCallback((line: string) => {
@@ -115,7 +126,7 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
   }, [last, updates, problem, busy]);
 
   return (
-    <ChatCart.Provider value={{ id: chatId, busy: sending }}>
+    <ChatCart.Provider value={{ id: chatId, busy: sending || listening }}>
       <section className="talk">
         <div className="row mb-2">
           <h1>Genie</h1>
@@ -124,7 +135,7 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
           </button>
         </div>
         <div className="messages" ref={box} aria-live="polite">
-          {!messages.length && <Welcome send={send} />}
+          {!messages.length && <Welcome send={send} busy={busy} />}
           {messages.map((message) =>
             message.role === "user" ? (
               <p className="mine" key={message.id}>
@@ -133,6 +144,7 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
             ) : (
               <Reply
                 message={message}
+                messages={messages}
                 announce={announce}
                 key={message.id}
                 enabled={message === last && status === "ready" && !busy}
@@ -148,26 +160,12 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
           {sending && !problem && <p role="status">Genie is checking…</p>}
           {problem && <p role="alert">{problem}</p>}
         </div>
-        <form
-          className="composer"
-          onSubmit={(event) => {
-            event.preventDefault();
-            send(input);
-          }}
-        >
-          <input
-            aria-label="Message Genie"
-            placeholder="Try “make it two” or “something less spicy”"
-            value={input}
-            readOnly={sending}
-            maxLength={500}
-            onChange={(event) => setInput(event.target.value)}
-          />
-          <button className="btn" type="submit" disabled={busy || !input.trim()}>
-            Send
-          </button>
-        </form>
-        <p className="fine mt-2">Check your order before you say yes.</p>
+        <Composer
+          {...conversation}
+          ready={status === "ready"}
+          listening={listening}
+          setListening={setListening}
+        />
       </section>
       <CartPanel />
       <Bag mobile />

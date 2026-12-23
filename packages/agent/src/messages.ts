@@ -11,6 +11,7 @@ import type {
   UpdateCartItemInput,
 } from "@twiggy/core";
 import type { UIMessage } from "ai";
+import type { OpenQuestion } from "./memory/state.ts";
 
 /**
  * What a chat message looks like in the browser and in the database. A tool step is a part named
@@ -41,4 +42,6 @@ export interface GenieMetadata {
   inputTokens: number;
   outputTokens: number;
   latencyMs: number;
+  /** What Genie waits for. The page never sends spoken words while an order depends on them. */
+  open: OpenQuestion["about"] | null;
 }

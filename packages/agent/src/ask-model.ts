@@ -1,7 +1,7 @@
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { OrderView } from "@twiggy/core";
 import { generateId, isStepCount, type ModelMessage, streamText, toUIMessageStream } from "ai";
-import { type Work, write } from "./actions.ts";
+import { type Work, write } from "./actions/step.ts";
 import type { Usual } from "./memory/usual.ts";
 import type { GenieMessage } from "./messages.ts";
 import type { Unclear } from "./policy/clarify.ts";
@@ -74,10 +74,11 @@ export async function askModel(
     },
   });
 
-  const isWaiting = () => turn.needsPreview || state.waitingFor !== null;
+  // Code ends the reply with a preview or its own question, and a "yes" must mean only that.
+  const isWaiting = () => turn.needsPreview || state.open !== null;
   const speech = createSpeech((claim) =>
     claim === "cancelled"
-      ? turn.cancelled || latestOrder?.status === "CANCELLED"
+      ? latestOrder?.status === "CANCELLED"
       : // "Your order was placed at 8" can be true, but not while a new one waits for a yes.
         latestOrder !== null && !isWaiting(),
   );

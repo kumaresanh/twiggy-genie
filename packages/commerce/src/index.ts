@@ -1,3 +1,4 @@
+import { DomainError, explainReconfirmation } from "@twiggy/core";
 import type { Database } from "@twiggy/database";
 import {
   createEvalUser,
@@ -51,3 +52,27 @@ export function createCommerce(db: Database, now: () => Date = () => new Date())
 }
 
 export type Commerce = ReturnType<typeof createCommerce>;
+
+export const CART_ONLY = "Prepare the cart and let the user finish on the Twiggy website.";
+
+/** Bind the token's rights once, without changing the shared service for other requests. */
+export function withOrderPermission(commerce: Commerce, canOrder: boolean): Commerce {
+  if (canOrder) return commerce;
+  const refuse = async (): Promise<never> => {
+    throw new DomainError(
+      "ORDERING_DISABLED",
+      `This token cannot place or cancel orders. ${CART_ONLY}`,
+    );
+  };
+  return {
+    ...commerce,
+    placeOrder: refuse,
+    cancelOrder: refuse,
+    async previewOrder(userId, input) {
+      const preview = await commerce.previewOrder(userId, input);
+      const reason = explainReconfirmation(preview);
+      const next_step = reason ? `${CART_ONLY} A second yes is needed. ${reason}` : CART_ONLY;
+      return { ...preview, next_step };
+    },
+  };
+}

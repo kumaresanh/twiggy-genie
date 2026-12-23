@@ -1,18 +1,27 @@
-import type { Commerce } from "@twiggy/commerce";
-import { DomainError } from "@twiggy/core";
+import { CART_ONLY, type Commerce, withOrderPermission } from "@twiggy/commerce";
+import { DomainError, rejectNul } from "@twiggy/core";
 import { z } from "zod";
 import { isDomainError } from "./domain-error";
 import { CHANGES, withinLimit } from "./rate-limit";
 import { services } from "./services";
 
 function statusOf({ code }: DomainError): number {
+  if (code === "ORDERING_DISABLED") return 403;
   if (code.endsWith("_NOT_FOUND")) return 404;
   return code.startsWith("INVALID_") ? 400 : 409;
 }
 
-export function problem(status: number, code: string, message: string): Response {
-  return Response.json({ error: { code, message } }, { status });
+export function problem(
+  status: number,
+  code: string,
+  message: string,
+  order_id?: string,
+): Response {
+  return Response.json({ error: { code, message, order_id } }, { status });
 }
+
+export const tooManyTestUsers = () =>
+  problem(429, "RATE_LIMITED", "Too many test users. Try again in an hour.");
 
 /** Runs a handler and turns its result or error into JSON. */
 export async function respond(run: () => Promise<unknown>): Promise<Response> {
@@ -20,7 +29,8 @@ export async function respond(run: () => Promise<unknown>): Promise<Response> {
     const result = await run();
     return result instanceof Response ? result : Response.json(result ?? { ok: true });
   } catch (error) {
-    if (isDomainError(error)) return problem(statusOf(error), error.code, error.message);
+    if (isDomainError(error))
+      return problem(statusOf(error), error.code, error.message, error.orderId);
     if (error instanceof z.ZodError) return problem(400, "INVALID_INPUT", z.prettifyError(error));
     console.error("Request failed:", error);
     return problem(500, "INTERNAL", "Something went wrong. Please try again.");
@@ -34,21 +44,23 @@ export async function readBody<Schema extends z.ZodType>(
   const body = await request.json().catch(() => {
     throw new DomainError("INVALID_INPUT", "Send a JSON body.");
   });
+  rejectNul(body);
   return schema.parse(body);
 }
 
 interface RouteOptions {
   /** Only a login counts, so a leaked token cannot create more tokens or change the address. */
   loginOnly?: boolean;
+  requiresOrdering?: boolean;
 }
 
 /** The web app sends a login cookie. Scripts can send the same bearer token they use for MCP. */
-async function userIdOf(request: Request, { loginOnly }: RouteOptions): Promise<string | null> {
+async function accessOf(request: Request, { loginOnly }: RouteOptions) {
   const { auth, commerce } = await services();
   const bearer = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  if (bearer && !loginOnly) return (await commerce.resolveAccessToken(bearer))?.userId ?? null;
+  if (bearer && !loginOnly) return commerce.resolveAccessToken(bearer);
   const session = await auth.api.getSession({ headers: request.headers });
-  return session?.user.id ?? null;
+  return session ? { userId: session.user.id, canOrder: true } : null;
 }
 
 interface UserRequest<Params> {
@@ -65,15 +77,25 @@ export function userRoute<Params = unknown>(
 ) {
   return (request: Request, { params }: { params: Promise<Params> }) =>
     respond(async () => {
-      const userId = await userIdOf(request, options);
-      if (!userId) {
+      const access = await accessOf(request, options);
+      if (!access) {
         const how = options.loginOnly ? "Log in first." : "Log in, or send a bearer token.";
         return problem(401, "UNAUTHENTICATED", how);
       }
+      const { userId, canOrder } = access;
+      if (options.requiresOrdering && !canOrder)
+        return problem(403, "ORDERING_DISABLED", CART_ONLY);
       const { commerce, db } = await services();
       const mayGoOn =
         request.method === "GET" || (await withinLimit(db, `changes:${userId}`, CHANGES));
       if (!mayGoOn) return problem(429, "RATE_LIMITED", "Too many changes. Wait a minute.");
-      return handler({ request, params: await params, userId, commerce });
+      const routeParams = await params;
+      rejectNul(routeParams);
+      return handler({
+        request,
+        params: routeParams,
+        userId,
+        commerce: withOrderPermission(commerce, canOrder),
+      });
     });
 }

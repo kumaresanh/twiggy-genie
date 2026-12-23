@@ -1,17 +1,10 @@
-import { mentionsUnknownAllergy, wordsIn } from "@twiggy/core";
+import { hindiToLatin, isSmallTalk, wordsIn } from "@twiggy/core";
 
 /** Why Genie must ask first. */
-export type Unclear = "vague" | "nothing_to_change" | "which_allergy";
+export type Unclear = "vague" | "nothing_to_change";
 
 const GREETING = new Set(
   "hi hello hey hii namaste genie there good morning afternoon evening bro bhai yaar".split(" "),
-);
-
-/** Words that say "I want food" without saying which. */
-const VAGUE = new Set(
-  "a an and any anything food something some eat eating order get give me my i im m am us we want need like would could can you please pls hungry starving nice good great best tasty yummy delicious special new different surprise recommend suggest suggestion suggestions to for of the now today tonight hi hello hey genie bro bhai kuch accha acha achha khana khane khila khilao do chahiye mujhe humein bhook bhookh lagi hai mangwa mangwao mangao batao kya ho karo ko ka ke ki dish meal yaar yar dude man namaste there morning afternoon evening".split(
-    " ",
-  ),
 );
 
 /** Words that change something, without naming it. */
@@ -20,6 +13,14 @@ const CHANGE = new Set(
     " ",
   ),
 );
+
+/** Ends the question about an allergy without a food. Without it a chat could get stuck. */
+const NOTHING_TO_AVOID =
+  /\b(?:none|nothing|nope|nahi|never\s*mind|forget\s+it|skip|no\s+allerg\w*)\b|^\W*no\W*$/i;
+export const hasNothingToAvoid = (text: string) => NOTHING_TO_AVOID.test(hindiToLatin(text));
+
+/** "Where is my order?" says what it wants, although it names no food. */
+const ASKS_FOR_FACTS = /\b(?:where|when|how|status|track|kahan|kab)\b/i;
 
 const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(word));
 
@@ -30,19 +31,12 @@ const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(
  */
 export function whatIsUnclear(
   message: string,
-  context: {
-    earlier: string[];
-    hasLimits: boolean;
-    hasDishes: boolean;
-    answeringAllergy?: boolean;
-  },
+  context: { earlier: string[]; hasLimits: boolean; hasDishes: boolean },
 ): Unclear | null {
-  if (mentionsUnknownAllergy(message, context.answeringAllergy)) return "which_allergy";
   if (!context.earlier.every(isGreeting)) return null;
   const words = wordsIn(message);
-  if (words.length === 0) return "vague";
-  if (!context.hasDishes && words.every((word) => CHANGE.has(word) || /^\d+$/.test(word))) {
-    return "nothing_to_change";
-  }
-  return !context.hasLimits && words.every((word) => VAGUE.has(word)) ? "vague" : null;
+  const isChange = words.every((word) => CHANGE.has(word) || /^\d+$/.test(word));
+  if (isChange && words.length > 0) return context.hasDishes ? null : "nothing_to_change";
+  const isVague = !context.hasLimits && !ASKS_FOR_FACTS.test(message) && words.every(isSmallTalk);
+  return isVague ? "vague" : null;
 }

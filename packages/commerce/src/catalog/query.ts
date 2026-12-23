@@ -1,14 +1,18 @@
-/** Words that describe the request, not the food. */
-const IGNORED = new Set(
-  "a an and any for from get i in me my of on or some something order please the to want with food dish meal lunch dinner breakfast light one two".split(
-    " ",
-  ),
+import { isSmallTalk } from "@twiggy/core";
+
+/** Words about a meal that say nothing about which dish. */
+const ANY_MEAL = new Set(
+  "food foods dish dishes meal meals lunch dinner breakfast snack snacks light".split(" "),
 );
 
 /** Common Hindi words and spellings, mapped to the words used in the menu. */
 const SAME_AS = new Map([
   ["biriyani", "biryani"],
+  ["biriani", "biryani"],
+  ["byriani", "biryani"],
   ["briyani", "biryani"],
+  ["panner", "paneer"],
+  ["dossa", "dosa"],
   ["chawal", "rice"],
   ["murgh", "chicken"],
   ["murg", "chicken"],
@@ -22,15 +26,15 @@ const SAME_AS = new Map([
 
 const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
-/** Restaurant names use literal words. Only food searches expand synonyms. */
-export function wordsOf(text: string): string[] {
-  return tokens(text.toLowerCase()).map((word) =>
-    word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word,
-  );
-}
+const singular = (word: string) => (word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word);
 
+export const wordsOf = (text: string) => tokens(text.toLowerCase()).map(singular);
+
+/** Restaurant names use literal words. Only food searches expand synonyms. */
 export function searchTerms(query: string) {
-  const literal = wordsOf(query).filter((word) => !IGNORED.has(word) && !/^x?\d+$/.test(word));
+  const literal = tokens(query.toLowerCase())
+    .filter((word) => !isSmallTalk(word) && !ANY_MEAL.has(word))
+    .map(singular);
   const food = [...new Set(literal.map((word) => SAME_AS.get(word) ?? word))];
   return { literal, food };
 }

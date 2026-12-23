@@ -1,5 +1,6 @@
 import type { CartView, MenuView, OrderView, SearchView } from "@twiggy/core";
 import type { Avoid, Wishes } from "../policy/limits.ts";
+import type { Offer } from "../policy/offer.ts";
 
 /** A dish from a real result in this chat. Genie can add only these, so an invented id goes nowhere. */
 export interface KnownDish {
@@ -11,32 +12,33 @@ export interface KnownDish {
   restaurant: string;
 }
 
+/**
+ * The one question that Genie's last reply left open. There is room for only one, so a plain "yes"
+ * never means two things. Only the next message can answer it, except for the allergy.
+ */
+export type OpenQuestion =
+  | { about: "preview"; confirmation_id: string }
+  /** "Which order should I cancel?" */
+  | { about: "cancel"; order_ids: string[] }
+  | { about: "offer"; offer: Offer }
+  | { about: "allergy" };
+
 /** What a conversation remembers between messages, besides the messages. Stored as JSON. */
 export interface ConversationState {
   avoid: Avoid;
-  /** A reply like "peanuts" answers the safety question, even after another unclear turn. */
-  askingAllergy: boolean;
   wishes: Wishes;
-  /** Confirmation id of the preview the user can say yes to. Any other answer removes it. */
-  waitingFor: string | null;
+  open: OpenQuestion | null;
   known: KnownDish[];
   /** The dishes of the latest search in the order the page lists them, for "the second one". */
   shown: string[];
-  /** The user asked to cancel, and Genie still has to learn which order. */
-  cancelling: boolean;
-  /** A dish did not go in because the cart holds another restaurant's food. */
-  replacing: boolean;
 }
 
 export const NEW_CONVERSATION: ConversationState = {
   avoid: { diet: null, allergens: [] },
   wishes: {},
-  askingAllergy: false,
-  waitingFor: null,
+  open: null,
   known: [],
   shown: [],
-  cancelling: false,
-  replacing: false,
 };
 
 const MAX_KNOWN = 80;
@@ -70,6 +72,11 @@ const listed = (restaurant: string, dishes: ListedDish[]): KnownDish[] =>
 
 export function dishesInSearch({ restaurants }: SearchView): KnownDish[] {
   return restaurants.flatMap(({ name, dishes }) => listed(name, dishes));
+}
+
+/** The dishes that miss only one wish. They are not on the list, but a "yes" can take one. */
+export function dishesNearby({ nearest }: SearchView): KnownDish[] {
+  return nearest.flatMap(({ dish, restaurant }) => listed(restaurant.name, [dish]));
 }
 
 export function dishesInMenu({ restaurant, dishes }: MenuView): KnownDish[] {

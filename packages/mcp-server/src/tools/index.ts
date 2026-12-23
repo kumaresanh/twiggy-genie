@@ -10,15 +10,16 @@ import { trackOrder } from "./track-order.ts";
 import { updateCartItem } from "./update-cart-item.ts";
 import { viewCart } from "./view-cart.ts";
 
-export const tools: readonly RegisterTool[] = [
-  searchRestaurants,
-  getMenu,
-  addToCart,
-  updateCartItem,
-  viewCart,
-  previewOrder,
-  placeOrder,
-  trackOrder,
-  cancelOrder,
-  getPastOrders,
-];
+export function tools(canOrder: boolean): readonly RegisterTool[] {
+  return [
+    searchRestaurants,
+    getMenu,
+    addToCart,
+    updateCartItem,
+    viewCart,
+    previewOrder,
+    ...(canOrder ? [placeOrder, cancelOrder] : []),
+    trackOrder,
+    getPastOrders,
+  ];
+}

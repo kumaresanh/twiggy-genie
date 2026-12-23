@@ -47,7 +47,10 @@ test("one reply at a time, saved with its question and its state", async () => {
   expect(first).toMatchObject({ state: NEW_CONVERSATION, history: [] });
   expect(await openConversation(db, userId, id, null)).toEqual({ status: "busy" });
 
-  const reply = replyOf("Here you go.", { ...NEW_CONVERSATION, waitingFor: "cnf_1" });
+  const reply = replyOf("Here you go.", {
+    ...NEW_CONVERSATION,
+    open: { about: "preview", confirmation_id: "cnf_1" },
+  });
   const asked = message("user", "a dosa");
   await saveReply(db, first, asked, reply);
   expect(await latestConversation(db, userId)).toEqual({ id, messages: [asked, reply.message] });

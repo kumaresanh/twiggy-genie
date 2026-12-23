@@ -1,18 +1,20 @@
-import { searchInput } from "@twiggy/core";
+import { rejectNul, searchInput } from "@twiggy/core";
+import { z } from "zod";
 import { userRoute } from "@/server/http";
 
-const TEXT = new Set(["query", "cuisine", "diet"]);
+const veg = z
+  .stringbool({
+    truthy: ["true", "1", "yes", "on"],
+    falsy: ["false", "0", "no", "off"],
+  })
+  .array()
+  .max(1, "Send veg only once.");
 
-/** Query strings hold only text, so numbers and booleans are read back before validation. */
-function readSearch(params: URLSearchParams) {
-  const input: Record<string, unknown> = {};
-  for (const [name, value] of params) {
-    if (name === "veg") input[name] = value === "true";
-    else if (name !== "exclude_allergens") input[name] = TEXT.has(name) ? value : Number(value);
-  }
-  return searchInput.parse({ ...input, exclude_allergens: params.getAll("exclude_allergens") });
-}
-
-export const GET = userRoute(({ commerce, userId, request }) =>
-  commerce.searchRestaurants(userId, readSearch(new URL(request.url).searchParams)),
-);
+export const GET = userRoute(({ commerce, userId, request }) => {
+  const params = new URL(request.url).searchParams;
+  rejectNul([...params]);
+  const input: Record<string, unknown> = Object.fromEntries(params);
+  if (params.has("veg")) input.veg = veg.parse(params.getAll("veg"))[0];
+  input.exclude_allergens = params.getAll("exclude_allergens");
+  return commerce.searchRestaurants(userId, searchInput.parse(input));
+});

@@ -1,4 +1,5 @@
 import {
+  allowedAgain,
   type CartView,
   type Diet,
   hindiToLatin,
@@ -8,6 +9,7 @@ import {
   type SearchInput,
   stricterDiet,
   type TighterRestrictions,
+  takeAvoided,
   type WantedLimits,
 } from "@twiggy/core";
 
@@ -29,9 +31,17 @@ export interface Wishes {
   max_spice?: number;
 }
 
-export interface MessageLimits {
+export interface Limits {
   avoid: Avoid;
   wishes: Wishes;
+}
+
+/** What one message says about limits, including what it takes back. */
+export interface MessageLimits extends Limits {
+  allows: string[] | "all";
+  forgetsPrice: boolean;
+  /** The message without these parts: "no peanuts, place the order" asks to place the order. */
+  rest: string;
 }
 
 const PER_PLATE =
@@ -43,12 +53,18 @@ const ABOUT_THE_PERSON =
 const ASKS_ABOUT_A_DISH =
   /^\s*(?:(?:is|are|was)\s+(?:it|this|that|they|these|the)\b|(?:does|how)\b|kya\s+(?:yeh|ye|it)\b).*\?\s*$/i;
 
+const ALLOWS_ALL =
+  /\b(?:remove|forget|drop|lift|clear)\s+(?:(?:that|this|the|these|those|my|all)\s+)*(?:food\s+|dietary\s+)?(?:restrictions?|allerg(?:y|ies))\b|\bi(?:\s+am|['’]?m)\s+not\s+allergic\s+to\s+any|\bi\s+(?:can\s+)?eat\s+(?:any|every)thing\b/i;
+const FORGETS_PRICE =
+  /\b(?:forget|ignore|drop|remove|no)\s+(?:(?:the|that|my|any)\s+)*(?:price|budget|limit)\b|\b(?:price|money|budget|cost)\s+(?:does\s*n['’]?t|does\s+not|is\s+not|isn['’]?t|is\s+no)\s+(?:matter|an?\s+(?:issue|problem))|\bany\s+price\b|\bpais[ae]\s+ki\s+(?:koi\s+)?(?:tension|chinta)\b/i;
+
 /** Reads the limits a person states in a message. The model can add to them but not drop them. */
 export function readLimits(text: string): MessageLimits {
   const { diet, exclude_allergens, max_price, max_eta_minutes, min_spice, max_spice } =
     parseSearchQuery(text).limits;
   const { known, unverified } = parseAllergens(exclude_allergens ?? []);
   const latin = hindiToLatin(text);
+  const { allowed, rest } = takeAvoided(latin);
   const lasts = diet === "jain" || ABOUT_THE_PERSON.test(latin);
   const priceFor = PER_PLATE.test(latin) ? "plate" : WHOLE_CART.test(latin) ? "cart" : null;
   return {
@@ -62,31 +78,39 @@ export function readLimits(text: string): MessageLimits {
           ...(min_spice !== undefined && { min_spice }),
           ...(max_spice !== undefined && { max_spice }),
         },
+    allows: ALLOWS_ALL.test(latin) ? "all" : allowedAgain(allowed),
+    forgetsPrice: FORGETS_PRICE.test(latin),
+    rest: rest.replace(FORGETS_PRICE, " "),
   };
 }
 
 const strictest = (...diets: (Diet | null | undefined)[]): Diet | null =>
   diets.reduce<Diet | null>((a, b) => (a && b ? stricterDiet(a, b) : (a ?? b ?? null)), null);
 
-/** Safety limits only add up. To drop one, the user starts a new chat. */
-export function addAvoid(before: Avoid, now: Avoid): Avoid {
+/**
+ * Safety limits add up until the user takes one back. What the same message rules out wins, and the
+ * saved profile never changes here.
+ */
+export function addAvoid(before: Avoid, { avoid, allows }: MessageLimits): Avoid {
+  const kept = allows === "all" ? [] : before.allergens.filter((food) => !allows.includes(food));
   return {
-    diet: strictest(before.diet, now.diet),
-    allergens: [...new Set([...before.allergens, ...now.allergens])],
+    diet: strictest(allows === "all" ? null : before.diet, avoid.diet),
+    allergens: [...new Set([...kept, ...avoid.allergens])],
   };
 }
 
 /** Newer wishes replace older ones of the same kind. Hot and mild are the same kind. */
-export function addWishes(before: Wishes, now: Wishes): Wishes {
+export function addWishes(before: Wishes, { wishes, forgetsPrice }: MessageLimits): Wishes {
   const { min_spice, max_spice, max_price, priceFor, ...rest } = before;
-  const saysSpice = now.min_spice !== undefined || now.max_spice !== undefined;
+  const saysSpice = wishes.min_spice !== undefined || wishes.max_spice !== undefined;
+  const saysPrice = wishes.max_price !== undefined || forgetsPrice;
   return {
     ...rest,
     ...(!saysSpice && min_spice !== undefined && { min_spice }),
     ...(!saysSpice && max_spice !== undefined && { max_spice }),
-    ...(now.max_price === undefined && max_price !== undefined && { max_price }),
-    ...(now.max_price === undefined && priceFor && { priceFor }),
-    ...now,
+    ...(!saysPrice && max_price !== undefined && { max_price }),
+    ...(!saysPrice && priceFor && { priceFor }),
+    ...wishes,
   };
 }
 
@@ -100,17 +124,14 @@ const smaller = (a: number | undefined, b: number | undefined) =>
   a === undefined ? b : b === undefined ? a : Math.min(a, b);
 
 /** Only an explicit whole-cart price caps a preview of dishes already in the cart. */
-export function limitPreview(
-  { avoid, wishes }: MessageLimits,
-  input: PreviewInput = {},
-): PreviewInput {
+export function limitPreview({ avoid, wishes }: Limits, input: PreviewInput = {}): PreviewInput {
   const total = wishes.priceFor === "cart" ? wishes.max_price : undefined;
   const max_total = smaller(total, input.max_total);
   return { ...restrictionsOf(avoid), ...(max_total !== undefined && { max_total }) };
 }
 
 /** Puts the user's limits on whatever the model chose to search for. */
-export function limitSearch(input: SearchInput, { avoid, wishes }: MessageLimits): SearchInput {
+export function limitSearch(input: SearchInput, { avoid, wishes }: Limits): SearchInput {
   const max_price = smaller(input.max_price, wishes.max_price);
   const max_eta_minutes = smaller(input.max_eta_minutes, wishes.max_eta_minutes);
   const statesSpice = wishes.min_spice !== undefined || wishes.max_spice !== undefined;
@@ -163,7 +184,7 @@ export function maxTotalAfter(
 
 /** The limits for one cart change. The model's own are left out, because it may invent some. */
 export function limitChange(
-  { avoid, wishes }: MessageLimits,
+  { avoid, wishes }: Limits,
   change: CartChange,
 ): WantedLimits & TighterRestrictions {
   const { max_eta_minutes, min_spice, max_spice } = wishes;

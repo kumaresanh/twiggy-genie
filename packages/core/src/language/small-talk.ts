@@ -1,0 +1,21 @@
+import { numberWord } from "./numbers.ts";
+
+/**
+ * Words of a request that name no food, restaurant or cuisine. One list serves the search, the
+ * question back, cancelling and allergies, so they cannot disagree about what a sentence is about.
+ */
+const SMALL_TALK = new Set(
+  [
+    "a an and any anything all also am are at be but by can cannot could did do does for from had has have here how i if im in is it its just me my mine no not nothing of off on one ones or our out so some someone something stuff than that the their them then there these thing things this those to too up us was we what whatever when where which who why will with would yes you your",
+    // What is left of "I'm", "that's", "we've" and "don't"
+    "d don ll m re s t ve",
+    "arrive arrives bring deliver delivered delivery eat eating everything feel feeling find get give go going help know let like list look looking love made make need order ordering orders place say see send serve serves shall should show suggest suggestion suggestions recommend recommended tell think try want wanna",
+    "budget cost fine forget limit matter matters money paisa paise price prices problem tension",
+    "colleagues dozen family friend friends guests home husband kids more office party people person persons plate plates portion portions serving servings team tomorrow wife",
+    "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now ok okay please pls really right special starving sure surprise tasty thank thanks today tonight yummy",
+    "accha acha achha aur batao bhai bhi bhook bhookh bro chahiye dijiye dude genie hai ho hum humein ise isko ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se wala wali ya yaar yar yeh",
+  ].flatMap((line) => line.split(" ")),
+);
+
+export const isSmallTalk = (word: string) =>
+  SMALL_TALK.has(word) || numberWord(word) !== undefined || /^x?\d+$/.test(word);

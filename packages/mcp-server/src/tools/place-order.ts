@@ -6,7 +6,7 @@ export const placeOrder = defineTool({
   title: "Place order",
   effect: "commit",
   description:
-    "Place the previewed order. Call it only after the user has said yes to the preview. If the outcome is needs_second_yes, nothing was ordered: ask the user again first.",
+    "Call only after a yes to the preview. For needs_second_yes, explain why and ask again. If the reply is lost, retry the same id. CONFIRMATION_USED with an order_id means that order was already placed.",
   input: placeOrderInput,
   output: placeOrderView,
   run: (commerce, userId, { confirmation_id }) => commerce.placeOrder(userId, confirmation_id),

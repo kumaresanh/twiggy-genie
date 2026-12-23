@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { readNewQuantity } from "../../src/policy/quantity.ts";
+import { readNewQuantity, readPlates } from "../../src/policy/quantity.ts";
 
 test.each<[string, number]>([
   ["make it two", 2],
@@ -40,4 +40,20 @@ test.each([
 // Punctuation and emoji are thrown away, so a question or a thumbs down still changes the cart.
 test.each(["make it two?", "make it two 👎"])("%j does not change a quantity", (text) => {
   expect(readNewQuantity(text)).toBeNull();
+});
+
+test.each([
+  ["order 10 paneer biryanis for the office", 10],
+  ["chicken biryani for two", 2],
+  ["biryani for 4 people", 4],
+  ["do plate idli", 2],
+  ["2 plates of idli", 2],
+  ["one more masala dosa", 1],
+  ["a masala dosa", 1],
+  ["idli under 50", 1],
+  ["idli in 30 minutes", 1],
+  ["order from Spice House 7, whatever they recommend", 1],
+  ["from Spice House 7 chicken biryani", 1],
+])("%j asks for %i plates", (text, plates) => {
+  expect(readPlates(text, "Spice House 7")).toBe(plates);
 });

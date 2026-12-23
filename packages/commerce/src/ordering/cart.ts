@@ -88,6 +88,12 @@ export function addToCart(
   return db.transaction(async (tx) => {
     const customer = await loadCustomer(tx, userId);
     const { dish, restaurant } = await loadDish(tx, input.dish_id);
+    if (input.restaurant_id !== undefined && input.restaurant_id !== restaurant.id) {
+      throw new DomainError(
+        "INVALID_INPUT",
+        `Check restaurant_id: ${dish.id} ${dish.name} is from ${restaurant.id} ${restaurant.name}.`,
+      );
+    }
     const restrictions = restrictionsFor(customer, input);
     assertOrderable(dish, restaurant, customer.location, restrictions);
 

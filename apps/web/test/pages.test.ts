@@ -1,20 +1,46 @@
 import type { GenieMessage } from "@twiggy/agent/messages";
-import type { CartView, MenuView, OrderView } from "@twiggy/core";
+import type { CartView, MenuView, OrderView, SearchView } from "@twiggy/core";
 import { afterEach, expect, test, vi } from "vitest";
 import { checked, failure } from "../src/components/ui/request.ts";
 import { addDish, setQuantity } from "../src/features/cart/items.ts";
 import { distinctMeals, groupMenu } from "../src/features/catalogue/groups.ts";
 import { takeQuestion } from "../src/features/chat/ask.tsx";
+import { examples } from "../src/features/chat/examples.ts";
 import { lastReply, openChat, sendTurn } from "../src/features/chat/session.ts";
-import { inputLines, type Step, summary, textOf, trace } from "../src/features/chat/trace.ts";
+import {
+  inputLines,
+  newest,
+  type Step,
+  summary,
+  textOf,
+  trace,
+  writtenBy,
+} from "../src/features/chat/trace.ts";
+import {
+  microphoneOf,
+  microphoneProblem,
+  spokenAnswer,
+  voiceTurn,
+} from "../src/features/chat/voice.ts";
 import { sameCart } from "../src/features/checkout/snapshot.ts";
 import { clock, secondsLeft } from "../src/features/checkout/time.ts";
+import { CLIENTS, setup } from "../src/features/connect/setup.ts";
 import { finished, followOrder } from "../src/features/orders/timing.ts";
 import { isDomainError } from "../src/server/domain-error.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+const NO_DISHES: SearchView = {
+  restaurants: [],
+  match: "none",
+  applied: { words: [], city: "Mumbai", diet: "nonveg", avoided: [] },
+  nearest: [],
+  hidden_by_restrictions: 0,
+  closed_matches: [],
+  notes: [],
+};
 
 test("a rule refusal from another bundle keeps its code, unrelated errors stay private", () => {
   const refusal = Object.assign(new Error("Save your profile."), {
@@ -66,11 +92,8 @@ test("trace reports only known counts and keeps a refused step's reason", () => 
       toolCallId: "a",
       input: { limit: 5, max_price: 300 },
       output: {
-        restaurants: [],
+        ...NO_DISHES,
         hidden_by_restrictions: 6,
-        closed_matches: [],
-        match: "none",
-        notes: [],
       },
     }),
   ).toBe("Found 0 dishes up to ₹300, hid 6 for diet or allergies");
@@ -361,19 +384,36 @@ test("trace omits empty and complex values and separates text parts", () => {
   expect(inputLines({ quantity: 0, dish_id: "D001" })).toEqual(["Quantity · 0"]);
 });
 
+test("Genie's own cancel shows on the earlier order card at once", () => {
+  const placed = { order_id: "O1", status: "PLACED" } as OrderView;
+  const cancelled = { ...placed, status: "CANCELLED" } as OrderView;
+  const part = {
+    type: "tool-cancel_order",
+    toolCallId: "x",
+    state: "output-available",
+    input: { order_id: "O1" },
+    output: cancelled,
+  } satisfies Step;
+  const messages = [reply, { ...reply, parts: [part] }];
+  expect(newest(messages, placed)).toBe(cancelled);
+  expect(newest(messages, { ...placed, order_id: "O2" }).status).toBe("PLACED");
+});
+
+test("a reply says which model wrote it, or that none did", () => {
+  const metadata = { model: null, inputTokens: 0, outputTokens: 0, latencyMs: 1240, open: null };
+  expect(writtenBy({ ...reply, metadata })).toContain("without an AI model");
+  const written = writtenBy({ ...reply, metadata: { ...metadata, model: "some-model" } });
+  expect(written).toBe("AI model some-model, 1.2 seconds");
+  expect(writtenBy(reply)).toBe("");
+});
+
 test("the second check has its own snapshot and replaces search results", () => {
   const search = {
     type: "tool-search_restaurants",
     toolCallId: "s",
     state: "output-available",
     input: { limit: 5 },
-    output: {
-      restaurants: [],
-      hidden_by_restrictions: 0,
-      closed_matches: [],
-      match: "none",
-      notes: [],
-    },
+    output: NO_DISHES,
   } satisfies Step;
   expect(trace(search)).toBe("Found 0 dishes");
   expect(summary({ ...reply, parts: [search] }).search).toEqual(search.output);
@@ -389,6 +429,10 @@ test("the second check has its own snapshot and replaces search results", () => 
         input: { confirmation_id: "first" },
         output: {
           outcome: "needs_second_yes",
+          order_id: null,
+          status: null,
+          total: check.total,
+          confirmation_id: check.confirmation_id,
           order: null,
           second_confirmation: check,
           next_step: "",
@@ -403,4 +447,68 @@ test("the second check has its own snapshot and replaces search results", () => 
   expect(sameCart(check, { ...cart, items: [{ ...dosa, dish_id: "D0002" }] })).toBe(false);
   expect(sameCart(check, { ...cart, eta_minutes: 30 })).toBe(false);
   expect(sameCart(check, { ...cart, restaurant: null })).toBe(false);
+});
+
+const waitingFor = (open: "preview" | "cancel" | "offer" | null): GenieMessage => ({
+  ...reply,
+  metadata: { model: null, inputTokens: 0, outputTokens: 0, latencyMs: 0, open },
+});
+
+test("spoken words are sent, except while an order depends on them", () => {
+  for (const open of ["preview", "cancel"] as const) {
+    for (const words of ["yes", "place the order", "make it two", "हाँ"]) {
+      expect(voiceTurn("", words, waitingFor(open))).toEqual({ text: words, send: false });
+    }
+  }
+  expect(voiceTurn("One", " dosa ", waitingFor(null))).toEqual({ text: "One dosa", send: true });
+  expect(voiceTurn("", "yes", waitingFor("offer")).send).toBe(true);
+  expect(voiceTurn("", "dosa", undefined).send).toBe(true);
+  expect(voiceTurn("typed only", " ", undefined).send).toBe(false);
+  expect(voiceTurn("", "a".repeat(501), undefined).send).toBe(false);
+});
+
+test("only Genie's own sentences are read aloud, with amounts as people say them", () => {
+  const cartStep: Step = {
+    type: "tool-view_cart",
+    state: "output-available",
+    toolCallId: "c",
+    input: {},
+    output: cart,
+  };
+  const parts = [
+    { type: "text" as const, text: "Spend ₹300?" },
+    cartStep,
+    { type: "text" as const, text: "That leaves ₹1,200." },
+  ];
+  expect(spokenAnswer({ ...reply, parts })).toBe("Spend 300 rupees?\n\nThat leaves 1,200 rupees.");
+});
+
+test("voice works under both browser names and explains a refused microphone", () => {
+  class Mic {}
+  for (const name of ["SpeechRecognition", "webkitSpeechRecognition"]) {
+    expect(microphoneOf({ [name]: Mic } as unknown as Window)).toBe(Mic);
+  }
+  expect(microphoneOf({} as Window)).toBeUndefined();
+  expect(microphoneProblem("not-allowed")).toContain("does not let Twiggy use the microphone");
+  expect(microphoneProblem("no-speech")).toContain("Try again");
+});
+
+test.each([
+  ["23:29", "dessert"],
+  ["23:30", "breakfast"],
+  ["05:30", "lunch"],
+  ["10:30", "dinner"],
+  ["15:30", "dessert"],
+])("the first example fits the hour in India at %s UTC", (time, meal) => {
+  const [first, ...others] = examples(new Date(`2026-12-24T${time}:00Z`));
+  expect(first).toContain(meal);
+  expect(others).toContain("Kam teekha noodles");
+});
+
+test.each(CLIENTS)("%s gets the address and the token, and the token is in no URL", (client) => {
+  const { values } = setup(client, "https://twiggy.test/mcp", "twg_secret");
+  const text = values.map(([, value]) => value).join("\n");
+  expect(text).toContain("https://twiggy.test/mcp");
+  expect(text).toContain("Bearer twg_secret");
+  expect(text).not.toMatch(/https?:\S*twg_secret/);
 });

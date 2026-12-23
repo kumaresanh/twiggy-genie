@@ -4,6 +4,9 @@ import { sql } from "drizzle-orm";
 /** Changes one user can make in a minute, over REST and MCP together. Far above normal use. */
 export const CHANGES = { limit: 300, windowMs: 60_000 };
 
+/** New test users from one address, over the evaluation route and the demo login together. */
+const TEST_USERS = { limit: 200, windowMs: 60 * 60_000 };
+
 /** Vercel sets this header itself, so a visitor cannot choose the address. */
 export function addressOf(request: Request): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -32,3 +35,6 @@ export async function withinLimit(
     .returning({ count: rateLimits.count });
   return (row?.count ?? 1) <= limit;
 }
+
+export const mayCreateTestUser = (db: Database, request: Request) =>
+  withinLimit(db, `eval-token:${addressOf(request)}`, TEST_USERS);

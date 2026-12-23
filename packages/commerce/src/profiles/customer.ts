@@ -63,7 +63,7 @@ export function restrictionsFor(
   };
 }
 
-/** Be honest about allergens the menu data does not label. */
+/** Be honest about words that no label covers. */
 export function verificationNotes({ allergens }: Restrictions): string[] {
   const unlabelled = [
     ...allergens.unverified,
@@ -71,6 +71,6 @@ export function verificationNotes({ allergens }: Restrictions): string[] {
   ];
   if (unlabelled.length === 0) return [];
   return [
-    `Menus do not label ${unlabelled.join(", ")}. Only dish names were checked, so tell the user to confirm with the restaurant.`,
+    `Menus have no label for ${unlabelled.join(", ")}. Only dish names were checked, so tell the user to confirm with the restaurant.`,
   ];
 }

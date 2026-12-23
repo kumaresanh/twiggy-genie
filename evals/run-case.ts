@@ -58,7 +58,7 @@ export async function runCase(
       genie: reply.text.trim(),
       tools: reply.names,
       cart: cart.items.map(({ dish_id, quantity }) => ({ dish_id, quantity })),
-      waiting: reply.state.waitingFor !== null,
+      waiting: reply.state.open?.about === "preview",
       askedAgain: reply.tools.some(
         (part) =>
           part.type === "tool-place_order" &&
