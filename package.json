@@ -13,7 +13,7 @@
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web && tsc -p apps/web/test",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
