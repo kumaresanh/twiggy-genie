@@ -17,9 +17,37 @@ import {
   presentCart,
   readCart,
 } from "./cart-store.ts";
+import { loadOrder } from "./orders.ts";
 import { assertOrderable } from "./rules.ts";
 
 const { cartItems, dishes, restaurants } = schema;
+
+/** Replace the cart atomically. A single blocked dish leaves the original cart intact. */
+export function orderAgain(
+  { db, now }: Context,
+  userId: string,
+  orderId: string,
+  replace: boolean,
+) {
+  return db.transaction(async (tx) => {
+    const customer = await loadCustomer(tx, userId);
+    const order = await loadOrder(tx, userId, orderId, now());
+    const cart = await lockCart(tx, userId);
+    if (cart.restaurant && !replace)
+      throw new DomainError(
+        "CART_RESTAURANT_CONFLICT",
+        `Replace your current cart from ${cart.restaurant.name} with this order?`,
+      );
+    await emptyCart(tx, cart.id);
+    for (const item of order.items) {
+      const { dish, restaurant } = await loadDish(tx, item.dish_id);
+      assertOrderable(dish, restaurant, customer.location, restrictionsFor(customer));
+      await saveQuantity(tx, cart.id, dish.id, item.quantity);
+    }
+    await markCartChanged(tx, cart.id, order.restaurant.restaurant_id);
+    return presentCart(await readCart(tx, userId), customer);
+  });
+}
 
 export async function viewCart({ db }: Context, userId: string): Promise<CartView> {
   const [customer, cart] = await Promise.all([loadCustomer(db, userId), readCart(db, userId)]);
@@ -55,7 +83,8 @@ export function addToCart(
   return db.transaction(async (tx) => {
     const customer = await loadCustomer(tx, userId);
     const { dish, restaurant } = await loadDish(tx, input.dish_id);
-    assertOrderable(dish, restaurant, customer.location, restrictionsFor(customer, input));
+    const restrictions = restrictionsFor(customer, input);
+    assertOrderable(dish, restaurant, customer.location, restrictions);
 
     let cart = await lockCart(tx, userId);
     if (cart.restaurant && cart.restaurant.id !== restaurant.id) {
@@ -70,7 +99,7 @@ export function addToCart(
     }
     await saveQuantity(tx, cart.id, dish.id, quantityIn(cart, dish.id) + input.quantity);
     await markCartChanged(tx, cart.id, restaurant.id);
-    return presentCart(await readCart(tx, userId), customer);
+    return presentCart(await readCart(tx, userId), customer, restrictions);
   });
 }
 

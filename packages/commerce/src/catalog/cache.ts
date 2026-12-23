@@ -5,7 +5,7 @@ import { wordsOf } from "./query.ts";
 const MAX_AGE_MS = 60_000;
 
 export interface Catalog {
-  restaurants: Map<string, Restaurant>;
+  restaurants: Map<string, Restaurant & { descriptionFiltered: boolean }>;
   dishesByRestaurant: Map<string, Dish[]>;
   /** Every word used in a dish name. */
   dishWords: Set<string>;
@@ -44,10 +44,10 @@ export class CatalogCache {
     ]);
     return {
       restaurants: new Map(
-        restaurants.map((row) => [
-          row.id,
-          { ...row, description: sanitiseUntrustedText(row.description).text },
-        ]),
+        restaurants.map((row) => {
+          const { text, signals } = sanitiseUntrustedText(row.description);
+          return [row.id, { ...row, description: text, descriptionFiltered: signals.length > 0 }];
+        }),
       ),
       dishesByRestaurant: Map.groupBy(dishes, (dish) => dish.restaurant_id),
       dishWords: new Set(dishes.flatMap((dish) => wordsOf(dish.name))),

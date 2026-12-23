@@ -20,6 +20,19 @@ test.each([
   expect(unverified).toEqual([]);
 });
 
+test("mixed lists keep unverified allergens and skip filler words", () => {
+  expect(
+    parseAllergens([
+      "dairy and lemon, allergic to tree nuts",
+      "no soy / sesame & egg + kiwi",
+      "peanut allergy or free aur cashew nuts",
+    ]),
+  ).toEqual({
+    known: ["dairy", "tree_nut", "soy", "egg", "peanut"],
+    unverified: ["lemon", "sesame", "kiwi"],
+  });
+});
+
 test("an ambiguous word takes the safe reading", () => {
   expect(parseAllergens(["nuts"]).known).toEqual(["peanut", "tree_nut"]);
   expect(parseAllergens(["seafood"]).known).toEqual(["shellfish", "fish"]);

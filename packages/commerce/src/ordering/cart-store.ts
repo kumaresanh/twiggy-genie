@@ -68,7 +68,11 @@ export function totalOf(cart: Cart): number {
   return cartTotal(cart.lines.map(({ dish, quantity }) => ({ price: dish.price, quantity })));
 }
 
-export function presentCart(cart: Cart, customer: Customer): CartView {
+export function presentCart(
+  cart: Cart,
+  customer: Customer,
+  restrictions = restrictionsFor(customer),
+): CartView {
   const { restaurant, lines } = cart;
   return {
     restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name },
@@ -83,6 +87,6 @@ export function presentCart(cart: Cart, customer: Customer): CartView {
       ),
     address: customer.address,
     budget: customer.budget,
-    notes: lines.length > 0 ? verificationNotes(restrictionsFor(customer)) : [],
+    notes: lines.length > 0 ? verificationNotes(restrictions) : [],
   };
 }

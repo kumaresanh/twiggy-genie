@@ -28,7 +28,7 @@ export const searchInput = z.object({
     .positive()
     .optional()
     .describe("Latest delivery, in minutes from now"),
-  min_spice: z.number().int().min(0).max(5).optional().describe("4 or more is spicy"),
+  min_spice: z.number().int().min(0).max(5).optional().describe("3 or more is spicy"),
   max_spice: z.number().int().min(0).max(5).optional().describe("2 or less is mild"),
   limit: z.number().int().min(1).max(20).default(5).describe("How many restaurants to return"),
   ...tighterRestrictions,

@@ -1,6 +1,7 @@
 import type { Commerce } from "@twiggy/commerce";
 import { DomainError } from "@twiggy/core";
 import { z } from "zod";
+import { isDomainError } from "./domain-error";
 import { services } from "./services";
 
 function statusOf({ code }: DomainError): number {
@@ -18,7 +19,7 @@ export async function respond(run: () => Promise<unknown>): Promise<Response> {
     const result = await run();
     return result instanceof Response ? result : Response.json(result ?? { ok: true });
   } catch (error) {
-    if (error instanceof DomainError) return problem(statusOf(error), error.code, error.message);
+    if (isDomainError(error)) return problem(statusOf(error), error.code, error.message);
     if (error instanceof z.ZodError) return problem(400, "INVALID_INPUT", z.prettifyError(error));
     console.error("Request failed:", error);
     return problem(500, "INTERNAL", "Something went wrong. Please try again.");

@@ -74,23 +74,50 @@ function lookUp(term: string): readonly Allergen[] {
   return exact ? [exact] : (SYNONYMS.get(word) ?? []);
 }
 
-/** Tries the whole phrase first ("tree nuts"), then each word in it ("cashew nuts"). */
-function parseAllergen(input: string): readonly Allergen[] {
-  const words = input.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? [];
-  const phrase = lookUp(words.join(""));
-  return phrase.length > 0 ? phrase : words.flatMap(lookUp);
-}
+const SEPARATOR = /[,/&+]|\b(?:and|or|aur)\b/i;
+const FILLER = new Set(["allergy", "allergies", "allergic", "to", "free", "no"]);
 
 export function parseAllergens(inputs: readonly string[]): AllergenProfile {
   const known = new Set<Allergen>();
   const unverified = new Set<string>();
-  for (const input of inputs) {
-    const allergens = parseAllergen(input);
+  for (const part of inputs.flatMap((input) => input.split(SEPARATOR))) {
+    const words = (part.toLowerCase().match(/[\p{L}\p{M}]+/gu) ?? []).filter(
+      (word) => !FILLER.has(word),
+    );
+    if (!words.length) continue;
+    // Try the whole phrase first ("tree nuts"), then each word in it ("cashew nuts").
+    const phrase = lookUp(words.join(""));
+    const allergens = phrase.length > 0 ? phrase : words.flatMap(lookUp);
     for (const allergen of allergens) known.add(allergen);
-    if (allergens.length === 0 && input.trim())
-      unverified.add(singular(input.trim().toLowerCase()));
+    if (allergens.length === 0) unverified.add(singular(words.join(" ")));
   }
   return { known: [...known], unverified: [...unverified] };
+}
+
+const TERM = `(?:tree\\s+nuts?|(?:${[...LABELLED_ALLERGENS.filter((name) => name !== "tree_nut"), "fish", ...SYNONYMS.keys()].join("|")})(?:e?s)?(?:\\s+nuts?)?)`;
+const TERMS = `${TERM}(?:(?:\\s*[,/&]\\s*|\\s+)(?:(?:and|or|aur|ya|no)\\s+)*${TERM})*`;
+
+/** Ways of saying "keep this out of my food", with the ingredients captured. */
+const AVOIDED = [
+  // "no peanuts or dairy", "bina paneer", "allergic to soy"
+  `\\b(?:no|without|avoid|bina|allerg(?:ic|y)\\s+to|intolerant\\s+to|(?:can\\s*not|can['’]?t|don['’]?t)\\s+(?:eat|have))\\s+(?:any\\s+)?(${TERMS})\\b`,
+  // "gluten free", "nut allergy", "egg nahi"
+  `\\b(${TERMS})[\\s-]+(?:free|allerg(?:y|ies|ic)|intoleran(?:t|ce)|nahi|mat|ke\\s+bina)\\b`,
+  // An ingredient the menus never label still counts when the user names it as an allergy.
+  "\\ballerg(?:ic|y)\\s+to\\s+(?!the\\b|any\\b|some\\b|it\\b)(\\p{L}+)",
+].map((pattern) => new RegExp(pattern, "giu"));
+
+/** Finds the ingredients a sentence rules out, and returns the sentence without those words. */
+export function takeAvoided(text: string): { avoided: string[]; rest: string } {
+  const avoided: string[] = [];
+  let rest = text;
+  for (const pattern of AVOIDED) {
+    rest = rest.replace(pattern, (_, terms: string) => {
+      avoided.push(terms.toLowerCase());
+      return " ";
+    });
+  }
+  return { avoided, rest };
 }
 
 /** Labels plus anything the dish name gives away. */

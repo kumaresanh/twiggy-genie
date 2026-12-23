@@ -1,3 +1,4 @@
+export * from "./catalog/query.ts";
 export * from "./catalog/schema.ts";
 export * from "./contracts/inputs.ts";
 export * from "./contracts/profile.ts";

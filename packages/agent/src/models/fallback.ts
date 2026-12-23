@@ -1,0 +1,105 @@
+import {
+  APICallError,
+  type LanguageModelV4,
+  type LanguageModelV4CallOptions,
+  type LanguageModelV4StreamPart,
+} from "@ai-sdk/provider";
+
+/** A model that has not started to answer by now is skipped. */
+const FIRST_WORD_MS = 12_000;
+const MINUTE_MS = 60_000;
+const LONGEST_REST_MS = 15 * MINUTE_MS;
+
+export class NoModelAvailable extends Error {
+  constructor(cause?: unknown) {
+    super("No model could answer.", { cause });
+    this.name = "NoModelAvailable";
+  }
+}
+
+/** How long to leave a model alone after this error. A refused prompt says nothing about the next. */
+function restAfter(error: unknown): number {
+  if (!APICallError.isInstance(error)) return MINUTE_MS / 2;
+  const { statusCode, responseHeaders } = error;
+  if (statusCode === 429) {
+    const seconds = Number(responseHeaders?.["retry-after"]);
+    return Math.min(seconds > 0 ? seconds * 1_000 : MINUTE_MS, LONGEST_REST_MS);
+  }
+  if (statusCode === 401 || statusCode === 403) return LONGEST_REST_MS;
+  return statusCode === 400 ? 0 : MINUTE_MS / 2;
+}
+
+const isPreamble = ({ type }: LanguageModelV4StreamPart) =>
+  type === "stream-start" || type === "response-metadata" || type === "ping" || type === "raw";
+
+/** Waits for real output, because some failures only appear after a stream has started. */
+async function startStream(model: LanguageModelV4, options: LanguageModelV4CallOptions) {
+  const slow = new AbortController();
+  const timer = setTimeout(() => slow.abort(new Error(`${model.modelId} is slow.`)), FIRST_WORD_MS);
+  try {
+    const signals = [slow.signal, options.abortSignal].filter((signal) => signal !== undefined);
+    const result = await model.doStream({ ...options, abortSignal: AbortSignal.any(signals) });
+    const reader = result.stream.getReader();
+    const held: LanguageModelV4StreamPart[] = [];
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done || value.type === "finish") throw new Error(`${model.modelId} said nothing.`);
+      if (value.type === "error") throw value.error;
+      held.push(value);
+      if (!isPreamble(value)) break;
+    }
+    const stream = new ReadableStream<LanguageModelV4StreamPart>({
+      start: (controller) => {
+        for (const part of held) controller.enqueue(part);
+      },
+      pull: async (controller) => {
+        const { done, value } = await reader.read();
+        if (done) controller.close();
+        else controller.enqueue(value);
+      },
+      cancel: (reason) => reader.cancel(reason),
+    });
+    return { ...result, stream };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** One model made of several. Each request goes to the first one that is not resting and answers. */
+export function withFallback(
+  models: readonly LanguageModelV4[],
+  now: () => number = Date.now,
+): LanguageModelV4 {
+  const restingUntil = new Map<LanguageModelV4, number>();
+
+  async function firstToAnswer<Result>(
+    options: LanguageModelV4CallOptions,
+    ask: (model: LanguageModelV4) => PromiseLike<Result>,
+  ): Promise<Result> {
+    let lastError: unknown;
+    for (const model of models) {
+      if ((restingUntil.get(model) ?? 0) > now()) continue;
+      try {
+        return await ask(model);
+      } catch (error) {
+        if (options.abortSignal?.aborted) throw error;
+        lastError = error;
+        restingUntil.set(model, now() + restAfter(error));
+        console.warn(
+          `Model ${model.modelId} failed:`,
+          error instanceof Error ? error.message : error,
+        );
+      }
+    }
+    throw new NoModelAvailable(lastError);
+  }
+
+  return {
+    specificationVersion: "v4",
+    provider: "twiggy",
+    modelId: "fallback",
+    supportedUrls: {},
+    doGenerate: (options) => firstToAnswer(options, (model) => model.doGenerate(options)),
+    doStream: (options) => firstToAnswer(options, (model) => startStream(model, options)),
+  };
+}

@@ -1,6 +1,6 @@
-/** Words that describe the request, not the food. Diet and price have their own filters. */
+/** Words that describe the request, not the food. */
 const IGNORED = new Set(
-  "a an and any for from get i in me my of on or some something order please the to want with food dish meal lunch dinner breakfast veg vegetarian spicy mild light one two".split(
+  "a an and any for from get i in me my of on or some something order please the to want with food dish meal lunch dinner breakfast light one two".split(
     " ",
   ),
 );

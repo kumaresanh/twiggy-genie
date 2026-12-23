@@ -7,10 +7,11 @@ import {
   revokeAccessToken,
 } from "./access-tokens/service.ts";
 import { CatalogCache } from "./catalog/cache.ts";
+import { listRestaurants } from "./catalog/list.ts";
 import { getMenu } from "./catalog/menu.ts";
 import { searchRestaurants } from "./catalog/search.ts";
 import type { Context } from "./context.ts";
-import { addToCart, updateCartItem, viewCart } from "./ordering/cart.ts";
+import { addToCart, orderAgain, updateCartItem, viewCart } from "./ordering/cart.ts";
 import { placeOrder, previewOrder } from "./ordering/checkout.ts";
 import { cancelOrder, listOrders, trackOrder } from "./ordering/orders.ts";
 import { loadCustomer } from "./profiles/customer.ts";
@@ -26,9 +27,11 @@ export function createCommerce(db: Database, now: () => Date = () => new Date())
 
   return {
     searchRestaurants: bind(searchRestaurants),
+    listRestaurants: bind(listRestaurants),
     getMenu: bind(getMenu),
     viewCart: bind(viewCart),
     addToCart: bind(addToCart),
+    orderAgain: bind(orderAgain),
     updateCartItem: bind(updateCartItem),
     previewOrder: bind(previewOrder),
     placeOrder: bind(placeOrder),

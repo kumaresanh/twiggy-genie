@@ -1,3 +1,4 @@
+import { availableModels, createGenie, withFallback } from "@twiggy/agent";
 import { type Commerce, createCommerce } from "@twiggy/commerce";
 import { connectDatabase, type Database } from "@twiggy/database";
 import { createMcpEndpoint } from "@twiggy/mcp-server";
@@ -8,6 +9,7 @@ interface Services {
   commerce: Commerce;
   mcp: ReturnType<typeof createMcpEndpoint>;
   auth: Auth;
+  genie: ReturnType<typeof createGenie>;
 }
 
 async function start(): Promise<Services> {
@@ -15,7 +17,14 @@ async function start(): Promise<Services> {
   if (!url) throw new Error("DATABASE_URL is not set. See apps/web/.env.example.");
   const { db } = await connectDatabase(url);
   const commerce = createCommerce(db);
-  return { db, commerce, mcp: createMcpEndpoint(commerce), auth: createAuth(db) };
+  const { GROQ_API_KEY: groq, GOOGLE_GENERATIVE_AI_API_KEY: google } = process.env;
+  return {
+    db,
+    commerce,
+    mcp: createMcpEndpoint(commerce),
+    auth: createAuth(db),
+    genie: createGenie(withFallback(availableModels({ groq, google }))),
+  };
 }
 
 const shared = globalThis as { twiggyServices?: Promise<Services> };

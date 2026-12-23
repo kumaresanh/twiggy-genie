@@ -14,6 +14,8 @@ const terms: OrderTerms = {
   cartVersion: 3,
   total: 343,
   address: "12 MG Road",
+  lat: 12.9716,
+  lng: 77.5946,
 };
 const confirmation: Confirmation = {
   ...terms,

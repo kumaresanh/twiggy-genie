@@ -4,7 +4,13 @@ import type { NextConfig } from "next";
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export default {
-  transpilePackages: ["@twiggy/commerce", "@twiggy/core", "@twiggy/database", "@twiggy/mcp-server"],
+  transpilePackages: [
+    "@twiggy/agent",
+    "@twiggy/commerce",
+    "@twiggy/core",
+    "@twiggy/database",
+    "@twiggy/mcp-server",
+  ],
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
   turbopack: { root: repositoryRoot },
   outputFileTracingRoot: repositoryRoot,

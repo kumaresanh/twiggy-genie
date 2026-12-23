@@ -8,6 +8,20 @@
       "when": 1797966734086,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798005516603,
+      "tag": "0001_confirmation_location",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798026159814,
+      "tag": "0002_conversations",
+      "breakpoints": true
     }
   ]
 }

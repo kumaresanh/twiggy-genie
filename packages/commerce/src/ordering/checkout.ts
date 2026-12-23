@@ -11,7 +11,6 @@ import {
   type PreviewView,
   type Restaurant,
   reconfirmReasons,
-  type TighterRestrictions,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
 import { eq } from "drizzle-orm";
@@ -29,12 +28,11 @@ const newId = (prefix: string) => `${prefix}_${randomBytes(16).toString("base64u
 function assertCartOrderable(
   cart: Cart,
   customer: Customer,
-  extra?: TighterRestrictions,
+  restrictions = restrictionsFor(customer),
 ): asserts cart is Cart & { restaurant: Restaurant } {
   if (!cart.restaurant || cart.lines.length === 0) {
     throw new DomainError("CART_EMPTY", "The cart is empty.");
   }
-  const restrictions = restrictionsFor(customer, extra);
   for (const { dish } of cart.lines) {
     assertOrderable(dish, cart.restaurant, customer.location, restrictions);
   }
@@ -47,6 +45,7 @@ function termsOf(cart: Cart, customer: Customer): OrderTerms {
     cartVersion: cart.version,
     total: totalOf(cart),
     address: customer.address,
+    ...customer.location,
   };
 }
 
@@ -65,7 +64,8 @@ export function previewOrder(
   return db.transaction(async (tx) => {
     const customer = await loadCustomer(tx, userId);
     const cart = await lockCart(tx, userId);
-    assertCartOrderable(cart, customer, input);
+    const restrictions = restrictionsFor(customer, input);
+    assertCartOrderable(cart, customer, restrictions);
     const terms = termsOf(cart, customer);
     if (input.max_total !== undefined && terms.total > input.max_total) {
       throw new DomainError(
@@ -75,7 +75,7 @@ export function previewOrder(
     }
     const reasons = reconfirmReasons(terms.total, customer.budget);
     return {
-      ...presentCart(cart, customer),
+      ...presentCart(cart, customer, restrictions),
       ...(await issueConfirmation(tx, terms, now(), false)),
       asks_again_because: reasons,
       next_step:

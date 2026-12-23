@@ -1,4 +1,5 @@
 import {
+  CITY_CENTRES,
   type City,
   type Coordinates,
   type Diet,
@@ -22,6 +23,22 @@ export interface Customer {
   budget: number | null;
 }
 
+export type Reader = string | { guest: City };
+type BrowserProfile = Omit<Customer, "userId">;
+
+export function catalogCustomer(db: Database, reader: Reader): BrowserProfile | Promise<Customer> {
+  if (typeof reader === "string") return loadCustomer(db, reader);
+  const city = reader.guest;
+  return {
+    city,
+    address: city,
+    location: CITY_CENTRES[city],
+    diet: "nonveg",
+    allergens: [],
+    budget: null,
+  };
+}
+
 export async function loadCustomer(db: Database, userId: string): Promise<Customer> {
   const [profile] = await db
     .select()
@@ -37,7 +54,7 @@ export async function loadCustomer(db: Database, userId: string): Promise<Custom
 
 /** The saved profile plus any extra limits from this request. Limits only ever add up. */
 export function restrictionsFor(
-  customer: Customer,
+  customer: BrowserProfile,
   { diet, exclude_allergens = [] }: TighterRestrictions = {},
 ): Restrictions {
   return {

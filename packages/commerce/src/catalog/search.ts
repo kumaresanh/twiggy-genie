@@ -1,16 +1,17 @@
 import {
   type Dish,
   isDeliverable,
+  parseSearchQuery,
   type Restaurant,
   restrictionProblem,
   type SearchInput,
+  type SearchLimits,
   type SearchView,
-  stricterDiet,
 } from "@twiggy/core";
 import type { Context } from "../context.ts";
 import {
-  type Customer,
-  loadCustomer,
+  catalogCustomer,
+  type Reader,
   restrictionsFor,
   verificationNotes,
 } from "../profiles/customer.ts";
@@ -26,7 +27,7 @@ interface Candidate {
   score: number;
 }
 
-function matchesNumbers(dish: ReturnType<typeof presentDish>, input: SearchInput): boolean {
+function matchesNumbers(dish: ReturnType<typeof presentDish>, input: SearchLimits): boolean {
   return (
     dish.price <= (input.max_price ?? Number.POSITIVE_INFINITY) &&
     dish.eta_minutes <= (input.max_eta_minutes ?? Number.POSITIVE_INFINITY) &&
@@ -71,19 +72,17 @@ function groupByRestaurant(candidates: Candidate[], limit: number): SearchView["
  */
 export async function searchRestaurants(
   { db, catalog }: Context,
-  userId: string,
+  reader: Reader,
   input: SearchInput,
 ): Promise<SearchView> {
   const [customer, { restaurants, dishesByRestaurant, dishWords }] = await Promise.all([
-    loadCustomer(db, userId),
+    catalogCustomer(db, reader),
     catalog.get(),
   ]);
-  const restrictions = restrictionsFor(customer, {
-    ...input,
-    ...(input.veg && { diet: stricterDiet(input.diet ?? "veg", "veg") }),
-  });
-  const cuisineWords = input.cuisine ? wordsOf(input.cuisine) : [];
-  const words = [...new Set([...searchTerms(input.query ?? ""), ...cuisineWords])];
+  const { query, limits } = parseSearchQuery(input.query ?? "", input);
+  const restrictions = restrictionsFor(customer, limits);
+  const cuisine = wordsOf(input.cuisine ?? "");
+  const words = searchTerms(query);
 
   const exact: Candidate[] = [];
   const others: Candidate[] = [];
@@ -93,17 +92,24 @@ export async function searchRestaurants(
   for (const restaurant of restaurants.values()) {
     if (!isInReach(restaurant, customer) || restaurant.rating < (input.min_rating ?? 0)) continue;
     const menu = dishesByRestaurant.get(restaurant.id) ?? [];
+    const cuisineWords = new Set(wordsOf(restaurant.cuisine));
+    const matchesCuisine = cuisine.every((word) => cuisineWords.has(word));
     const countMatches = matcher(words, restaurant, dishWords);
     if (!restaurant.is_open) {
-      const wanted = menu.some((dish) => countMatches(dish) === words.length);
-      if (words.length > 0 && wanted) closedMatches.push(restaurant.name);
+      if (
+        matchesCuisine &&
+        cuisine.length + words.length > 0 &&
+        menu.some((dish) => countMatches(dish) === words.length)
+      ) {
+        closedMatches.push(restaurant.name);
+      }
       continue;
     }
     for (const item of menu) {
       const dish = presentDish(item, restaurant, customer.location);
-      if (!matchesNumbers(dish, input)) continue;
+      if (!matchesNumbers(dish, limits)) continue;
       const matchedWords = countMatches(item);
-      const isExact = matchedWords === words.length;
+      const isExact = matchesCuisine && matchedWords === words.length;
       if (restrictionProblem(item, restrictions)) {
         if (isExact) hidden += 1;
         continue;
@@ -129,6 +135,9 @@ export async function searchRestaurants(
   };
 }
 
-function isInReach(restaurant: Restaurant, customer: Customer): boolean {
+function isInReach(
+  restaurant: Restaurant,
+  customer: Awaited<ReturnType<typeof catalogCustomer>>,
+): boolean {
   return restaurant.city === customer.city && isDeliverable(restaurant, customer.location);
 }

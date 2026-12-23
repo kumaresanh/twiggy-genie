@@ -16,6 +16,29 @@ async function signedIn(profile?: Record<string, unknown>) {
 }
 type Session = Awaited<ReturnType<typeof signedIn>>;
 
+test("ordering again rechecks the profile and leaves the cart intact on refusal", async () => {
+  const { commerce } = twiggy;
+  const { token } = await newUser(commerce);
+  const user = await commerce.resolveAccessToken(token);
+  if (!user) throw Error("Missing test user");
+  const { userId } = user;
+  const add = (dish_id: string) =>
+    commerce.addToCart(userId, { dish_id, quantity: 1, replace_cart: false });
+  await add("D0002");
+  const check = await commerce.previewOrder(userId, {});
+  const { order } = await commerce.placeOrder(userId, check.confirmation_id);
+  if (!order) throw Error("Expected a placed order");
+  await commerce.saveProfile(userId, { diet: "veg", allergens: [], city: "Bengaluru" });
+  const original = await add("D0001");
+  await expect(commerce.orderAgain(userId, order.order_id, false)).rejects.toMatchObject({
+    code: "CART_RESTAURANT_CONFLICT",
+  });
+  await expect(commerce.orderAgain(userId, order.order_id, true)).rejects.toMatchObject({
+    code: "DIET_BLOCKED",
+  });
+  expect(await commerce.viewCart(userId)).toEqual(original);
+});
+
 async function previewed({ call }: Session, quantity = 1) {
   await call("add_to_cart", { dish_id: "D0001", quantity });
   return (await call("preview_order")).body.confirmation_id as string;
@@ -79,6 +102,20 @@ test("any cart change makes the preview useless", async () => {
   expect((await place(session, id)).code).toBe("CART_CHANGED");
 });
 
+test("moving the delivery pin at the same address invalidates the preview", async () => {
+  const { commerce } = twiggy;
+  const { token } = await newUser(commerce);
+  const session = await connect(twiggy, token);
+  const owner = await commerce.resolveAccessToken(token);
+  const profile = await commerce.getProfile(owner?.userId ?? "");
+  const id = await previewed(session);
+  for (const key of ["lat", "lng"] as const) {
+    const location = { ...profile.location, [key]: profile.location[key] + 0.001 };
+    await commerce.saveProfile(profile.userId, { ...profile, location });
+    expect((await place(session, id)).code).toBe("CART_CHANGED");
+  }
+});
+
 test("eight simultaneous attempts create one order", async () => {
   const session = await signedIn();
   const id = await previewed(session);
@@ -101,6 +138,15 @@ test.each([
   expect((await place(session, first)).code).toBe("CONFIRMATION_USED");
   const second = asked.second_confirmation.confirmation_id;
   expect((await place(session, second)).outcome).toBe("placed");
+});
+
+test("cart and preview notes include the extra allergens for that request", async () => {
+  const { call } = await signedIn({ allergens: ["sesame"] });
+  const cart = await call("add_to_cart", { dish_id: "D0001", exclude_allergens: ["lemon"] });
+  expect(cart.body.notes.join()).toContain("sesame, lemon");
+  const preview = await call("preview_order", { exclude_allergens: ["kiwi"] });
+  expect(preview.body.notes.join()).toContain("sesame, kiwi");
+  expect(preview.body.notes.join()).not.toContain("lemon");
 });
 
 test("max_total stops a preview that costs too much", async () => {

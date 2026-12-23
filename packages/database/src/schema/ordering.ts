@@ -63,6 +63,9 @@ export const orderConfirmations = pgTable("order_confirmations", {
   cartVersion: integer("cart_version").notNull(),
   total: integer("total").notNull(),
   address: text("address").notNull(),
+  // Confirmations issued before locations were recorded have neither coordinate.
+  lat: doublePrecision("lat"),
+  lng: doublePrecision("lng"),
   isSecondAsk: boolean("is_second_ask").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),

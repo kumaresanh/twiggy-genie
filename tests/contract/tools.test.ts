@@ -1,3 +1,4 @@
+import { parseSearchQuery } from "@twiggy/core";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
 
@@ -6,6 +7,20 @@ beforeAll(async () => {
   twiggy = await startTwiggy();
 }, 60_000);
 afterAll(() => twiggy.close());
+
+test("guest listings include closed kitchens and match the quickest dish in the city", async () => {
+  const { commerce } = twiggy;
+  const places = await commerce.listRestaurants({ guest: "Bengaluru" });
+  expect(places.some((r) => !r.is_open)).toBe(true);
+  for (const place of places) {
+    expect(place.city).toBe("Bengaluru");
+    expect(place.fit).toBe(place.total);
+    const menu = await commerce.getMenu({ guest: "Bengaluru" }, place.restaurant_id);
+    expect(place.fast).toBe(Math.min(...menu.dishes.map((d) => d.eta_minutes)));
+    if (!place.is_open)
+      expect(menu.dishes.every((d) => !d.orderable && d.blocked_reason)).toBe(true);
+  }
+});
 
 async function signedIn(profile?: Record<string, unknown>) {
   const { token } = await newUser(twiggy.commerce, profile);
@@ -44,7 +59,7 @@ test.each([
     headers: { "Content-Type": "application/json", ...(headers as Record<string, string>) },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
   });
-  expect((await twiggy.endpoint(request)).status).toBe(401);
+  expect((await twiggy.endpoint.handle(request)).status).toBe(401);
 });
 
 test("an evaluation token stops working after a day", async () => {
@@ -69,6 +84,53 @@ test("answers the request from the brief", async () => {
     expect(dish.price).toBeLessThanOrEqual(300);
     expect(dish.eta_minutes).toBeLessThanOrEqual(30);
   }
+});
+
+test("a diet in the query tightens the profile and leaves only food words to match", async () => {
+  const { call } = await signedIn({ city: "Mumbai" });
+  const search = async (query: string, diet?: string) =>
+    (await call("search_restaurants", { query, diet })).body;
+  const veg = await search("biryani", "veg");
+  expect(veg.match).toBe("exact");
+  for (const prefix of ["veg", "vegetarian", "pure veg"]) {
+    expect(await search(`${prefix} biryani`)).toEqual(veg);
+  }
+  expect(await search("non veg biryani")).toEqual(await search("biryani"));
+  expect(await search("jain food", "veg")).toEqual(await search("", "jain"));
+  expect(await search("eggless chicken biryani")).toMatchObject({ match: "exact" });
+  const strict = await signedIn({ city: "Mumbai", diet: "veg" });
+  expect((await strict.call("search_restaurants", { query: "non veg biryani" })).body).toEqual(veg);
+});
+
+test("price, time and spice in the query only tighten explicit limits", async () => {
+  const { call } = await signedIn();
+  const fields = { max_price: 300, max_eta_minutes: 30, min_spice: 4 };
+  const search = async (args: Record<string, unknown>) =>
+    (await call("search_restaurants", args)).body;
+  expect(await search({ query: "spicy below ₹300 within 30 minutes", min_spice: 4 })).toEqual(
+    await search(fields),
+  );
+  expect(parseSearchQuery("not spicy dosa under 150 in 30 min", { max_eta_minutes: 20 })).toEqual({
+    query: "dosa",
+    limits: { max_price: 150, max_eta_minutes: 20, max_spice: 2 },
+  });
+  expect(parseSearchQuery("less spicy rice less than 200 rs", { max_price: 100 })).toEqual({
+    query: "rice",
+    limits: { max_price: 100, max_spice: 2 },
+  });
+  expect(parseSearchQuery("spicy for two").limits).toEqual({ min_spice: 3 });
+  expect(parseSearchQuery("mild over 200").limits).toEqual({ max_spice: 2 });
+});
+
+test("the cuisine filter only matches the restaurant's cuisine", async () => {
+  const { call } = await signedIn();
+  for (const cuisine of ["Desserts", "dessert"]) {
+    const { body } = await call("search_restaurants", { cuisine });
+    expect(body.match).toBe("exact");
+    for (const restaurant of body.restaurants) expect(restaurant.cuisine).toBe("Desserts");
+  }
+  const unknown = await call("search_restaurants", { cuisine: "Sweet Corner 85" });
+  expect(unknown.body.match).toBe("alternatives");
 });
 
 test("finds a dish by name, spelling variants included", async () => {

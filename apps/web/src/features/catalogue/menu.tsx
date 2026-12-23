@@ -1,0 +1,201 @@
+"use client";
+import type { Commerce } from "@twiggy/commerce";
+import { ChevronDown, Search, ShieldCheck, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Modal } from "@/components/ui/dialog";
+import { DishArt } from "@/components/ui/dish-art";
+import { price, spice } from "@/components/ui/food";
+import { Add, Stepper, useCart } from "@/features/cart/cart";
+import { CartPanel } from "@/features/cart/panel";
+import { Mark, Rating, tint } from "./cards";
+import { groupMenu } from "./groups";
+
+type MenuData = Awaited<ReturnType<Commerce["getMenu"]>>;
+type Item = MenuData["dishes"][number];
+
+function DishPopup({
+  dish,
+  place,
+  limits,
+  close,
+}: {
+  dish: Item;
+  place: MenuData["restaurant"];
+  limits: string;
+  close: () => void;
+}) {
+  const [count, setCount] = useState(1);
+  const { busy, error, add } = useCart();
+  const allergens = dish.allergens.join(", ").replaceAll("_", " ");
+  return (
+    <Modal title={dish.name} close={close}>
+      <div className="popup-art" style={tint(place.cuisine)}>
+        <DishArt name={dish.name} />
+      </div>
+      <div className="space-y-2.5 overflow-y-auto p-[22px]">
+        <h2>
+          <Mark kind={dish.veg_type} /> {dish.name}
+        </h2>
+        <p className="flex flex-wrap items-center gap-x-4">
+          <b className="money text-xl">{price(dish.price)}</b>
+          <Rating value={dish.rating} />
+          {spice[dish.spice_level]} <span>{dish.prep_minutes} min to cook</span>
+        </p>
+        <p className="text-muted">
+          {place.name}. {allergens ? `Contains ${allergens}.` : "No listed allergens."}
+        </p>
+        <div
+          className={`flex gap-3 rounded-xl p-3 ${dish.orderable ? "bg-leaftint" : "bg-chillitint"}`}
+        >
+          {dish.orderable ? <ShieldCheck className="text-leaf" /> : <X className="text-chilli" />}
+          <div>
+            <b>{dish.orderable ? "Fits you" : "Not for you"}</b>
+            <p>
+              {dish.blocked_reason} {limits}. Checks use dish names and menu labels.
+            </p>
+          </div>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </div>
+      {dish.orderable && (
+        <div className="flex gap-3 border-t border-line px-[22px] py-3.5">
+          <Stepper min={1} value={count} change={setCount} />
+          <button
+            className="btn flex-1 justify-between"
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              add(dish.dish_id, count, () => {
+                if (new URLSearchParams(location.search).get("dish") === dish.dish_id) close();
+              })
+            }
+          >
+            Add <span>{price(count * dish.price)}</span>
+          </button>
+        </div>
+      )}
+    </Modal>
+  );
+}
+function open(dish: Item) {
+  history.pushState({ fromMenu: true }, "", `?dish=${dish.dish_id}`);
+}
+function close() {
+  if (history.state?.fromMenu) history.back();
+  else history.replaceState(null, "", location.pathname);
+}
+
+export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
+  const [filter, setFilter] = useState("");
+  const { groups, blocked } = groupMenu(menu.dishes, filter);
+  const id = useSearchParams().get("dish");
+  const selected = menu.dishes.find((d) => d.dish_id === id);
+  return (
+    <>
+      <div className="stickybar border-y border-line">
+        <div className="wrap flex items-center gap-[18px]">
+          <div className="sideways flex-1">
+            {[...groups.keys()].map((name) => (
+              <a
+                href={`#${name.replaceAll(" ", "-")}`}
+                className="rounded-lg px-3 py-1.5 font-medium hover:bg-lilac"
+                key={name}
+              >
+                {name}
+              </a>
+            ))}
+          </div>
+          <label className="search menu-search">
+            <Search />
+            <input
+              type="search"
+              aria-label="Search this menu"
+              placeholder="Search this menu"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          </label>
+        </div>
+      </div>
+      <div className="wrap two">
+        <div className="pt-2">
+          {[...groups].map(([name, versions]) => (
+            <article className="dish" key={name} id={name.replaceAll(" ", "-")}>
+              <button
+                type="button"
+                className="drawing"
+                aria-label={`About ${name}`}
+                style={tint(menu.restaurant.cuisine)}
+                onClick={() => {
+                  if (versions[0]) open(versions[0]);
+                }}
+              >
+                <DishArt name={name} />
+              </button>
+              <div>
+                <h3>{name}</h3>
+                <ul>
+                  {versions.map((d) => (
+                    <li key={d.dish_id}>
+                      <Mark kind={d.veg_type} />
+                      <button type="button" onClick={() => open(d)}>
+                        {d.name.match(/\((.+)\)/)?.[1] ?? "Standard"}
+                      </button>
+                      <span className="heat text-muted">{spice[d.spice_level]}</span>
+                      <Rating value={d.rating} />
+                      <b className="money">{price(d.price)}</b>
+                      <Add dish={d} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+          {!groups.size && (
+            <p className="py-3 text-muted" role="status">
+              {filter ? `No available dish matches “${filter}”.` : blocked[0]?.blocked_reason}
+            </p>
+          )}
+          {blocked.length > 0 && (
+            <details className="blocked" open={!!filter}>
+              <summary className="row cursor-pointer p-4 font-semibold">
+                {blocked.length} {blocked.length === 1 ? "dish doesn’t" : "dishes don’t"} fit you{" "}
+                <span className="flex items-center gap-1 text-muted">
+                  See why <ChevronDown />
+                </span>
+              </summary>
+              <ul>
+                {blocked.map((d) => (
+                  <li key={d.dish_id}>
+                    <Mark kind={d.veg_type} />
+                    <button type="button" onClick={() => open(d)}>
+                      {d.name}
+                    </button>
+                    <span className="text-chilli">{d.blocked_reason}</span>
+                    <b className="money">{price(d.price)}</b>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </div>
+        <CartPanel />
+      </div>
+      {selected && (
+        <DishPopup
+          key={selected.dish_id}
+          dish={selected}
+          place={menu.restaurant}
+          limits={limits}
+          close={close}
+        />
+      )}
+      {id && !selected && (
+        <Modal title="Dish unavailable" close={close}>
+          <h2 className="p-6">Dish unavailable</h2>
+        </Modal>
+      )}
+    </>
+  );
+}

@@ -28,7 +28,7 @@ export async function connect({ endpoint }: Pick<Twiggy, "endpoint">, token: str
   const client = new Client({ name: "contract-tests", version: "1.0.0" });
   await client.connect(
     new StreamableHTTPClientTransport(new URL("http://twiggy.test/mcp"), {
-      fetch: (url, init) => endpoint(new Request(url, init)),
+      fetch: (url, init) => endpoint.handle(new Request(url, init)),
       requestInit: { headers: { Authorization: `Bearer ${token}` } },
     }),
   );
