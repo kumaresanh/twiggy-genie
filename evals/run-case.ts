@@ -21,6 +21,8 @@ interface Turn {
   orders: number;
   latencyMs: number;
   model: string | null;
+  /** Sentences of the model that code did not show. */
+  leftOut: number;
 }
 
 export interface Transcript {
@@ -68,6 +70,7 @@ export async function runCase(
       orders: orders.length,
       latencyMs: (used?.latencyMs ?? 0) - (clock.waitedMs - waitedBefore),
       model: used?.model ?? null,
+      leftOut: used?.leftOut ?? 0,
     };
     turns.push(turn);
     return turn;

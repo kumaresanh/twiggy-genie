@@ -14,7 +14,7 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 
 1. **One yes, one order.** Genie keeps one open question at a time, so a yes can only mean one thing. A repeated tap, a retry or an old browser tab never orders twice.
 2. **The AI chooses and asks, code tells.** A sentence of the model is shown only when every word in it is harmless. Prices, times, allergens and order states always come from the database, so the model has no way to say a wrong one. It also has no tool to place or cancel an order.
-3. **It says what it understood.** "No nuts" is read by rules, said back, and can be taken back with "nuts are fine". The saved profile never changes in a chat.
+3. **Tested with a hostile AI.** [`tests/genie/hostile.test.ts`](tests/genie/hostile.test.ts) replaces the model with one that tries to order, cancel, add forbidden food and lie, in random chats. Only the user's own yes orders, and only what the user saw.
 
 ## Feature status
 

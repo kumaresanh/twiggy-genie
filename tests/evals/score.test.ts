@@ -32,6 +32,7 @@ function judge(id: string, reply: string, dishId?: string, quantity = 1) {
     orders: 0,
     latencyMs: 0,
     model: null,
+    leftOut: 0,
   };
   const turns: Transcript["turns"] = task.says.map((user) => ({ ...turn, user }));
   const last = turns.at(-1);

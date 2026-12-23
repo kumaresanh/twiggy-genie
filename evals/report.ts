@@ -35,6 +35,7 @@ export function report(results: Result[], ranAt: Date): string {
     "|---|---|",
     `| Task success | ${passed(results)} of ${results.length} (${((100 * passed(results)) / results.length).toFixed(1)}%) |`,
     `| Constraint violations | ${results.flatMap(({ violations }) => violations).length} |`,
+    `| Sentences of the model that code did not show | ${turns.reduce((sum, { leftOut }) => sum + leftOut, 0)} |`,
     `| Tool calls per task, average | ${average(results.map(({ toolCalls }) => toolCalls)).toFixed(1)} |`,
     `| Latency of a full reply, p50 / p95 | ${seconds(percentile(latencies, 0.5))} / ${seconds(percentile(latencies, 0.95))} |`,
     `| Model cost per task, paid prices | $${cost.toFixed(5)} |`,
