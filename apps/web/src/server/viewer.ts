@@ -6,8 +6,11 @@ import { isDomainError } from "./domain-error";
 import { services } from "./services";
 
 export const viewer = cache(async () => {
+  // Read first: this tells Next.js that every page belongs to one visitor, so a build prepares none
+  // of them and needs no database.
+  const visitor = await headers();
   const { auth, commerce } = await services();
-  const session = await auth.api.getSession({ headers: await headers() });
+  const session = await auth.api.getSession({ headers: visitor });
   const userId = session?.user.id;
   const profile = userId
     ? await commerce.getProfile(userId).catch((error) => {
