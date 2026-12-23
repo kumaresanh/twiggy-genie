@@ -14,6 +14,8 @@ export interface KnownDish {
 /** What a conversation remembers between messages, besides the messages. Stored as JSON. */
 export interface ConversationState {
   avoid: Avoid;
+  /** A reply like "peanuts" answers the safety question, even after another unclear turn. */
+  askingAllergy: boolean;
   wishes: Wishes;
   /** Confirmation id of the preview the user can say yes to. Any other answer removes it. */
   waitingFor: string | null;
@@ -29,6 +31,7 @@ export interface ConversationState {
 export const NEW_CONVERSATION: ConversationState = {
   avoid: { diet: null, allergens: [] },
   wishes: {},
+  askingAllergy: false,
   waitingFor: null,
   known: [],
   shown: [],

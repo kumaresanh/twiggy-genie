@@ -13,6 +13,7 @@ import {
   updateCartItemInput,
 } from "@twiggy/core";
 import { tool } from "ai";
+import { showPreview } from "../actions.ts";
 import {
   type ConversationState,
   dishesInMenu,
@@ -21,7 +22,7 @@ import {
   type KnownDish,
   remember,
 } from "../memory/state.ts";
-import { limitChange, limitSearch, restrictionsOf, type Wishes } from "../policy/limits.ts";
+import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
 import { SEE_ABOVE, statusOf } from "../prompts/replies.ts";
 import { type InputOf, type OutputOf, Refusal, type ToolName, type Twiggy } from "./connection.ts";
 import {
@@ -45,6 +46,7 @@ export interface Turn {
   /** From the user's own words, see policy/permission.ts. */
   readonly cancellable: ReadonlySet<string>;
   readonly mayReplaceCart: boolean;
+  readonly mayRemoveDish: boolean;
   /** The cart changed after the last preview, so the user has not seen it as it is now. */
   needsPreview: boolean;
   /** What code says about the last tool when the model says nothing. */
@@ -84,7 +86,13 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
   }
 
   /** From the first attempt on, an earlier preview in this message no longer counts. */
-  async function changeCart(change: () => Promise<CartView>): Promise<CartView> {
+  async function changeCart(
+    removesDish: boolean,
+    change: () => Promise<CartView>,
+  ): Promise<CartView> {
+    if (removesDish && !turn.mayRemoveDish) {
+      throw new Refusal("ASK_FIRST", "Ask the user before removing or swapping a dish.");
+    }
     if (state.waitingFor) {
       state.waitingFor = null;
       turn.needsPreview = true;
@@ -136,7 +144,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       description: await twiggy.describe("add_to_cart"),
       inputSchema: addToCartInput,
       execute: (input) =>
-        changeCart(async () => {
+        changeCart(!!input.replaces_dish_id, async () => {
           assertMayAdd(input.dish_id);
           try {
             const cart = await call("add_to_cart", input);
@@ -154,19 +162,17 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     update_cart_item: tool({
       description: await twiggy.describe("update_cart_item"),
       inputSchema: updateCartItemInput,
-      execute: (input) => changeCart(() => call("update_cart_item", input)),
+      execute: (input) => changeCart(input.quantity === 0, () => call("update_cart_item", input)),
       toModelOutput: ({ output }) => say(`Cart ${cartSummary(output)}`),
     }),
     preview_order: tool({
       description: await twiggy.describe("preview_order"),
       inputSchema: previewInput,
       execute: async (input) => {
-        const preview = await call("preview_order", input);
+        const preview = await showPreview(state, () => call("preview_order", input));
         turn.cart = preview;
         turn.needsPreview = false;
         turn.outcome = SEE_ABOVE;
-        state.waitingFor = preview.confirmation_id;
-        state.wishes = {};
         return preview;
       },
       toModelOutput: ({ output }) => say(previewSummary(output)),
@@ -228,7 +234,8 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       quantity,
       ...limitsFor(quantity, dish_id),
     }),
-    preview_order: () => restrictionsOf(state.avoid),
+    preview_order: (input: InputOf<"preview_order">) =>
+      limitPreview({ avoid: state.avoid, wishes }, input),
   };
 
   return { tools, applyLimits };

@@ -4,6 +4,8 @@ import { asksToOrder, readConsent } from "../../src/policy/consent.ts";
 test.each([
   "yes",
   "Yes!",
+  "yes go for it",
+  "go for it",
   "Yes, place the order",
   "ok go ahead",
   "yes please",
@@ -52,6 +54,8 @@ test.each([
 
 test.each([
   "yes?",
+  "go for it?",
+  "go for it but make it two",
   "Place the order?",
   "ok?",
   "हाँ?",

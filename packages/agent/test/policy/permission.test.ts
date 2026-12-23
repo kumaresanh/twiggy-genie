@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { asksToCancel, mayCancel, mayReplaceCart } from "../../src/policy/permission.ts";
+import {
+  asksToCancel,
+  mayCancel,
+  mayRemoveDish,
+  mayReplaceCart,
+} from "../../src/policy/permission.ts";
 
 test.each([
   "cancel my order",
@@ -110,4 +115,33 @@ test.each([
   "what happens if I clear the cart?",
 ])("%j does not allow emptying the cart", (text) => {
   expect(mayReplaceCart(text, false)).toBe(false);
+});
+
+test.each([
+  "Swap the paneer for something less spicy",
+  "make that a veg biryani",
+  "make it a dosa",
+  "replace the rice",
+  "idli instead",
+  "change my dosa",
+  "remove it",
+  "dosa hata do",
+  "badal do",
+  "paneer ki jagah rice",
+  "डोसा हटा दो",
+])("%j allows removing a dish", (text) => {
+  expect(mayRemoveDish(text, "")).toBe(true);
+});
+
+test.each([
+  "add a coke",
+  "don't swap it",
+  "should I remove it?",
+  "no change",
+  "make it two",
+  "change the quantity",
+  "swap mat karo",
+  "yes",
+])("%j does not allow removal", (text) => {
+  expect(mayRemoveDish(text, "I can swap it. Want a drink?")).toBe(false);
 });

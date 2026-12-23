@@ -1,10 +1,5 @@
-import { hindiToLatin, type OrderView } from "@twiggy/core";
+import { hindiToLatin, type OrderView, wordsIn } from "@twiggy/core";
 import { readConsent } from "./consent.ts";
-
-/**
- * Two things the model can do only when the user's own words allow it: cancel an order, and empty
- * a cart to start one at another restaurant. When in doubt the answer is no, and Genie asks.
- */
 
 /** "Cancel" as an instruction: at the start of a thought, or after words like "please" and "order". */
 const CANCEL = new RegExp(
@@ -18,17 +13,19 @@ const CANCEL = new RegExp(
 const REPLACE = new RegExp(
   [
     String.raw`\b(?:replace|clear|empty)\s+(?:(?:my|the|this|that)\s+)?(?:(?:old|current|whole)\s+)?(?:cart|order|it|them|that|everything|all)\b`,
-    String.raw`^\s*(?:please\s+)?replace\b`,
     String.raw`\bstart\s+(?:over|again|fresh|a\s+new)\b|\bnew\s+cart\b`,
     String.raw`\bcart\s+(?:khali|saaf|clear|empty|hata)\b|\bsab\s+hata\b|\bbadal\s+(?:do|dijiye)\b`,
   ].join("|"),
   "i",
 );
+const REMOVE_DISH =
+  /\b(?:swap|instead|replace|remove|change(?!\s+(?:(?:the|my)\s+)?(?:quantity|address|number|time)\b)|make\s+(?:it|that|this)\s+an?|(?:hata|badal)\s+(?:do|dijiye)|ki\s+jagah)\b/i;
+
 /** Not instructions: they ask about something, or speak about a condition. */
 const ASKS_ABOUT =
   /^\s*(?:how|why|what|when|where|which|who|should|shall|did|do|does|is|are|was|were|will\s+(?:it|i)|(?:can|could|may)\s+i|if|kya|kaise|kab|kyun?|kyon)\b/i;
 const NEGATED =
-  /\b(?:don['’]?t|do\s+not|won['’]?t|will\s+not|can['’]?t|not|never|no\s+need|without|mat|nahi|na\s+kar\w*)\b/i;
+  /\b(?:don['’]?t|do\s+not|won['’]?t|will\s+not|can['’]?t|not|never|no\s+(?:need|change|swap|replacement|removal)|without|mat|nahi|na\s+kar\w*)\b/i;
 const POLITE_QUESTION = /^\s*(?:please|(?:can|could|will|would)\s+you)\b/i;
 const FROM_THE_CART = /\bcart\b|\bfrom\s+(?:my|the)\b/i;
 
@@ -66,21 +63,31 @@ export function mayCancel(text: string, pending: boolean, names: string[] = []):
   return named || WHICH.test(latin) || readConsent(text) === "yes";
 }
 
+export function mayRemoveDish(text: string, lastReply: string): boolean {
+  if (requests(text, REMOVE_DISH)) return true;
+  if (readConsent(text) !== "yes") return false;
+  // A yes answers only the last question, even if the reply also mentioned a swap.
+  const question = hindiToLatin(lastReply)
+    .trim()
+    .split(/[.!?\n]/);
+  const last = question.at(-2) ?? "";
+  return lastReply.trimEnd().endsWith("?") && REMOVE_DISH.test(last) && !NEGATED.test(last);
+}
+
 /** `pending`: Genie could not add a dish because the cart holds another restaurant's food. */
 export function mayReplaceCart(text: string, pending: boolean): boolean {
   return requests(text, REPLACE) || (pending && readConsent(text) === "yes");
 }
 
+export const canStillCancel = ({ status }: OrderView) =>
+  status === "PLACED" || status === "ACCEPTED";
+
 /** Words of a request to cancel that do not say which order is meant. */
 const POINTS_NOWHERE = new Set(
-  "cancel call off order orders my mine the a an it this that one ones please pls now just yes ok okay haan i want to need can could you will would me for from last latest recent first second both all kar karo do dijiye mera meri isko ise yeh wala wali bhai genie sorry actually and thanks".split(
+  "cancel call off order orders my mine the a an it this that one ones please pls now just yes ok okay haan i want to need can could you will would me for from recent first second both all kar karo do dijiye mera meri isko ise yeh wala wali bhai genie sorry actually and thanks".split(
     " ",
   ),
 );
-const wordsIn = (text: string) =>
-  hindiToLatin(text)
-    .toLowerCase()
-    .match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
 /**
  * The orders a message can mean: those whose restaurant or dishes it names best, or all of them
@@ -90,7 +97,12 @@ export function ordersMeant(
   text: string,
   orders: OrderView[],
 ): { orders: OrderView[]; isClear: boolean } {
-  const words = new Set(wordsIn(text).filter((word) => !POINTS_NOWHERE.has(word)));
+  // History is newest first. Resolve "latest" before considering which orders are still open.
+  const message = wordsIn(text);
+  if (message.some((word) => /^(?:latest|last|newest|aakhri)$/.test(word))) {
+    return { orders: orders.slice(0, 1), isClear: true };
+  }
+  const words = new Set(message.filter((word) => !POINTS_NOWHERE.has(word)));
   const scored = orders.map((order) => {
     const names = [order.restaurant.name, ...order.items.map(({ name }) => name)].join(" ");
     return { order, score: words.intersection(new Set(wordsIn(names))).size };

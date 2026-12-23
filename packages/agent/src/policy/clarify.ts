@@ -1,4 +1,4 @@
-import { hindiToLatin, mentionsUnknownAllergy } from "@twiggy/core";
+import { mentionsUnknownAllergy, wordsIn } from "@twiggy/core";
 
 /** Why Genie must ask first. */
 export type Unclear = "vague" | "nothing_to_change" | "which_allergy";
@@ -9,7 +9,7 @@ const GREETING = new Set(
 
 /** Words that say "I want food" without saying which. */
 const VAGUE = new Set(
-  "a an and any anything food something some eat eating order get give me my i im i'm am us we want need like would could can you please pls hungry starving nice good great best tasty yummy delicious special new different surprise recommend suggest suggestion suggestions to for of the now today tonight hi hello hey genie bro bhai kuch accha acha achha khana khane khila khilao do chahiye mujhe humein bhook bhookh lagi hai mangwa mangwao mangao batao kya ho karo ko ka ke ki dish meal yaar yar dude man namaste there morning afternoon evening".split(
+  "a an and any anything food something some eat eating order get give me my i im m am us we want need like would could can you please pls hungry starving nice good great best tasty yummy delicious special new different surprise recommend suggest suggestion suggestions to for of the now today tonight hi hello hey genie bro bhai kuch accha acha achha khana khane khila khilao do chahiye mujhe humein bhook bhookh lagi hai mangwa mangwao mangao batao kya ho karo ko ka ke ki dish meal yaar yar dude man namaste there morning afternoon evening".split(
     " ",
   ),
 );
@@ -21,14 +21,6 @@ const CHANGE = new Set(
   ),
 );
 
-function wordsIn(text: string): string[] {
-  return (
-    hindiToLatin(text)
-      .toLowerCase()
-      .match(/[\p{L}\p{M}']+|\d+/gu) ?? []
-  );
-}
-
 const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(word));
 
 /**
@@ -38,9 +30,14 @@ const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(
  */
 export function whatIsUnclear(
   message: string,
-  context: { earlier: string[]; hasLimits: boolean; hasDishes: boolean },
+  context: {
+    earlier: string[];
+    hasLimits: boolean;
+    hasDishes: boolean;
+    answeringAllergy?: boolean;
+  },
 ): Unclear | null {
-  if (mentionsUnknownAllergy(message)) return "which_allergy";
+  if (mentionsUnknownAllergy(message, context.answeringAllergy)) return "which_allergy";
   if (!context.earlier.every(isGreeting)) return null;
   const words = wordsIn(message);
   if (words.length === 0) return "vague";

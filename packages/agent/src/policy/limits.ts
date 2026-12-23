@@ -2,6 +2,7 @@ import {
   type CartView,
   type Diet,
   hindiToLatin,
+  type PreviewInput,
   parseAllergens,
   parseSearchQuery,
   type SearchInput,
@@ -97,6 +98,16 @@ export function restrictionsOf(avoid: Avoid, wished?: Diet): TighterRestrictions
 
 const smaller = (a: number | undefined, b: number | undefined) =>
   a === undefined ? b : b === undefined ? a : Math.min(a, b);
+
+/** Only an explicit whole-cart price caps a preview of dishes already in the cart. */
+export function limitPreview(
+  { avoid, wishes }: MessageLimits,
+  input: PreviewInput = {},
+): PreviewInput {
+  const total = wishes.priceFor === "cart" ? wishes.max_price : undefined;
+  const max_total = smaller(total, input.max_total);
+  return { ...restrictionsOf(avoid), ...(max_total !== undefined && { max_total }) };
+}
 
 /** Puts the user's limits on whatever the model chose to search for. */
 export function limitSearch(input: SearchInput, { avoid, wishes }: MessageLimits): SearchInput {

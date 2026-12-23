@@ -28,6 +28,7 @@ test.each([
   "make it half",
   "make it spicy",
   "make it 100",
+  "make it 0",
   "order kar do",
   "cancel kar do",
   "kar do",

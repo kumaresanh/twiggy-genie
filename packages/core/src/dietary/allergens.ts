@@ -25,6 +25,10 @@ export interface AllergenProfile {
 
 /** Everyday words, in singular form, and the allergens they mean. */
 const SYNONYMS = new Map<string, readonly Allergen[]>([
+  // Only in exclusions. Fuzzy matching also reads "better" as butter and "carbs" as crabs.
+  ["penut", ["peanut"]],
+  ["shelfish", ["shellfish"]],
+  ["diary", ["dairy"]],
   ["milk", ["dairy"]],
   ["doodh", ["dairy"]],
   ["lactose", ["dairy"]],
@@ -84,11 +88,12 @@ function singular(word: string): string {
 
 function lookUp(term: string): readonly Allergen[] {
   const word = singular(term);
-  const exact = ALLERGENS.find((allergen) => allergen.replace("_", "") === word);
-  return exact ? [exact] : (SYNONYMS.get(word) ?? []);
+  const compact = word.replace(" ", "");
+  const exact = ALLERGENS.find((allergen) => allergen.replace("_", "") === compact);
+  return exact ? [exact] : (SYNONYMS.get(word) ?? SYNONYMS.get(compact) ?? []);
 }
 
-const SEPARATOR = /[,/&+]|\b(?:and|or|aur)\b/i;
+const SEPARATOR = /[,/&+]|\b(?:and|or|aur|ya)\b/i;
 const FILLER = new Set(["allergy", "allergies", "allergic", "to", "free", "no"]);
 
 export function parseAllergens(inputs: readonly string[]): AllergenProfile {
@@ -99,22 +104,38 @@ export function parseAllergens(inputs: readonly string[]): AllergenProfile {
       (word) => !FILLER.has(word),
     );
     if (!words.length) continue;
-    // Try the whole phrase first ("tree nuts"), then each word in it ("cashew nuts").
-    const joined = lookUp(words.join(""));
-    const phrase = joined.length > 0 ? joined : lookUp(words.join(" "));
-    const allergens = phrase.length > 0 ? phrase : words.flatMap(lookUp);
-    for (const allergen of allergens) known.add(allergen);
-    if (allergens.length === 0) unverified.add(singular(words.join(" ")));
+    // Read pairs first so "smooth peanut butter" doesn't also imply dairy.
+    let found = false;
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i] ?? "";
+      const ingredient = singular(word);
+      if (UNLABELLED.includes(ingredient)) {
+        unverified.add(ingredient);
+        found = true;
+        continue;
+      }
+      const next = words[i + 1];
+      const pair = next ? lookUp(`${word} ${next}`) : [];
+      if (pair.length) i++;
+      const allergens = pair.length ? pair : lookUp(word);
+      for (const allergen of allergens) known.add(allergen);
+      if (allergens.length) found = true;
+    }
+    if (!found) unverified.add(singular(words.join(" ")));
   }
   return { known: [...known], unverified: [...unverified] };
 }
 
+// Recognisable foods with no menu label stay unverified for the restaurant to confirm.
+const UNLABELLED = ["onion", "garlic", "mayonnaise", "sesame", "kiwi", "lemon", "tomato"];
 const NAMES = [
-  ...LABELLED_ALLERGENS.filter((name) => name !== "tree_nut"),
-  "fish",
+  ...UNLABELLED,
+  ...ALLERGENS.map((name) => name.replace("_", " ")),
   ...SYNONYMS.keys(),
-].sort((a, b) => b.length - a.length); // "peanut butter" before "peanut".
-const TERM = `(?:tree\\s+nuts?|(?:${NAMES.join("|")})(?:e?s)?(?:\\s+nuts?)?)`;
+]
+  .sort((a, b) => b.length - a.length)
+  .map((name) => name.replace(" ", "\\s+")); // "peanut butter" before "peanut".
+const TERM = `(?:(?:roasted|chopped|crushed|raw)\\s+)?(?:${NAMES.join("|")})(?:e?s)?(?:\\s+nuts?)?`;
 const AND = "(?:(?:and|or|aur|ya|no)\\s+)*";
 const TERMS = `${TERM}\\b(?:(?:\\s*[,/&]\\s*|\\s+)${AND}${TERM}\\b)*`;
 /**
@@ -125,8 +146,10 @@ const whole = (list: string) => `(?=(${list}))\\1`;
 const FILLERS =
   "(?:(?:both|all|any|the|some|most|kinds?|types?|sorts?|of|anything\\s+with|food\\s+with)\\s+)*";
 /** After "allergic to" any word counts, but not the start of the next thought. */
-const ANY_TERM = `(?:${TERM}|(?!(?:it|this|that|i|so|but|please|want|need|give|get|show|order|food|things?)\\b)\\p{L}+)`;
-const ANY_TERMS = `${ANY_TERM}(?:(?:\\s*,\\s*(?:and|or|aur)?\\s*|\\s*[/&]\\s*|\\s+(?:and|or|aur|ya)\\s+)${ANY_TERM})*`;
+const WORD = String.raw`(?!(?:and|or|aur|ya|no|it|this|that|i|so|but|please|want|need|give|get|show|order|add|food|things?|under|within|without)\b)\p{L}+`;
+const PHRASE = `${WORD}(?:[\\s-]+${WORD})*`;
+const LIST_BREAK = String.raw`(?:\s*[,/&]\s*(?:(?:and|or|aur|ya)\s+)?|\s+(?:and|or|aur|ya)\s+)`;
+const ANY_TERMS = `${PHRASE}(?:${LIST_BREAK}${PHRASE})*`;
 /** Also "alergic" and "allergc", because a spelling mistake must not cost someone their safety. */
 const ALLERGIC = "(?:al+|el+)[ea]r[gj]\\w*";
 const NOT_EATING =
@@ -137,7 +160,7 @@ const AVOIDED = [
   // "allergic to soy and sesame": also counts ingredients the menus never label.
   `(?<!\\b(?:not|never)\\s+)\\b(?:${ALLERGIC}|intolerant)\\s+(?:to|from|with)\\s+${FILLERS}${whole(ANY_TERMS)}`,
   // "allergy: peanuts", "my allergies are soy and egg"
-  `\\b${ALLERGIC}\\s*(?:[:=-]|\\s(?:is|are|hai|hain|includes?))\\s*${FILLERS}${whole(TERMS)}\\b`,
+  `\\b${ALLERGIC}\\s*(?:[:=-]|\\s(?:is|are|hai|hain|includes?))\\s*${FILLERS}${whole(ANY_TERMS)}`,
   // "no peanuts or dairy", "bina paneer"
   `\\b(?:no|without|avoid|bina|${NOT_EATING})\\s+${FILLERS}${whole(TERMS)}\\b`,
   // "gluten free", "nut allergy", "peanuts se allergy hai", "egg nahi", "nut se problem hai"
@@ -151,14 +174,16 @@ const NO_ALLERGY = new RegExp(
 );
 
 /** An allergy we could not name must be asked about, never skipped. */
-export function mentionsUnknownAllergy(text: string): boolean {
+export function mentionsUnknownAllergy(text: string, answering = false): boolean {
   const latin = hindiToLatin(text);
-  return (
-    SAYS_ALLERGY.test(latin) &&
-    !NO_ALLERGY.test(latin) &&
-    !latin.trim().endsWith("?") &&
-    takeAvoided(latin).avoided.length === 0
-  );
+  if (
+    !answering &&
+    (!SAYS_ALLERGY.test(latin) || NO_ALLERGY.test(latin) || latin.trim().endsWith("?"))
+  )
+    return false;
+  const { avoided, rest } = takeAvoided(latin);
+  if (!avoided.length || SAYS_ALLERGY.test(rest)) return true;
+  return parseAllergens(avoided).unverified.some((word) => !UNLABELLED.includes(word));
 }
 
 /** Finds the ingredients a sentence rules out, and returns the sentence without those words. */

@@ -4,7 +4,7 @@ import { dishesInSearch, remember } from "./memory/state.ts";
 import type { Usual } from "./memory/usual.ts";
 import { readChoice } from "./policy/choice.ts";
 import { limitChange, limitSearch } from "./policy/limits.ts";
-import { ordersMeant } from "./policy/permission.ts";
+import { canStillCancel, type ordersMeant } from "./policy/permission.ts";
 import * as replies from "./prompts/replies.ts";
 import { Refusal } from "./tools/connection.ts";
 
@@ -23,15 +23,15 @@ interface Known {
   /** Newest first. */
   orders: OrderView[];
   usual: Usual | null;
-  mayCancel: boolean;
+  cancellation: ReturnType<typeof ordersMeant> | null;
 }
 
 export async function answerWithoutModel(
   work: Work,
-  { cart, orders, usual, mayCancel }: Known,
+  { cart, orders, usual, cancellation }: Known,
 ): Promise<void> {
   const { text, state, writer } = work;
-  if (mayCancel) return cancelOrder(work, orders);
+  if (cancellation) return cancelOrder(work, cancellation);
   if (ASKS_FOR_CART.test(text)) return write(writer, replies.cart(cart));
   if (ASKS_FOR_ORDER.test(text)) {
     const [latest] = orders;
@@ -47,11 +47,9 @@ export async function answerWithoutModel(
 }
 
 /** Cancels only when it is clear which order is meant. */
-async function cancelOrder(work: Work, orders: OrderView[]): Promise<void> {
-  const { text, state, writer } = work;
-  const meant = ordersMeant(text, orders);
-  const isOpen = ({ status }: OrderView) => status === "PLACED" || status === "ACCEPTED";
-  const [order, ...others] = meant.orders.filter(isOpen);
+async function cancelOrder(work: Work, meant: ReturnType<typeof ordersMeant>): Promise<void> {
+  const { state, writer } = work;
+  const [order, ...others] = meant.orders.filter(canStillCancel);
   if (!order) return write(writer, replies.NOTHING_TO_CANCEL);
   if (others.length > 0 || !meant.isClear) {
     state.cancelling = true;

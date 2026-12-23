@@ -53,3 +53,10 @@ test("dish names only add the allergen the dataset never labels: fish", () => {
   expect(new Set(added)).toEqual(new Set(["fish"]));
   expect(added).toHaveLength(93);
 });
+
+test("compound ingredients keep their meaning inside longer phrases", () => {
+  expect(parseAllergens(["smooth peanut butter and roasted tree nuts"])).toEqual({
+    known: ["peanut", "tree_nut"],
+    unverified: [],
+  });
+});

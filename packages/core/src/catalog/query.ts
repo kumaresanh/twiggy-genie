@@ -2,6 +2,7 @@ import type { SearchInput } from "../contracts/inputs.ts";
 import { takeAvoided } from "../dietary/allergens.ts";
 import { type Diet, parseDiet, stricterDiet } from "../dietary/diet.ts";
 import { hindiToLatin } from "../language/hindi.ts";
+import { expandAmounts } from "../language/numbers.ts";
 
 export type SearchLimits = Pick<
   SearchInput,
@@ -59,11 +60,10 @@ function hoursToMinutes(length: string): number {
 const HOT = "(?:spicy|teekh?[aei]|tikh?[aei])";
 const HEAT = `(?:${HOT}|spic(?:e|es)|mirchi?)`;
 const FILLER = "(?:(?:too|very|so|that|much|make|made|want|like|it|be|anything|any|zyada)\\s+)*";
-const NOT_SPICY = new RegExp(
-  String.raw`\b(?:(?:no|not|don['’]?t|do\s+not|never|without|less|non|kam|bina)[\s-]+${FILLER}${HEAT}|${HOT}\s+(?:nahi|mat|na)|mild)\b`,
+const SPICE = new RegExp(
+  String.raw`\b(?:(?:no|not|don['’]?t|do\s+not|never|without|less|non|kam|bina)[\s-]+${FILLER}${HEAT}|${HOT}\s+(?:nahi|mat|na)|mild|(${HOT}))\b`,
   "gi",
 );
-const IS_SPICY = new RegExp(String.raw`\b${HOT}\b`, "gi");
 
 /** Extract limits without treating dish quantities or restaurant numbers as prices. */
 export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
@@ -85,7 +85,9 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
 
   const { avoided, rest } = takeAvoided(hindiToLatin(text));
   avoid(avoided);
-  let query = rest
+  const expanded = expandAmounts(rest);
+  const amountOnly = expanded !== rest && /^\s*\d+\s*$/.test(expanded);
+  let query = (amountOnly ? atMost("max_price", Number(expanded)) : expanded)
     .replace(NO_MEAT, () => eats("veg"))
     .replace(NOT_A_DIET, " ")
     .replace(DIET, (word) => {
@@ -109,11 +111,12 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
       return atMost("max_price", Number(amount.replaceAll(",", "")));
     });
   }
-  query = query
-    .replace(NOT_SPICY, () => atMost("max_spice", MILD))
-    .replace(IS_SPICY, () => {
-      limits.min_spice = Math.max(limits.min_spice ?? 0, SPICY);
-      return " ";
-    });
+  let spicy: boolean | undefined;
+  query = query.replace(SPICE, (_, hot?: string) => {
+    spicy = !!hot;
+    return " ";
+  });
+  if (spicy) limits.min_spice = Math.max(limits.min_spice ?? 0, SPICY);
+  if (spicy === false) atMost("max_spice", MILD);
   return { query: query.trim().replace(/\s+/g, " "), limits };
 }

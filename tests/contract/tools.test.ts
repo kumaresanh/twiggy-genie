@@ -133,6 +133,42 @@ test("the cuisine filter only matches the restaurant's cuisine", async () => {
   expect(unknown.body.match).toBe("alternatives");
 });
 
+test("Chinese food means Chinese in the cuisine filter", async () => {
+  const { call } = await signedIn();
+  const chinese = await call("search_restaurants", { cuisine: "Chinese" });
+  expect(chinese.body.match).toBe("exact");
+  expect((await call("search_restaurants", { cuisine: "Chinese food" })).body).toEqual(
+    chinese.body,
+  );
+});
+
+test.each(["dessert", "sweet", "meetha"])(
+  "%s finds desserts even near Sweet Corner",
+  async (query) => {
+    const search = (guest: "Bengaluru" | "Mumbai" | "Hyderabad" | "Chennai") =>
+      twiggy.commerce.searchRestaurants({ guest }, { query, limit: 20 });
+    const local = await search("Bengaluru");
+    expect(local.match).toBe("exact");
+    for (const place of local.restaurants) expect(place.cuisine).toBe("Desserts");
+    for (const city of ["Mumbai", "Hyderabad", "Chennai"] as const) {
+      expect((await search(city)).match).not.toBe("exact");
+    }
+  },
+);
+
+test.each([
+  ["Mumbai", "10 paneer biryanis", "paneer biryani"],
+  ["Bengaluru", "2 masala dosa", "masala dosa"],
+  ["Bengaluru", "masala dosa x2", "masala dosa"],
+  ["Mumbai", "chicken biryani for 2", "chicken biryani"],
+] as const)("%s finds the same dishes for %s", async (guest, counted, plain) => {
+  const search = (query: string) =>
+    twiggy.commerce.searchRestaurants({ guest }, { query, limit: 5 });
+  const expected = await search(plain);
+  expect(expected.match).toBe("exact");
+  expect(await search(counted)).toEqual(expected);
+});
+
 test("finds a dish by name, spelling variants included", async () => {
   const { call } = await signedIn({ city: "Mumbai" });
   const { body } = await call("search_restaurants", { query: "chicken biriyanis for two" });
@@ -151,6 +187,32 @@ test("naming a restaurant finds it, and a wrong name is not guessed", async () =
   ]);
   const wrong = (await call("search_restaurants", { query: "Spice House 7" })).body;
   expect(wrong.match).toBe("alternatives");
+  expect(wrong.notes.join()).toMatch(/no restaurant called Spice House 7 delivers/i);
+  expect(wrong.restaurants[0].restaurant_id).not.toBe("R007");
+  const sweet = (await call("search_restaurants", { query: "Sweet Corner 85" })).body;
+  expect(sweet.match).toBe("exact");
+  expect(sweet.restaurants.map((place: { name: string }) => place.name)).toEqual([
+    "Sweet Corner 85",
+  ]);
+  const alias = (await call("search_restaurants", { query: "Dessert Corner 85" })).body;
+  expect(alias.match).not.toBe("exact");
+  const spelling = (await call("search_restaurants", { query: "biriyani express" })).body;
+  expect(spelling.match).not.toBe("exact");
+});
+
+test("search shows distinct dishes and leaves every portion in the menu", async () => {
+  const reader = { guest: "Bengaluru" } as const;
+  const search = (query: string) => twiggy.commerce.searchRestaurants(reader, { query, limit: 20 });
+  for (const { dishes } of (await search("")).restaurants) {
+    expect(new Set(dishes.map(({ name }) => name.split(" (")[0])).size).toBe(3);
+  }
+  for (const { dishes } of (await search("mysore masala dosa")).restaurants) {
+    expect(dishes).toHaveLength(1);
+  }
+  const menu = await twiggy.commerce.getMenu(reader, "R001");
+  expect(
+    menu.dishes.filter(({ name }) => name.startsWith("Mysore Masala Dosa")).length,
+  ).toBeGreaterThan(1);
 });
 
 test("is honest when nothing matches", async () => {

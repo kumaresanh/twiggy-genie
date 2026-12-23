@@ -38,6 +38,16 @@ test.each<[string, string[]]>([
     "allergic to tree nuts, dairy, peanuts, shellfish, gluten and eggs",
     ["tree_nut", "dairy", "peanut", "shellfish", "gluten", "egg"],
   ],
+  ["allergic to roasted peanuts", ["peanut"]],
+  ["allergic to finely chopped almonds and roasted peanuts", ["tree_nut", "peanut"]],
+  ["allergic to peanut butter and roasted cashews", ["peanut", "tree_nut"]],
+  ["allergic to soy, order me paneer tikka", ["soy"]],
+  ["no onion no garlic no peanuts", ["peanut", "onion", "garlic"]],
+  ["allergic to shell fish and roasted tree nuts", ["shellfish", "tree_nut"]],
+  ["no penuts", ["peanut"]],
+  ["allergic to shelfish", ["shellfish"]],
+  ["diary allergy", ["dairy"]],
+  ["no onion, without garlic, no mayonnaise", ["onion", "garlic", "mayonnaise"]],
   ["peanuts se allergy hai", ["peanut"]],
   ["मूंगफली से एलर्जी है", ["peanut"]],
   ["मुझे अंडे से एलर्जी है", ["egg"]],
@@ -80,6 +90,8 @@ test("asking how spicy a dish is does not ask for a spicy one", () => {
 });
 
 test.each<[string, Wishes]>([
+  ["spicy... no, mild", { max_spice: 2 }],
+  ["not spicy, actually spicy", { min_spice: 3 }],
   ["dosa under 300", { max_price: 300 }],
   ["dosa under 300 each", { max_price: 300, priceFor: "plate" }],
   ["dosa under 500 total", { max_price: 500, priceFor: "cart" }],
@@ -148,4 +160,17 @@ test("a cart change carries the user's limits", () => {
     max_eta_minutes: 30,
     max_spice: 2,
   });
+});
+
+test.each([
+  "no better",
+  "no mutter",
+  "no carbs",
+  "no problem",
+  "no hurry",
+  "diary",
+  "order penuts",
+  "shelfish curry",
+])("%j does not create an allergy", (text) => {
+  expect(readLimits(text).avoid.allergens).toEqual([]);
 });

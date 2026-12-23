@@ -1,4 +1,4 @@
-import { hindiToLatin } from "@twiggy/core";
+import { wordsIn } from "@twiggy/core";
 
 /** Only a plain yes places an order. "Yes but make it two" is a change, so it is neither. */
 type Consent = "yes" | "no" | "neither";
@@ -6,7 +6,7 @@ type Consent = "yes" | "no" | "neither";
 const YES =
   "(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|haan? ?ji|haa?n|ji|theek hai|thik hai|bilkul|pakka)";
 const PLACE =
-  "(?:go ahead|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|kar(?: ?do| ?dijiye)?|now)(?: na)?|kar ?do(?: na)?|kar ?dijiye|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
+  "(?:go ahead|go for it|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|kar(?: ?do| ?dijiye)?|now)(?: na)?|kar ?do(?: na)?|kar ?dijiye|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
 /** These can start an answer. At the end they mean that more is coming: "ok so". */
 const LINK = "(?:and|then|so)";
 const POLITE =
@@ -33,19 +33,10 @@ const HARMLESS = /[\p{L}\p{M}\p{N}\s.,!'’"“”…।-]|👍|🙏|👌|✅|�
 /** Nobody agrees in more letters than this. It also keeps the patterns above fast. */
 const LONGEST_ANSWER = 80;
 
-/** Lower case words with single spaces, in Latin letters. */
-function plain(text: string): string {
-  return (
-    hindiToLatin(text)
-      .toLowerCase()
-      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
-  ).join(" ");
-}
-
 export const isPlainSpoken = (text: string) => text.replace(HARMLESS, "") === "";
 
 export function readConsent(text: string): Consent {
-  const words = plain(text);
+  const words = wordsIn(text).join(" ");
   if (words.length > LONGEST_ANSWER) return "neither";
   if (GOODBYE.test(words) && SAYS_THANKS.test(words)) return "neither";
   if (CLEAR_YES.test(words)) return isPlainSpoken(text) ? "yes" : "neither";
@@ -54,6 +45,6 @@ export function readConsent(text: string): Consent {
 
 /** "Place the order" with a full cart asks for a preview. A bare "yes" may answer something else. */
 export function asksToOrder(text: string): boolean {
-  const words = plain(text);
+  const words = wordsIn(text).join(" ");
   return words.length <= LONGEST_ANSWER && isPlainSpoken(text) && ORDER_NOW.test(words);
 }

@@ -20,15 +20,40 @@ const SAME_AS = new Map([
   ["sweet", "dessert"],
 ]);
 
-/** Lower case, letters and digits only, singular, with synonyms applied. */
+const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+
+/** Restaurant names use literal words. Only food searches expand synonyms. */
 export function wordsOf(text: string): string[] {
-  const words = text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
-  return words.map((word) => {
-    const single = word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word;
-    return SAME_AS.get(single) ?? single;
-  });
+  return tokens(text.toLowerCase()).map((word) =>
+    word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word,
+  );
 }
 
-export function searchTerms(query: string): string[] {
-  return [...new Set(wordsOf(query).filter((word) => !IGNORED.has(word)))];
+export function searchTerms(query: string) {
+  const literal = wordsOf(query).filter((word) => !IGNORED.has(word) && !/^x?\d+$/.test(word));
+  const food = [...new Set(literal.map((word) => SAME_AS.get(word) ?? word))];
+  return { literal, food };
+}
+
+/** Catalog names have two words and a number. Recognise the stem even for a missing branch. */
+export function namedBranch(query: string, restaurants: Iterable<{ name: string }>) {
+  const parts = tokens(query);
+  const stems = new Set(
+    Array.from(restaurants, ({ name }) => name.split(" ", 2).join(" ").toLowerCase()),
+  );
+  for (let i = 2; i < parts.length; i++) {
+    if (!/^\d+$/.test(parts[i] ?? "")) continue;
+    if (
+      stems.has(
+        parts
+          .slice(i - 2, i)
+          .join(" ")
+          .toLowerCase(),
+      )
+    ) {
+      const branch = parts.splice(i - 2, 3).join(" ");
+      return { branch, rest: parts.join(" ") };
+    }
+  }
+  return { branch: undefined, rest: query };
 }

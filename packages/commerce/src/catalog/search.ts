@@ -1,5 +1,6 @@
 import {
   type Dish,
+  dishFamily,
   isDeliverable,
   parseSearchQuery,
   type Restaurant,
@@ -16,7 +17,7 @@ import {
   verificationNotes,
 } from "../profiles/customer.ts";
 import { presentDish, presentRestaurant } from "./present.ts";
-import { searchTerms, wordsOf } from "./query.ts";
+import { namedBranch, searchTerms, wordsOf } from "./query.ts";
 
 const DISHES_PER_RESTAURANT = 3;
 
@@ -40,15 +41,28 @@ function matchesNumbers(dish: ReturnType<typeof presentDish>, input: SearchLimit
  * Counts how many of the words fit a dish. A food word must be in the dish name: "chicken biryani"
  * is not Butter Chicken from a place called Biryani Hub. Naming the place itself selects its menu.
  */
-function matcher(words: string[], restaurant: Restaurant, dishWords: Set<string>) {
+function matcher(
+  { literal, food }: ReturnType<typeof searchTerms>,
+  restaurant: Restaurant,
+  dishWords: Set<string>,
+) {
   const name = new Set(wordsOf(restaurant.name));
-  const place = name.union(new Set(wordsOf(restaurant.cuisine)));
-  if (words.length > 1 && words.every((word) => name.has(word))) return () => words.length;
+  if (food.length > 1 && literal.every((word) => name.has(word))) return () => food.length;
+  const place = name.intersection(new Set(literal)).union(new Set(wordsOf(restaurant.cuisine)));
   return (dish: Dish) => {
     const own = new Set(wordsOf(dish.name));
-    return words.filter((word) => own.has(word) || (!dishWords.has(word) && place.has(word)))
-      .length;
+    return food.filter((word) => own.has(word) || (!dishWords.has(word) && place.has(word))).length;
   };
+}
+
+function distinctDishes(ranked: Candidate[]) {
+  const picks = new Map<string, Candidate["dish"]>();
+  for (const { dish } of ranked) {
+    const family = dishFamily(dish.name);
+    if (!picks.has(family)) picks.set(family, dish);
+    if (picks.size === DISHES_PER_RESTAURANT) break;
+  }
+  return [...picks.values()];
 }
 
 function groupByRestaurant(candidates: Candidate[], limit: number): SearchView["restaurants"] {
@@ -62,7 +76,7 @@ function groupByRestaurant(candidates: Candidate[], limit: number): SearchView["
     .slice(0, limit)
     .map(([restaurant, group]) => ({
       ...presentRestaurant(restaurant),
-      dishes: group.slice(0, DISHES_PER_RESTAURANT).map((candidate) => candidate.dish),
+      dishes: distinctDishes(group),
     }));
 }
 
@@ -81,8 +95,11 @@ export async function searchRestaurants(
   ]);
   const { query, limits } = parseSearchQuery(input.query ?? "", input);
   const restrictions = restrictionsFor(customer, limits);
-  const cuisine = wordsOf(input.cuisine ?? "");
-  const words = searchTerms(query);
+  const cuisine = searchTerms(input.cuisine ?? "").food;
+  const { branch, rest } = namedBranch(query, restaurants.values());
+  const terms = searchTerms(rest);
+  const wordCount = terms.food.length;
+  let branchFound = false;
 
   const exact: Candidate[] = [];
   const others: Candidate[] = [];
@@ -90,16 +107,20 @@ export async function searchRestaurants(
   let hidden = 0;
 
   for (const restaurant of restaurants.values()) {
-    if (!isInReach(restaurant, customer) || restaurant.rating < (input.min_rating ?? 0)) continue;
+    if (!isInReach(restaurant, customer)) continue;
+    const matchesBranch = !branch || restaurant.name.toLowerCase() === branch.toLowerCase();
+    if (matchesBranch) branchFound = true;
+    if (restaurant.rating < (input.min_rating ?? 0)) continue;
     const menu = dishesByRestaurant.get(restaurant.id) ?? [];
     const cuisineWords = new Set(wordsOf(restaurant.cuisine));
     const matchesCuisine = cuisine.every((word) => cuisineWords.has(word));
-    const countMatches = matcher(words, restaurant, dishWords);
+    const countMatches = matcher(terms, restaurant, dishWords);
     if (!restaurant.is_open) {
       if (
+        matchesBranch &&
         matchesCuisine &&
-        cuisine.length + words.length > 0 &&
-        menu.some((dish) => countMatches(dish) === words.length)
+        (branch || cuisine.length + wordCount > 0) &&
+        menu.some((dish) => countMatches(dish) === wordCount)
       ) {
         closedMatches.push(restaurant.name);
       }
@@ -109,7 +130,7 @@ export async function searchRestaurants(
       const dish = presentDish(item, restaurant, customer.location);
       if (!matchesNumbers(dish, limits)) continue;
       const matchedWords = countMatches(item);
-      const isExact = matchesCuisine && matchedWords === words.length;
+      const isExact = matchesBranch && matchesCuisine && matchedWords === wordCount;
       if (restrictionProblem(item, restrictions)) {
         if (isExact) hidden += 1;
         continue;
@@ -127,6 +148,7 @@ export async function searchRestaurants(
     hidden_by_restrictions: hidden,
     closed_matches: closedMatches,
     notes: [
+      ...(branch && !branchFound ? [`No restaurant called ${branch} delivers here.`] : []),
       ...(closedMatches.length > 0
         ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
         : []),

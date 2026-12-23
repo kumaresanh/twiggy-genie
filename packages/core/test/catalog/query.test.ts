@@ -2,6 +2,14 @@ import { expect, test } from "vitest";
 import { parseSearchQuery } from "../../src/index.ts";
 
 test.each([
+  ["idli under 3 hundred", "idli", { max_price: 300 }],
+  ["under three hundred", "", { max_price: 300 }],
+  ["three hundred", "", { max_price: 300 }],
+  ["teen sau ke andar", "", { max_price: 300 }],
+  ["तीन सौ के अंदर", "", { max_price: 300 }],
+  ["dhai sau", "", { max_price: 250 }],
+  ["under 1k", "", { max_price: 1000 }],
+  ["1k", "", { max_price: 1000 }],
   ["thali under ₹1,000", "thali", { max_price: 1000 }],
   ["dosa under Rs. 300", "dosa", { max_price: 300 }],
   ["dosa below 300 rupees", "dosa", { max_price: 300 }],
@@ -28,7 +36,7 @@ test.each([
   ["don't make it spicy", "", { max_spice: 2 }],
   ["not too much spice", "", { max_spice: 2 }],
   ["तीखा मत बनाना", "banana", { max_spice: 2 }],
-  ["no onions but spicy", "no onions but", { min_spice: 3 }],
+  ["no onions but spicy", "but", { min_spice: 3, exclude_allergens: ["onions"] }],
   ["no non-veg please", "please", { diet: "veg" }],
   ["non veg nahi chahiye", "chahiye", { diet: "veg" }],
   ["not vegetarian, chicken please", ", chicken please", {}],
@@ -56,6 +64,7 @@ test.each([
   ["rice, peanuts se allergy hai", ["peanuts"]],
   ["दूध और मूंगफली से एलर्जी है", ["milk aur peanut"]],
   ["I am allergic to peanuts and sesame", ["peanuts and sesame"]],
+  ["allergic to soy, order me paneer tikka", ["soy"]],
   ["allergic to soy, so give me idli", ["soy"]],
   ["I am allergic to peanuts and want dosa", ["peanuts"]],
   ["not allergic to peanuts", undefined],

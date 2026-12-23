@@ -2,7 +2,7 @@ import type { CartView } from "@twiggy/core";
 import { generateId, type UIMessageStreamWriter } from "ai";
 import type { ConversationState } from "./memory/state.ts";
 import type { GenieMessage } from "./messages.ts";
-import { limitChange, restrictionsOf } from "./policy/limits.ts";
+import { limitChange, limitPreview } from "./policy/limits.ts";
 import { readNewQuantity } from "./policy/quantity.ts";
 import * as replies from "./prompts/replies.ts";
 import {
@@ -51,14 +51,23 @@ export async function placeOrder(work: Work, confirmation_id: string): Promise<v
 /** In these cases an order may exist, so Genie must not claim that nothing was ordered. */
 const UNSURE = new Set(["INTERNAL", "CONFIRMATION_USED"]);
 
+export async function showPreview(
+  state: ConversationState,
+  run: () => Promise<OutputOf<"preview_order">>,
+) {
+  const result = await run();
+  state.waitingFor = result.confirmation_id;
+  // A wish covers one choice. Without this, "under ₹300" would also block a later dessert.
+  state.wishes = {};
+  return result;
+}
+
 /** Shows the cart as it is now. From here on, a plain yes means this and nothing else. */
-export async function preview(work: Work): Promise<boolean> {
+export async function preview(work: Work, wishes = work.state.wishes): Promise<boolean> {
   const { state, writer } = work;
   try {
-    const { confirmation_id } = await step(work, "preview_order", restrictionsOf(state.avoid));
-    state.waitingFor = confirmation_id;
-    // A wish covers one choice. Without this, "under ₹300" would also block a later dessert.
-    state.wishes = {};
+    const input = limitPreview({ avoid: state.avoid, wishes });
+    await showPreview(state, () => step(work, "preview_order", input));
     return true;
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;

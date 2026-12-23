@@ -44,6 +44,9 @@ const LATIN = new Map(
     डालना: "daalna",
     खिलाओ: "khilao",
     खिला: "khila",
+    हटा: "hata",
+    बदल: "badal",
+    जगह: "jagah",
     रद्द: "cancel",
     कैंसल: "cancel",
     कैंसिल: "cancel",
@@ -62,6 +65,9 @@ const LATIN = new Map(
     एक: "ek",
     तीन: "teen",
     चार: "char",
+    पाँच: "paanch",
+    ढाई: "dhai",
+    सौ: "sau",
     और: "aur",
     कुछ: "kuch",
     अच्छा: "accha",
@@ -155,4 +161,12 @@ export function hindiToLatin(text: string): string {
     .normalize("NFC")
     .replace(/[०-९]/g, (digit) => String(DIGITS.indexOf(digit)))
     .replace(/[\u0900-\u0963\u0970-\u097f\u200c\u200d]+/g, (word) => LATIN.get(word) ?? word);
+}
+
+export function wordsIn(text: string): string[] {
+  return (
+    hindiToLatin(text)
+      .toLowerCase()
+      .match(/[\p{L}\p{M}\p{N}]+/gu) ?? []
+  );
 }

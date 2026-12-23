@@ -558,3 +558,119 @@ test("naming one order never cancels another, with or without a model", async ()
   expect((await chat.say("cancel my order from Pizza Planet")).text).toContain("Which order");
   expect(await statuses()).toEqual(["PLACED", "CANCELLED"]);
 });
+
+test("a total applies to both model and code previews of an existing cart", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+  const model = await chat.say(
+    "keep it under 300 total",
+    { preview_order: { max_total: 900 } },
+    "Too much.",
+  );
+  const code = await chat.say("place the order");
+  for (const reply of [model, code]) {
+    expect(reply.tools[0]).toMatchObject({ input: { max_total: 300 }, state: "output-error" });
+    expect(reply.state.waitingFor).toBeNull();
+  }
+  await chat.say("yes", "What would you like?");
+  expect(await ordersOf(chat.userId)).toHaveLength(0);
+});
+
+test("a model preview can tighten the total", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+  const reply = await chat.say(
+    "under 400 total",
+    { preview_order: { max_total: 300 } },
+    "Too much.",
+  );
+  expect(reply.tools[0]).toMatchObject({ input: { max_total: 300 }, state: "output-error" });
+});
+
+test("cancel my latest order never moves on to an older order", async () => {
+  const { chat, older, statuses } = await chatWithTwoOrders();
+  const request = "cancel my latest order";
+  await chat.say(request);
+  expect(await statuses()).toEqual(["CANCELLED", "PLACED"]);
+  const wrong = { cancel_order: { order_id: older.order_id } };
+  const retry = await chat.say(request, wrong, "Already cancelled.");
+  expect(statesOf(retry)).toEqual(["output-error"]);
+  expect((await chat.say(request)).names).not.toContain("cancel_order");
+  expect(await statuses()).toEqual(["CANCELLED", "PLACED"]);
+});
+
+test("a cancellation during preview asks about the earlier order first", async () => {
+  const { chat, cancel } = await chatWithOrder();
+  await chat.say("plain dosa", menu, add(PLAIN_DOSA), "Done.");
+  const question = await chat.say("cancel my order", cancel);
+  expect(question.text).toMatch(/cancel.*earlier.*\?/i);
+  expect(question.state.waitingFor).toBeNull();
+  expect(await ordersOf(chat.userId)).toMatchObject([{ status: "PLACED" }]);
+  expect((await chat.say("yes")).names).toEqual(["cancel_order"]);
+  expect(await ordersOf(chat.userId)).toMatchObject([{ status: "CANCELLED" }]);
+});
+
+test.each([swapFor(PLAIN_DOSA, MYSORE_DOSA), setTo(MYSORE_DOSA, 0)])(
+  "removing a dish with %j needs permission",
+  async (change) => {
+    const chat = await startChat(twiggy);
+    await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+    const denied = await chat.say("add idli", change, "Should I remove the dosa?");
+    expect(denied.tools[0]).toMatchObject({
+      state: "output-error",
+      errorText: expect.stringMatching(/ask/i),
+    });
+    expect((await cartOf(chat.userId)).items).toMatchObject([{ dish_id: MYSORE_DOSA }]);
+    const allowed = await chat.say("yes", change, "Done.");
+    expect(allowed.tools[0]?.state).toBe("output-available");
+    expect((await cartOf(chat.userId)).items.map((item) => item.dish_id)).not.toContain(
+      MYSORE_DOSA,
+    );
+  },
+);
+
+test("yes to a different question does not allow removal", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+  await chat.say("show me drinks", "Do you want a coke?");
+  const reply = await chat.say("yes", setTo(MYSORE_DOSA, 0), "Okay.");
+  expect(statesOf(reply)).toEqual(["output-error"]);
+});
+
+test("a bare allergy answer protects the cart before the model can add anything", async () => {
+  const chat = await startChat(twiggy);
+  const ask = await chat.say("I have an allergy, order lemon rice", menu, add(PEANUT_RICE));
+  expect(ask.names).toEqual([]);
+  expect(ask.text).toContain("Which food");
+  const unclear = await chat.say("not sure", menu, add(PEANUT_RICE));
+  expect(unclear.names).toEqual([]);
+  expect(unclear.text).toContain("Which food");
+  const answer = await chat.say("peanuts", menu, add(PEANUT_RICE), "That contains peanuts.");
+  expect(answer.state.avoid.allergens).toEqual(["peanut"]);
+  expect(statesOf(answer)).toEqual(["output-available", "output-error"]);
+  expect((await cartOf(chat.userId)).items).toHaveLength(0);
+});
+
+test("an unresolved allergy stops quantity changes and checkout", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Ready.");
+  await chat.say("I have a food allergy");
+  for (const text of ["make it two", "place the order", "yes"]) {
+    expect((await chat.say(text)).names).toEqual([]);
+  }
+  expect((await cartOf(chat.userId)).total).toBe(343);
+  expect(await ordersOf(chat.userId)).toHaveLength(0);
+});
+
+test("unlabelled exclusions reach the preview notes", async () => {
+  const chat = await startChat(twiggy);
+  const reply = await chat.say(
+    "mysore dosa, no onion, without garlic, no mayonnaise",
+    menu,
+    add(MYSORE_DOSA),
+    "Done.",
+  );
+  expect(reply.tools.at(-1)).toMatchObject({
+    output: { notes: [expect.stringContaining("onion, garlic, mayonnaise")] },
+  });
+});

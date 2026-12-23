@@ -1,3 +1,4 @@
+export * from "./catalog/dish.ts";
 export * from "./catalog/query.ts";
 export * from "./catalog/schema.ts";
 export * from "./contracts/inputs.ts";
@@ -10,6 +11,7 @@ export * from "./dietary/diet.ts";
 export * from "./dietary/restrictions.ts";
 export * from "./errors.ts";
 export * from "./language/hindi.ts";
+export * from "./language/numbers.ts";
 export * from "./ordering/confirmation.ts";
 export * from "./ordering/lifecycle.ts";
 export * from "./ordering/pricing.ts";

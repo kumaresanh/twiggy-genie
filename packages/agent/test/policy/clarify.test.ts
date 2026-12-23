@@ -5,6 +5,7 @@ const start = { earlier: [], hasLimits: false, hasDishes: false };
 
 test.each([
   "I'm hungry",
+  "I’m hungry",
   "order something nice",
   "kuch accha khana hai",
   "Hi Genie",
@@ -51,3 +52,10 @@ test("an allergy that could not be read is asked about at any point", () => {
   const later = { earlier: ["show me dosas"], hasLimits: true, hasDishes: true };
   expect(whatIsUnclear("I have a bad allergy", later)).toBe("which_allergy");
 });
+
+test.each(["I am allergic to pnuts", "no garlic, I also have a food allergy"])(
+  "%j still needs clarification",
+  (text) => {
+    expect(whatIsUnclear(text, start)).toBe("which_allergy");
+  },
+);
