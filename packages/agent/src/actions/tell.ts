@@ -1,13 +1,14 @@
-import type { CartView, OrderView } from "@twiggy/core";
+import { type CartView, hindiToLatin, type OrderView } from "@twiggy/core";
 import type { Said } from "../ask-model.ts";
 import type { KnownDish } from "../memory/state.ts";
+import { ASKS_ABOUT_A_DISH } from "../policy/limits.ts";
+import { asksSomething } from "../policy/speech.ts";
 import * as replies from "../prompts/replies.ts";
 import type { Turn } from "../tools/toolbox.ts";
 import { cartOrOrder } from "../without-model.ts";
 import { type Work, write } from "./step.ts";
 
 const MOST_TOLD = 3;
-const ASKS = /\?|^\s*(?:is|are|does|do|can|will|how|what|which|why|kya|kitn\w*)\b/i;
 
 /**
  * The model has chosen and spoken. Now code adds what is true about it: what a tool refused or
@@ -24,17 +25,20 @@ export function tellFacts(
     write(writer, turn.tell);
     return true;
   }
-  const asked = said.leftOut.length > 0 || ASKS.test(text);
+  const asked = said.leftOut.length > 0 || asksSomething(text);
   const line = asked && !turn.needsPreview ? cartOrOrder(text, turn.cart, orders) : null;
   const language = replies.languageOf(text);
-  const facts = dishesToTell(turn, cart, said, asked).map((dish) => replies.chosen(dish, language));
+  // "What desserts do you have?" got its cards from a tool. "Is it spicy?" is about the cart.
+  const isAboutCart = asked && (!turn.outcome || ASKS_ABOUT_A_DISH.test(hindiToLatin(text)));
+  const dishes = dishesToTell(turn, cart, said, isAboutCart);
+  const facts = dishes.map((dish) => replies.chosen(dish, language));
   const lines = line ? [line] : facts.slice(0, MOST_TOLD);
   if (lines.length > 0) write(writer, lines.join("\n"));
   return lines.length > 0;
 }
 
-/** What the model added, or else what it named. "Is it spicy?" is about the cart. */
-function dishesToTell(turn: Turn, before: CartView, said: Said, asked: boolean): KnownDish[] {
+/** What the model added, or else what it named, or else what is in the cart. */
+function dishesToTell(turn: Turn, before: CartView, said: Said, isAboutCart: boolean): KnownDish[] {
   const { known } = turn.state;
   const inside = ({ items }: Pick<CartView, "items">) =>
     known.filter((dish) => items.some(({ dish_id }) => dish_id === dish.dish_id));
@@ -44,5 +48,5 @@ function dishesToTell(turn: Turn, before: CartView, said: Said, asked: boolean):
   }
   const newestOfName = new Map(known.map((dish) => [dish.name, dish]));
   const named = [...newestOfName.values()].filter(({ name }) => said.text.includes(name));
-  return named.length > 0 || !asked ? named : inside(turn.cart);
+  return named.length > 0 || !isAboutCart ? named : inside(turn.cart);
 }

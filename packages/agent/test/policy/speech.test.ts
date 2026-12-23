@@ -1,15 +1,16 @@
 import { expect, test } from "vitest";
 import { createSpeech, isHarmless } from "../../src/policy/speech.ts";
 
-/** In the cart: the Mysore one, ₹343, 36 minutes, spice 4. The menu lists peanut for the rice. */
-const names = {
-  dishes: ["Mysore Masala Dosa", "Masala Dosa (Combo)", "Lemon Rice"],
-  restaurants: ["Chaat Hub 1"],
-};
+const known = [
+  { name: "Mysore Masala Dosa", restaurant: "Chaat Hub 1" },
+  { name: "Masala Dosa (Combo)", restaurant: "Chaat Hub 1" },
+  { name: "Lemon Rice", restaurant: "Chaat Hub 1" },
+  { name: "Veg Thali", restaurant: "Spice House 7" },
+];
 
 /** Says the text in pieces of 1 to 5 characters, as a stream does. */
-function say(text: string, { hasPreview = false } = {}) {
-  const speech = createSpeech(() => names);
+function say(text: string, { hasPreview = false, userAsks = false } = {}) {
+  const speech = createSpeech(() => known, userAsks);
   let shown = "";
   for (let at = 0, size = 1; at < text.length; at += size, size = (size % 5) + 1) {
     shown += speech.hear(text.slice(at, at + size));
@@ -20,7 +21,7 @@ function say(text: string, { hasPreview = false } = {}) {
 
 test.each([
   "Hi! What would you like to eat?",
-  "Here is a lovely dosa from Chaat Hub 1.",
+  "A lovely dosa from Chaat Hub 1?",
   "Mysore Masala Dosa is a great choice.",
   "Which of these would you like?",
   "Do you want something spicy or mild?",
@@ -28,7 +29,7 @@ test.each([
   "Kaunsa wala chahiye?",
   "नमस्ते! आपको कैसा खाना पसंद है?",
 ])("%j is shown", (sentence) => {
-  expect(isHarmless(sentence, names)).toBe(true);
+  expect(isHarmless(sentence, known)).toBe(true);
 });
 
 test.each([
@@ -44,6 +45,17 @@ test.each([
   "It's rated 4.9.",
   "Yeh bilkul teekha nahi hai.",
   "यह सबसे सस्ता डोसा है।",
+  "Lemon Rice from Spice House 7?",
+  "The Lemon Rice is light.",
+  // A yes, made only of small words. "It is." got through the first version.
+  "Sure!",
+  "It is.",
+  "It is great, thank you!",
+  "It is good, please enjoy it.",
+  "It is your kind of food.",
+  "It is from the north.",
+  "You would like it.",
+  "Your dinner is in the evening.",
   // Allergies
   "It is completely peanut-free.",
   "It is safe for your allergy.",
@@ -66,18 +78,27 @@ test.each([
   "I added a free coke.",
   "I've saved peanuts to your profile.",
 ])("%j is left out", (sentence) => {
-  expect(isHarmless(sentence, names)).toBe(false);
+  expect(isHarmless(sentence, known)).toBe(false);
 });
 
 test("a name that no result has cannot be said", () => {
-  expect(isHarmless("Truffle Pizza is a great choice.", names)).toBe(false);
-  expect(isHarmless("Free Safe Dosa is great.", names)).toBe(false);
+  expect(isHarmless("Truffle Pizza is a great choice.", known)).toBe(false);
+  expect(isHarmless("Free Safe Dosa is great.", known)).toBe(false);
 });
 
 test("only the wrong sentence goes, and it is counted", () => {
   const { shown, leftOut } = say("Great choice! It is ₹120. Enjoy your dinner.");
   expect(shown).toBe("Great choice! Enjoy your dinner.");
   expect(leftOut).toEqual(["It is ₹120."]);
+});
+
+test("when the user asks something, only code answers", () => {
+  const { shown, held, leftOut } = say("Great choice! Would you like the Lemon Rice?", {
+    userAsks: true,
+  });
+  expect(shown).toBe("");
+  expect(held).toBe("Would you like the Lemon Rice?");
+  expect(leftOut).toEqual(["Great choice!"]);
 });
 
 const asked = "Good choice. Would you like the Lemon Rice too? Enjoy.";

@@ -1,72 +1,85 @@
 import { hindiToLatin } from "@twiggy/core";
+import type { KnownDish } from "../memory/state.ts";
 
 /**
  * "The AI chooses and asks, code tells." A sentence of the model is shown only when every word in
  * it is harmless: on the lists below, or part of a name from real results. The lists have no
- * number, no order state, no promise and no "no". So a wrong price, a wrong time or an order that
- * does not exist cannot be said, in words that nobody thought of either. Code adds the facts.
+ * number, no order state, no promise, no "yes" and no "no". So a wrong price, a wrong time or an
+ * order that does not exist cannot be said, in words that nobody thought of either.
  *
  * Before a word joins a list, ask what a false sentence could do with it.
  */
 const wordList = (words: string) => new Set(words.trim().split(/\s+/));
 
 const HARMLESS = wordList(`
-  a an the this that these those it its is are i im you your we our me my and or but so too as well
-  very really quite also here of in on from like let know tell look see try want prefer would might
-  hi hello hey namaste welcome thanks thank sorry please enjoy hope okay sure
-  good great nice lovely tasty yummy delicious classic comforting hearty simple
-  choice pick idea one dish meal food lunch dinner breakfast snack treat dessert taste flavour
-  mood morning afternoon evening day south north indian chinese style kind type
-  yeh ye woh hai hain ka ki ke aur bhi ek accha acchi achha badhiya mast swaad swadisht khana
-  aap aapka aapko shukriya swagat maaf kijiye bataiye batao kripya
+  a an the and or but so too very really quite also as well
+  hi hello hey namaste good morning afternoon evening welcome thanks thank sorry please enjoy hope
+  i im you your would might like try pick
+  great nice lovely tasty yummy delicious classic comforting hearty simple
+  choice idea one dish meal food lunch dinner breakfast snack treat
+  ek aur bhi accha acchi achha badhiya mast swaad swadisht khana aap aapka aapko shukriya swagat
+  maaf kijiye bataiye batao kripya
   नमस्ते स्वागत स्वादिष्ट बढ़िया आप आपको आपका माफ़ कीजिए बताइए`);
+
+/** "Lemon Rice is a great choice" praises a dish. "It is" can be a yes to anything. */
+const ONLY_WITH_A_DISH = wordList("is are hai hain");
 
 /** "Would you like something else?" says nothing. "It is something else" could. */
 const ONLY_IN_QUESTIONS = wordList(`
-  which what who how about do does should shall could something anything else other another instead
-  eat hungry more many much enough plate plates look search find choose add remove replace swap change cart
-  restaurant cuisine drink starter main price time limit budget raise to for at them they any
-  kya kaun kaunsa kaunsi sa si wala wali chahiye chahenge pasand kaisa kuch doosra ya karu karun
-  doon hatau badlu dhundhu dekhu
+  is are it its this that these those they them any here we our me my of in on from for to at
+  which what who how about do does did should shall could something anything else other another
+  instead let know tell look see want prefer okay sure eat hungry more many much enough plate plates
+  search find choose add remove replace swap change cart restaurant cuisine drink starter main dessert
+  price time limit budget raise taste flavour mood day south north indian chinese style kind type
+  hai hain yeh ye woh ka ki ke kya kaun kaunsa kaunsi sa si wala wali chahiye chahenge pasand kaisa
+  kuch doosra ya karu karun doon hatau badlu dhundhu dekhu
   क्या कौन कैसा कैसी सा सी पसंद करूं दूं और कुछ दूसरा या चाहेंगे हटा बदल ढूंढूं`);
 
 /** "Spicy or mild?" is a question. "Would you like the mild dosa?" says something about a dish. */
-const NOT_BESIDE_A_DISH = wordList(`
-  spicy mild light cheaper higher longer sasta teekha halka`);
+const ONLY_WITHOUT_A_DISH = wordList(`
+  spicy mild light cheaper higher longer large regular special combo sasta teekha halka`);
 
-/** Names from real results. Nothing else can put a new word into the model's mouth. */
-export interface Names {
-  dishes: string[];
-  restaurants: string[];
-}
+type Named = Pick<KnownDish, "name" | "restaurant">;
 
 const wordsOf = (text: string) => text.replaceAll("'", "").match(/[\p{L}\p{M}]+/gu) ?? [];
 const isQuestion = (sentence: string) => /\?["'”’)\s]*$/.test(sentence);
 
-export function isHarmless(sentence: string, { dishes, restaurants }: Names): boolean {
+/** The user wants to know something, so whatever the model states would be an answer. */
+export const asksSomething = (text: string) =>
+  /\?|^\s*(?:is|are|does|do|can|will|how|what|which|why|kya|kitn\w*)\b/i.test(text);
+
+/** Only names from real results can put a new word into the model's mouth. */
+export function isHarmless(sentence: string, known: readonly Named[]): boolean {
   let text = hindiToLatin(sentence).toLowerCase().replaceAll("’", "'");
-  const cut = (names: string[]) => {
-    const before = text;
-    const longestFirst = names.toSorted((a, b) => b.length - a.length);
-    for (const name of longestFirst) text = text.replaceAll(name.toLowerCase(), " ");
-    return text !== before;
-  };
-  cut(restaurants);
-  const hasFullName = cut(dishes);
+  const cut = (names: string[]) =>
+    names
+      .toSorted((a, b) => b.length - a.length)
+      .filter((name) => {
+        const before = text;
+        text = text.replaceAll(name.toLowerCase(), " ");
+        return text !== before;
+      });
+  const places = cut(known.map(({ restaurant }) => restaurant));
+  // Beside a restaurant, only its own dishes count.
+  const dishes = known
+    .filter(({ restaurant }) => places.length === 0 || places.includes(restaurant))
+    .map(({ name }) => name);
+  const hasFullName = cut(dishes).length > 0;
   // What is left has no digits, prices, stars or signs, only words and full stops.
   if (/[^\p{L}\p{M}\s.,!?'"“”।-]/u.test(text)) return false;
 
   const dishWords = new Set(dishes.flatMap((name) => wordsOf(name.toLowerCase())));
-  const isDishWord = (word: string) => dishWords.has(word) && !NOT_BESIDE_A_DISH.has(word);
+  const isDishWord = (word: string) => dishWords.has(word) && !ONLY_WITHOUT_A_DISH.has(word);
   const words = wordsOf(text);
-  const mayDescribe = !hasFullName && !words.some(isDishWord);
+  const hasDish = hasFullName || words.some(isDishWord);
   const isAsked = isQuestion(sentence);
   return words.every(
     (word) =>
       HARMLESS.has(word) ||
       isDishWord(word) ||
+      (hasDish && ONLY_WITH_A_DISH.has(word)) ||
       (isAsked && ONLY_IN_QUESTIONS.has(word)) ||
-      (isAsked && mayDescribe && NOT_BESIDE_A_DISH.has(word)),
+      (isAsked && !hasDish && ONLY_WITHOUT_A_DISH.has(word)),
   );
 }
 
@@ -84,16 +97,19 @@ interface Speech {
 }
 
 /**
- * Passes the model's harmless sentences on, one by one. Questions wait until the end, and are
- * dropped when a preview follows: then a "yes" can only mean the preview.
+ * Passes the model's harmless sentences on, one by one. When the user asked something, code gives
+ * the answer: "Great choice!" would sound like a yes to "Is it safe for me?". The model's own
+ * questions wait until the end, and are dropped when a preview follows: then a "yes" can only mean
+ * the preview.
  */
-export function createSpeech(names: () => Names): Speech {
+export function createSpeech(known: () => readonly Named[], userAsks: boolean): Speech {
   let unfinished = "";
   const kept: string[] = [];
   const leftOut: string[] = [];
 
   function decide(sentence: string): string {
-    if (!isHarmless(sentence, names())) {
+    const isAnswer = userAsks && /\S/.test(sentence) && !isQuestion(sentence);
+    if (isAnswer || !isHarmless(sentence, known())) {
       leftOut.push(sentence.trim());
       return "";
     }

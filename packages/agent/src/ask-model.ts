@@ -5,7 +5,7 @@ import { type Work, write } from "./actions/step.ts";
 import type { Usual } from "./memory/usual.ts";
 import type { GenieMessage } from "./messages.ts";
 import type { Unclear } from "./policy/clarify.ts";
-import { createSpeech } from "./policy/speech.ts";
+import { asksSomething, createSpeech } from "./policy/speech.ts";
 import { factsFor, type GenieCustomer } from "./prompts/facts.ts";
 import { INSTRUCTIONS } from "./prompts/instructions.ts";
 import * as replies from "./prompts/replies.ts";
@@ -87,10 +87,7 @@ export async function askModel(
 
   // Code ends the reply with a preview or its own question, and a "yes" must mean only that.
   const isWaiting = () => turn.needsPreview || state.open !== null;
-  const speech = createSpeech(() => ({
-    dishes: state.known.map(({ name }) => name),
-    restaurants: state.known.map(({ restaurant }) => restaurant),
-  }));
+  const speech = createSpeech(() => state.known, asksSomething(text));
   let said = "";
   let spoke = false;
   // One text for the whole reply, closed only when a tool step comes in between.

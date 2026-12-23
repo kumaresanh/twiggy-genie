@@ -50,7 +50,7 @@ const WHOLE_CART = /\b(?:total|in\s+all|altogether|overall|kul)\b/i;
 const ABOUT_THE_PERSON =
   /\b(?:(?:i\s*am|i['’]?m|we\s+are|we['’]?re|main|hum|i\s+eat)\s+(?:a\s+|an\s+|pure\s+|strict(?:ly)?\s+|only\s+)*(?:veg|eggetarian|shakahari)|only\s+veg|veg(?:etarian)?\s+(?:food\s+)?only|pure[\s-]*veg|vegan|(?:no|don['’]?t\s+eat|do\s+not\s+eat|never\s+eat)\s+(?:any\s+)?(?:non[\s-]*veg|meat)|(?:non[\s-]*veg|meat)\s+(?:nahi|mat))/i;
 /** "Is it very spicy?" asks about a dish. It does not ask for a spicy one. */
-const ASKS_ABOUT_A_DISH =
+export const ASKS_ABOUT_A_DISH =
   /^\s*(?:(?:is|are|was)\s+(?:it|this|that|they|these|the)\b|(?:does|how)\b|kya\s+(?:yeh|ye|it)\b).*\?\s*$/i;
 
 const ALLOWS_ALL =

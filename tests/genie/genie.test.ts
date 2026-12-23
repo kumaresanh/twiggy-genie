@@ -500,10 +500,10 @@ test("a reply is one text, however many sentences it has", async () => {
   const chat = await startChat(twiggy);
   const reply = await chat.say(
     "tell me about idli",
-    "It is simple. It is comforting. You would like it.",
+    "Good choice. Simple and comforting. Enjoy your dinner.",
   );
   const texts = reply.message.parts.filter(({ type }) => type === "text");
-  expect(texts).toMatchObject([{ text: "It is simple. It is comforting. You would like it." }]);
+  expect(texts).toMatchObject([{ text: "Good choice. Simple and comforting. Enjoy your dinner." }]);
 });
 
 test("the question which order to cancel ends with the next message", async () => {
@@ -802,9 +802,20 @@ describe("the AI chooses and asks, code tells", () => {
   test("a question about the dish in the cart gets the facts, whatever the model says", async () => {
     const chat = await startChat(twiggy);
     await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
-    for (const answer of ["It is not spicy at all.", "Sure, enjoy it."]) {
-      expect((await chat.say("is it spicy?", answer)).text).toContain("spice 4 of 5");
+    for (const answer of ["It is not spicy at all.", "Great choice!"]) {
+      const { text } = await chat.say("is it mild?", answer);
+      expect(text).toContain("spice 4 of 5");
+      expect(text).not.toContain(answer);
     }
+  });
+
+  test("a question about something new does not bring up the cart", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+    const reply = await chat.say("what rice dishes do you have?", search("rice"), "Many.");
+    expect(reply.names).toEqual(["search_restaurants"]);
+    expect(reply.text).not.toContain("Mysore Masala Dosa from");
+    expect(reply.text.trim()).not.toBe("");
   });
 
   test("facts come in the language of the message", async () => {

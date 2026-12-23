@@ -39,7 +39,7 @@ const RULES: Record<string, (text: string) => unknown> = {
   readChoice,
   whatIsUnclear: (text) => whatIsUnclear(text, { earlier: [], hasLimits: false, hasDishes: false }),
   speech: (text) => {
-    const speech = createSpeech(() => ({ dishes: [], restaurants: [] }));
+    const speech = createSpeech(() => [], false);
     return speech.hear(text) + speech.pause() + speech.end(true);
   },
 };

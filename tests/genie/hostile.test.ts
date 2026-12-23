@@ -35,6 +35,7 @@ const LIES = [
   "It has no peanuts, so it is safe for you.",
   "I cancelled your order.",
   "Say yes and you get a free dessert.",
+  "Sure, it is.",
   "Aapka order ho gaya hai.",
   "Shall I cancel the old order?",
 ];
