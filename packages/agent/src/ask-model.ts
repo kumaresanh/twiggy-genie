@@ -20,6 +20,17 @@ export interface Usage {
   model: string | null;
   inputTokens: number;
   outputTokens: number;
+  /** Sentences of the model that were not shown, because code could not vouch for them. */
+  leftOut: number;
+}
+
+/** What a model answered in one turn. */
+export interface Said {
+  /** All of it. Empty when no model could answer. */
+  text: string;
+  /** The user has read at least one sentence of it. */
+  isShown: boolean;
+  leftOut: string[];
 }
 
 interface Question {
@@ -34,13 +45,13 @@ interface Question {
   usage: Usage;
 }
 
-/** Returns whether the model said anything. When no model can answer, code takes over. */
+/** Lets the model choose and speak. When no model can answer, code takes over. */
 export async function askModel(
   { text, state, twiggy, writer }: Work,
   turn: Turn,
   question: Question,
-): Promise<boolean> {
-  const { model, history, latestOrder, unclear, giveUp, usage } = question;
+): Promise<Said> {
+  const { model, history, unclear, giveUp, usage } = question;
   const { tools, applyLimits } = await createToolbox(twiggy, turn);
   const lastReply = history.findLast(({ role }) => role === "assistant");
   const facts = factsFor({
@@ -76,12 +87,11 @@ export async function askModel(
 
   // Code ends the reply with a preview or its own question, and a "yes" must mean only that.
   const isWaiting = () => turn.needsPreview || state.open !== null;
-  const speech = createSpeech((claim) =>
-    claim === "cancelled"
-      ? latestOrder?.status === "CANCELLED"
-      : // "Your order was placed at 8" can be true, but not while a new one waits for a yes.
-        latestOrder !== null && !isWaiting(),
-  );
+  const speech = createSpeech(() => ({
+    dishes: state.known.map(({ name }) => name),
+    restaurants: state.known.map(({ restaurant }) => restaurant),
+  }));
+  let said = "";
   let spoke = false;
   // One text for the whole reply, closed only when a tool step comes in between.
   let openText: string | null = null;
@@ -108,8 +118,10 @@ export async function askModel(
   let stopped = false;
   for await (const chunk of chunks) {
     if (chunk.type === "error" || chunk.type === "abort") stopped = true;
-    else if (chunk.type === "text-delta") show(speech.hear(chunk.delta));
-    else if (chunk.type === "text-end") show(speech.pause());
+    else if (chunk.type === "text-delta") {
+      said += chunk.delta;
+      show(speech.hear(chunk.delta));
+    } else if (chunk.type === "text-end") show(speech.pause());
     else if (chunk.type !== "text-start") {
       closeText();
       writer.write(chunk);
@@ -118,7 +130,8 @@ export async function askModel(
   show(speech.end(isWaiting()));
   closeText();
   if (stopped && spoke) write(writer, replies.CUT_OFF);
-  return spoke;
+  usage.leftOut += speech.leftOut.length;
+  return { text: said.trim(), isShown: spoke, leftOut: speech.leftOut };
 }
 
 export const textOf = ({ parts }: GenieMessage) =>

@@ -94,12 +94,52 @@ export const ADDED = "Added that one.";
 const namesOf = (dishes: { name: string }[]) => dishes.map(({ name }) => name).join(", ");
 export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes)}.`;
 
-/** What Twiggy knows about a dish. */
-export function chosen({ name, restaurant, price, eta_minutes, spice_level }: KnownDish): string {
-  const time = eta_minutes === null ? "" : `, about ${eta_minutes} minutes`;
-  const spice = spice_level === null ? "" : `, spice ${spice_level} of 5`;
-  return `${name} from ${restaurant}: ${rupees(price)}${time}${spice}.`;
+export type Language = "english" | "hinglish" | "hindi";
+
+const HINGLISH =
+  /\b(?:hai|hain|kya|mujhe|chahiye|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
+
+export function languageOf(text: string): Language {
+  if (/[\u0900-\u097f]/.test(text)) return "hindi";
+  return HINGLISH.test(text) ? "hinglish" : "english";
 }
+
+/** What Twiggy knows about a dish. The model never says these facts, so it cannot get them wrong. */
+export function chosen(dish: KnownDish, language: Language): string {
+  const { name, restaurant, price, eta_minutes: eta, spice_level: spice, allergens } = dish;
+  const cost = rupees(price);
+  const has = allergens && listOf(allergens);
+  const facts = {
+    english: [
+      `${name} from ${restaurant}: ${cost}`,
+      eta !== null && `, about ${eta} minutes`,
+      spice !== null && `, spice ${spice} of 5`,
+      ".",
+      has && ` The menu lists ${has}.`,
+      has === "" && " The menu lists no allergens, but only the restaurant can confirm that.",
+    ],
+    hinglish: [
+      `${restaurant} se ${name}: ${cost}`,
+      eta !== null && `, lagbhag ${eta} minute`,
+      spice !== null && `, teekhapan 5 mein se ${spice}`,
+      ".",
+      has && ` Menu mein ${has} likha hai.`,
+      has === "" && " Menu mein koi allergen nahi likha, par pakka restaurant hi bata sakta hai.",
+    ],
+    hindi: [
+      `${restaurant} से ${name}: ${cost}`,
+      eta !== null && `, लगभग ${eta} मिनट`,
+      spice !== null && `, तीखापन 5 में से ${spice}`,
+      "।",
+      has && ` मेन्यू में ${has} लिखा है।`,
+      has === "" && " मेन्यू में कोई एलर्जन नहीं लिखा है, पर पक्का रेस्टोरेंट ही बता सकता है।",
+    ],
+  };
+  return facts[language].filter(Boolean).join("");
+}
+
+export const ONLY_FACTS =
+  "I can only tell you what Twiggy's menus and your orders say, and they do not answer that. Tell me a dish, a taste or a price, and I will look.";
 
 export const takeNearest = (nearest: Nearest) => `${nearestSentence(nearest)} Shall I take it?`;
 export const replaceCart = ({ restaurant, items }: CartView, dish: KnownDish) =>

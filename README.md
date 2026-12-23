@@ -13,7 +13,7 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 **Three things to look at**
 
 1. **One yes, one order.** Genie keeps one open question at a time, so a yes can only mean one thing. A repeated tap, a retry or an old browser tab never orders twice.
-2. **The AI suggests, code decides.** The model has no tool to place or cancel an order. Diet, allergy, price and time limits are added to every step in code.
+2. **The AI chooses and asks, code tells.** A sentence of the model is shown only when every word in it is harmless. Prices, times, allergens and order states always come from the database, so the model has no way to say a wrong one. It also has no tool to place or cancel an order.
 3. **It says what it understood.** "No nuts" is read by rules, said back, and can be taken back with "nuts are fine". The saved profile never changes in a chat.
 
 ## Feature status

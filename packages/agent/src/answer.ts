@@ -4,6 +4,7 @@ import { cancelOrders } from "./actions/cancel.ts";
 import { changeQuantity, takeOffer } from "./actions/cart.ts";
 import { preview } from "./actions/checkout.ts";
 import { type Work, write } from "./actions/step.ts";
+import { tellFacts } from "./actions/tell.ts";
 import { askModel, textOf, type Usage } from "./ask-model.ts";
 import type { GenieRequest } from "./genie.ts";
 import { dishesInOrder, type OpenQuestion, remember } from "./memory/state.ts";
@@ -73,23 +74,26 @@ export async function answer(
     cart,
     needsPreview: false,
     question: null,
+    tell: null,
     outcome: null,
   };
   const latestOrder = orders[0] ?? null;
   const facts = { history, customer, usual, latestOrder, unclear };
-  const spoke = await askModel(work, turn, { ...asking, ...facts });
+  const said = await askModel(work, turn, { ...asking, ...facts });
 
   const removed = cart.items.filter(
     ({ dish_id }) => !turn.cart.items.some((item) => item.dish_id === dish_id),
   );
   if (removed.length > 0) write(writer, replies.removed(removed));
+  const isTold = tellFacts(work, turn, said, { cart, orders });
   if (turn.needsPreview) await preview(work, turn.wishes);
   else if (turn.question) write(writer, turn.question);
-  else if (spoke) {
+  else if (isTold || said.isShown) {
     const isWaiting = open?.about === "preview" && !state.open && turn.cart.items.length > 0;
     if (isWaiting) write(writer, replies.NOT_ORDERED_YET);
   } else if (unclear) write(writer, replies.QUESTION[unclear]);
   else if (turn.outcome) write(writer, turn.outcome);
+  else if (said.text) write(writer, replies.ONLY_FACTS);
   else await answerWithoutModel(work, { cart, orders, usual });
 }
 

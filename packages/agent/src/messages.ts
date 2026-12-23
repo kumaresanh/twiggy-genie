@@ -41,6 +41,8 @@ export interface GenieMetadata {
   model: string | null;
   inputTokens: number;
   outputTokens: number;
+  /** Sentences of the model that were not shown, because code could not vouch for them. */
+  leftOut: number;
   latencyMs: number;
   /** What Genie waits for. The page never sends spoken words while an order depends on them. */
   open: OpenQuestion["about"] | null;

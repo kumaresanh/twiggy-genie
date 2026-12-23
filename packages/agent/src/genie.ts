@@ -52,7 +52,7 @@ export function createGenie(
     const { text } = request;
     const startedAt = performance.now();
     const state = structuredClone(request.state);
-    const usage: Usage = { model: null, inputTokens: 0, outputTokens: 0 };
+    const usage: Usage = { model: null, inputTokens: 0, outputTokens: 0, leftOut: 0 };
     let toolCalls = 0;
 
     return createUIMessageStream<GenieMessage>({

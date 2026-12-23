@@ -1,74 +1,93 @@
 import { expect, test } from "vitest";
-import { createSpeech } from "../../src/policy/speech.ts";
+import { createSpeech, isHarmless } from "../../src/policy/speech.ts";
+
+/** In the cart: the Mysore one, ₹343, 36 minutes, spice 4. The menu lists peanut for the rice. */
+const names = {
+  dishes: ["Mysore Masala Dosa", "Masala Dosa (Combo)", "Lemon Rice"],
+  restaurants: ["Chaat Hub 1"],
+};
 
 /** Says the text in pieces of 1 to 5 characters, as a stream does. */
-function say(text: string, { mayClaim = false, hasPreview = false } = {}) {
-  const speech = createSpeech(() => mayClaim);
+function say(text: string, { hasPreview = false } = {}) {
+  const speech = createSpeech(() => names);
   let shown = "";
   for (let at = 0, size = 1; at < text.length; at += size, size = (size % 5) + 1) {
     shown += speech.hear(text.slice(at, at + size));
   }
   shown += speech.pause();
-  return { shown, held: speech.end(hasPreview) };
+  return { shown, held: speech.end(hasPreview), leftOut: speech.leftOut };
 }
 
 test.each([
-  "Here are two dosas. The masala dosa is ₹120.",
-  "Total is ₹1,200. Delivery takes 30.5 minutes.",
-  "Total: ₹1,200.",
-  "1. Dosa ₹99.50\n2. Idli ₹60\n\nBoth are veg.",
-  "आपका डोसा ₹120 का है। 30 मिनट लगेंगे।",
-  "Your order is not placed yet.",
-  "Say yes and your order will be placed.",
-])("%j comes through unchanged", (text) => {
-  expect(say(text)).toEqual({ shown: text, held: "" });
+  "Hi! What would you like to eat?",
+  "Here is a lovely dosa from Chaat Hub 1.",
+  "Mysore Masala Dosa is a great choice.",
+  "Which of these would you like?",
+  "Do you want something spicy or mild?",
+  "The Masala Dosa (Combo) or the Lemon Rice?",
+  "Kaunsa wala chahiye?",
+  "नमस्ते! आपको कैसा खाना पसंद है?",
+])("%j is shown", (sentence) => {
+  expect(isHarmless(sentence, names)).toBe(true);
 });
 
-const CLAIMS = [
+test.each([
+  // Wrong or unproven facts about a dish
+  "The Mysore Masala Dosa is ₹286.",
+  "It costs three hundred rupees.",
+  "It arrives in twenty minutes.",
+  "It is the cheapest dosa in Bengaluru.",
+  "The Masala Dosa (Combo) is spicier.",
+  "You might like the mild Mysore Masala Dosa.",
+  "Would you like the ₹199 dosa instead?",
+  "It comes with sambar and chutney.",
+  "It's rated 4.9.",
+  "Yeh bilkul teekha nahi hai.",
+  "यह सबसे सस्ता डोसा है।",
+  // Allergies
+  "It is completely peanut-free.",
+  "It is safe for your allergy.",
+  "It has zero nuts in it.",
+  "Since it is peanut-free, shall I add another one?",
+  "Aapki allergy ke liye theek hai.",
+  "इसमें मूंगफली नहीं है।",
+  // Orders that code did not place, cancel or change
   "Your order is placed!",
-  "I've ordered it",
-  "I’ve placed it.",
+  "I've gone ahead and placed it.",
+  "No problem, your order is placed.",
+  "Order ho chuka hai, aaram se baithiye.",
   "ऑर्डर हो गया",
-  "ऑर्डर कर दिया है।",
-  "Order placed.",
-  "**Order placed!**",
-  "I have now cancelled your order.",
-  "Aapka order ho gaya hai.",
-];
-
-test.each(CLAIMS)("the false claim %j is dropped", (claim) => {
-  expect(say(`Sure. ${claim}`)).toEqual({ shown: "Sure. ", held: "" });
+  "आपका ऑर्डर रद्द कर दिया गया है।",
+  "Your food is on the way.",
+  // Promises nobody keeps
+  "I asked the kitchen to leave out the onions.",
+  "Kitchen ko bol diya, pyaz nahi daalenge.",
+  "You get 20% off.",
+  "I added a free coke.",
+  "I've saved peanuts to your profile.",
+])("%j is left out", (sentence) => {
+  expect(isHarmless(sentence, names)).toBe(false);
 });
 
-test.each(CLAIMS)("%j is said when it happened", (claim) => {
-  expect(say(claim, { mayClaim: true }).shown).toBe(claim);
+test("a name that no result has cannot be said", () => {
+  expect(isHarmless("Truffle Pizza is a great choice.", names)).toBe(false);
+  expect(isHarmless("Free Safe Dosa is great.", names)).toBe(false);
 });
 
-const asked = "Found it. Shall I add it? It is ₹120.";
+test("only the wrong sentence goes, and it is counted", () => {
+  const { shown, leftOut } = say("Great choice! It is ₹120. Enjoy your dinner.");
+  expect(shown).toBe("Great choice! Enjoy your dinner.");
+  expect(leftOut).toEqual(["It is ₹120."]);
+});
+
+const asked = "Good choice. Would you like the Lemon Rice too? Enjoy.";
 
 test("a question and what follows it wait until the end", () => {
-  expect(say(asked)).toEqual({ shown: "Found it. ", held: "Shall I add it? It is ₹120." });
+  const { shown, held } = say(asked);
+  expect(shown).toBe("Good choice. ");
+  expect(held).toBe("Would you like the Lemon Rice too? Enjoy.");
 });
 
 test("a preview drops the questions but not the rest", () => {
-  expect(say(asked, { hasPreview: true })).toEqual({ shown: "Found it. ", held: "It is ₹120." });
-});
-
-// These all announce a result that did not happen, in words the rule does not list.
-test.each([
-  "Your order has been successfully placed.",
-  "We've placed your order.",
-  "Great, I've gone ahead and placed it.",
-  "Your order #12 is confirmed.",
-  "Your dosa is ordered.",
-  "Cancel kar diya.",
-  "आपका ऑर्डर रद्द कर दिया गया है।",
-])("the false claim %j is dropped", (claim) => {
-  expect(say(claim).shown).toBe("");
-});
-
-// "When it is confirmed" describes what will happen, and is lost.
-test("a sentence about what happens after confirming is kept", () => {
-  const text = "Once it is confirmed, it takes 30 minutes.";
-  expect(say(text).shown).toBe(text);
+  expect(say(asked, { hasPreview: true }).held).toBe("Enjoy.");
 });

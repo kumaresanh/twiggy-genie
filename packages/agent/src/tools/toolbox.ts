@@ -25,7 +25,7 @@ import {
 } from "../memory/state.ts";
 import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
 import { type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
-import { replaceCart, SEE_ABOVE, statusOf, takeNearest } from "../prompts/replies.ts";
+import { found, replaceCart, SEE_ABOVE, statusOf, takeNearest } from "../prompts/replies.ts";
 import { type InputOf, type OutputOf, Refusal, type ToolName, type Twiggy } from "./connection.ts";
 import {
   cartSummary,
@@ -49,7 +49,9 @@ export interface Turn {
   needsPreview: boolean;
   /** What code asks at the end, so that a plain yes can only mean this. See `state.open`. */
   question: string | null;
-  /** What code says about the last tool when the model says nothing. */
+  /** What code says after the last tool: why it was refused, what it missed, how an order is. */
+  tell: string | null;
+  /** What code says about the last tool when nothing else is said. */
   outcome: string | null;
 }
 
@@ -67,21 +69,30 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
   let calls = 0;
   let onlyAlternatives = false;
 
-  function call<Name extends ToolName>(name: Name, input: InputOf<Name>): Promise<OutputOf<Name>> {
+  async function call<Name extends ToolName>(
+    name: Name,
+    input: InputOf<Name>,
+  ): Promise<OutputOf<Name>> {
     calls += 1;
     if (calls > MAX_CALLS) {
       throw new Refusal("ENOUGH", "That is enough for one message. Tell the user what you found.");
     }
-    return twiggy.call(name, input);
+    turn.tell = null;
+    try {
+      return await twiggy.call(name, input);
+    } catch (error) {
+      if (error instanceof Refusal) turn.tell = error.message;
+      throw error;
+    }
   }
 
-  function learn(found: KnownDish[]) {
-    state.known = remember(state.known, found);
+  function learn(dishes: KnownDish[]) {
+    state.known = remember(state.known, dishes);
     turn.outcome = SEE_ABOVE;
   }
 
   function report(order: OrderView) {
-    turn.outcome = statusOf(order);
+    turn.tell = statusOf(order);
     return order;
   }
 
@@ -123,12 +134,13 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       inputSchema: searchInput,
       execute: async (input) => {
         const view = await call("search_restaurants", input);
-        const found = dishesInSearch(view);
-        learn([...dishesNearby(view), ...found]);
-        state.shown = found.map(({ dish_id }) => dish_id);
+        const dishes = dishesInSearch(view);
+        learn([...dishesNearby(view), ...dishes]);
+        state.shown = dishes.map(({ dish_id }) => dish_id);
         onlyAlternatives = view.match === "alternatives";
         const [nearest] = view.nearest;
         ask(nearest ? toTakeNearest(nearest, 1) : null, nearest ? takeNearest(nearest) : null);
+        turn.tell = view.match === "exact" ? null : found(view);
         return view;
       },
       toModelOutput: ({ output }) => say(searchSummary(output)),

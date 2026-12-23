@@ -60,7 +60,8 @@ sequenceDiagram
   M->>G: Wants add_to_cart
   G->>T: Same call with the user's limits added
   T-->>M: The new cart
-  M-->>U: One short sentence, streamed
+  M-->>U: One short sentence, checked word by word
+  G-->>U: The facts of the dish, from the database
   G->>T: preview_order
   T-->>G: Items, total, address, confirmation id
   G->>W: Save the reply, keep the id in the state
@@ -110,12 +111,14 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 | Limits the user stated are added to every tool call                                      | `packages/agent/src/policy/limits.ts`          |
 | Only code cancels, only when the user's own words ask for it                             | `packages/agent/src/policy/cancel.ts`          |
 | The model may offer a swap or a removal. The user's yes does it                          | `packages/agent/src/policy/offer.ts`           |
-| The model cannot say that an order was placed when it was not                            | `packages/agent/src/policy/speech.ts`          |
+| The model's words are shown only when each one is harmless. Code tells facts             | `packages/agent/src/policy/speech.ts`          |
 | The model has no `place_order` or `cancel_order`, and adds only dishes from real results | `packages/agent/src/tools/toolbox.ts`          |
 | Wrong or unknown tool arguments are refused or named, never ignored silently             | `packages/mcp-server/src/tool.ts`              |
 | A token without the right to order can only fill the cart                                | `packages/commerce/src/index.ts`               |
 | A leaked token cannot create tokens or change the address                                | `apps/web/src/server/http.ts` (`loginOnly`)    |
 | Spoken words are never sent while an order depends on them                               | `apps/web/src/features/chat/voice.ts`          |
+
+**The AI chooses and asks, code tells.** A check that tries to find wrong sentences always misses the ones nobody thought of. So `speech.ts` works the other way round. It has a short list of harmless words, without a number, an order state, a promise or a "no". A sentence passes only if every word is on that list, or belongs to a dish or restaurant from real results. All others are left out and counted. After the model's words, `actions/tell.ts` adds what the database knows: price, time, spice and listed allergens of each dish, why a step was refused, or how an order is doing. In our test with 108 false sentences in English, Hinglish and Hindi, none was shown. The price of this is that Genie sounds simple, and does not answer questions that the menu cannot answer.
 
 **The confirmation id.** `place_order` compares the id with the cart version, total, address and map point. It then checks every dish again against the profile and the limits from the preview. Each of these can change after the preview, and then nothing is ordered.
 

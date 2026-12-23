@@ -28,16 +28,21 @@ interface Known {
   usual: Usual | null;
 }
 
+/** The cart or the latest order, when the message asks for one of them. */
+export function cartOrOrder(text: string, cart: CartView, orders: OrderView[]): string | null {
+  if (ASKS_FOR_CART.test(text)) return replies.cart(cart);
+  if (!ASKS_FOR_ORDER.test(text)) return null;
+  const [latest] = orders;
+  return latest ? replies.statusOf(latest) : replies.NO_ORDERS;
+}
+
 export async function answerWithoutModel(
   work: Work,
   { cart, orders, usual }: Known,
 ): Promise<void> {
   const { text, state, writer } = work;
-  if (ASKS_FOR_CART.test(text)) return write(writer, replies.cart(cart));
-  if (ASKS_FOR_ORDER.test(text)) {
-    const [latest] = orders;
-    return write(writer, latest ? replies.statusOf(latest) : replies.NO_ORDERS);
-  }
+  const line = cartOrOrder(text, cart, orders);
+  if (line) return write(writer, line);
   if (usual && cart.items.length === 0 && ASKS_FOR_USUAL.test(text)) {
     const { restaurant, items } = usual.order;
     return addDishes(work, cart, items, { done: replies.usual(restaurant.name) });
@@ -62,7 +67,8 @@ async function search(work: Work, cart: CartView): Promise<void> {
     if (best && view.match === "exact" && !ONLY_LOOKS.test(text)) {
       const quantity = readPlates(query, best.restaurant);
       const { dish_id } = best;
-      return await addDishes(work, cart, [{ dish_id, quantity }], { done: replies.chosen(best) });
+      const done = replies.chosen(best, replies.languageOf(text));
+      return await addDishes(work, cart, [{ dish_id, quantity }], { done });
     }
     const [nearest] = view.nearest;
     if (!nearest) return write(writer, replies.found(view));

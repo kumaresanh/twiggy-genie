@@ -100,10 +100,13 @@ export function newest(messages: GenieMessage[], order: OrderView): OrderView {
 /** Who wrote the reply: a model with its time, or the rules alone. */
 export function writtenBy({ metadata }: GenieMessage): string {
   if (!metadata) return "";
-  const { model, latencyMs } = metadata;
-  return model
-    ? `AI model ${model}, ${(latencyMs / 1000).toFixed(1)} seconds`
-    : "Answered by Twiggy\u2019s rules, without an AI model";
+  const { model, latencyMs, leftOut } = metadata;
+  if (!model) return "Answered by Twiggy’s rules, without an AI model";
+  const checked =
+    leftOut > 0
+      ? `. ${leftOut} of its sentences ${leftOut === 1 ? "was" : "were"} left out, because code tells the facts`
+      : "";
+  return `AI model ${model}, ${(latencyMs / 1000).toFixed(1)} seconds${checked}`;
 }
 
 export function summary(message: GenieMessage) {

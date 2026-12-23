@@ -66,7 +66,7 @@ export async function takeOffer(work: Work, cart: CartView, offer: Offer): Promi
   if (offer.misses) delete state.wishes[offer.misses.limit];
   const dish = state.known.find(({ dish_id }) => dish_id === offer.dish_id);
   await addDishes(work, cart, [offer], {
-    done: dish ? replies.chosen(dish) : replies.ADDED,
+    done: dish ? replies.chosen(dish, replies.languageOf(work.text)) : replies.ADDED,
     replace_cart: offer.replace_cart,
   });
 }

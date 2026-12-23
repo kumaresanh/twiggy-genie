@@ -28,7 +28,7 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # Without development packages, because Vercel does not install them either.
+  # Installs only the website, as Vercel does, so a missing package shows here first.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci --omit=dev
+      - run: npm ci -w @twiggy/web
       - run: npm run build
 
   postgres:
