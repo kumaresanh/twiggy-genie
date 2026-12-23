@@ -127,6 +127,9 @@ export async function searchRestaurants(
     hidden_by_restrictions: hidden,
     closed_matches: closedMatches,
     notes: [
+      ...(closedMatches.length > 0
+        ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
+        : []),
       ...(match === "alternatives"
         ? ["Nothing available matches these words. Say so before offering the dishes listed here."]
         : []),

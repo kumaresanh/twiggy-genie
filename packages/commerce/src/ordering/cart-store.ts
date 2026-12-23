@@ -68,6 +68,13 @@ export function totalOf(cart: Cart): number {
   return cartTotal(cart.lines.map(({ dish, quantity }) => ({ price: dish.price, quantity })));
 }
 
+/** The slowest dish decides, because one order arrives together. */
+export function etaOf({ restaurant, lines }: Cart, customer: Customer): number | null {
+  if (!restaurant || lines.length === 0) return null;
+  const prepMinutes = lines.map(({ dish }) => dish.prep_minutes);
+  return deliveryEtaMinutes(prepMinutes, restaurant, customer.location);
+}
+
 export function presentCart(
   cart: Cart,
   customer: Customer,
@@ -78,13 +85,7 @@ export function presentCart(
     restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name },
     items: lines.map(({ dish, quantity }) => presentLine(dish.id, dish.name, dish.price, quantity)),
     total: totalOf(cart),
-    eta_minutes:
-      restaurant &&
-      deliveryEtaMinutes(
-        lines.map(({ dish }) => dish.prep_minutes),
-        restaurant,
-        customer.location,
-      ),
+    eta_minutes: etaOf(cart, customer),
     address: customer.address,
     budget: customer.budget,
     notes: lines.length > 0 ? verificationNotes(restrictions) : [],

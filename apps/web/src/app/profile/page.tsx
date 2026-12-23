@@ -1,11 +1,16 @@
 import { redirect } from "next/navigation";
 import { Profile } from "@/features/account/profile";
 import { destination, type Query, viewer } from "@/server/viewer";
+
 export const metadata = { title: "Your profile" };
+
 export default async function Page({ searchParams }: { searchParams: Query }) {
   const { userId, profile, city } = await viewer();
-  if (!userId) redirect("/login?next=/profile");
   const next = await destination(searchParams);
+  if (!userId) {
+    const profilePath = `/profile?next=${encodeURIComponent(next)}`;
+    redirect(`/login?next=${encodeURIComponent(profilePath)}`);
+  }
   return (
     <Profile
       next={next}

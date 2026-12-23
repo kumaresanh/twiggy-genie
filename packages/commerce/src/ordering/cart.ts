@@ -12,13 +12,15 @@ import { loadCustomer, restrictionsFor } from "../profiles/customer.ts";
 import {
   type Cart,
   emptyCart,
+  etaOf,
   lockCart,
   markCartChanged,
   presentCart,
   readCart,
+  totalOf,
 } from "./cart-store.ts";
 import { loadOrder } from "./orders.ts";
-import { assertOrderable } from "./rules.ts";
+import { assertOrderable, assertWanted } from "./rules.ts";
 
 const { cartItems, dishes, restaurants } = schema;
 
@@ -75,6 +77,9 @@ async function saveQuantity(tx: Database, cartId: string, dishId: string, quanti
     .onConflictDoUpdate({ target: [cartItems.cartId, cartItems.dishId], set: { quantity } });
 }
 
+const removeLine = (tx: Database, cartId: string, dishId: string) =>
+  tx.delete(cartItems).where(and(eq(cartItems.cartId, cartId), eq(cartItems.dishId, dishId)));
+
 export function addToCart(
   { db }: Context,
   userId: string,
@@ -87,7 +92,15 @@ export function addToCart(
     assertOrderable(dish, restaurant, customer.location, restrictions);
 
     let cart = await lockCart(tx, userId);
-    if (cart.restaurant && cart.restaurant.id !== restaurant.id) {
+    const { replaces_dish_id: replaced } = input;
+    if (replaced !== undefined) {
+      if (quantityIn(cart, replaced) === 0) {
+        throw new DomainError("DISH_NOT_FOUND", `${replaced} is not in the cart.`);
+      }
+      await removeLine(tx, cart.id, replaced);
+      cart = { ...cart, lines: cart.lines.filter((line) => line.dish.id !== replaced) };
+    }
+    if (cart.restaurant && cart.restaurant.id !== restaurant.id && cart.lines.length > 0) {
       if (!input.replace_cart) {
         throw new DomainError(
           "CART_RESTAURANT_CONFLICT",
@@ -99,14 +112,17 @@ export function addToCart(
     }
     await saveQuantity(tx, cart.id, dish.id, quantityIn(cart, dish.id) + input.quantity);
     await markCartChanged(tx, cart.id, restaurant.id);
-    return presentCart(await readCart(tx, userId), customer, restrictions);
+    const changed = await readCart(tx, userId);
+    // Checked last, on the real result. A refusal undoes the whole transaction.
+    assertWanted(dish, { total: totalOf(changed), etaMinutes: etaOf(changed, customer) }, input);
+    return presentCart(changed, customer, restrictions);
   });
 }
 
 export function updateCartItem(
   { db }: Context,
   userId: string,
-  { dish_id, quantity }: UpdateCartItemInput,
+  { dish_id, quantity, ...limits }: UpdateCartItemInput,
 ): Promise<CartView> {
   return db.transaction(async (tx) => {
     const customer = await loadCustomer(tx, userId);
@@ -116,18 +132,22 @@ export function updateCartItem(
       throw new DomainError("DISH_NOT_FOUND", `${dish_id} is not in the cart.`);
     }
     if (quantity > 0) {
-      // The profile may have changed since the dish was added.
-      assertOrderable(line.dish, cart.restaurant, customer.location, restrictionsFor(customer));
       await saveQuantity(tx, cart.id, dish_id, quantity);
       await markCartChanged(tx, cart.id, cart.restaurant.id);
     } else if (cart.lines.length === 1) {
       await emptyCart(tx, cart.id);
     } else {
-      await tx
-        .delete(cartItems)
-        .where(and(eq(cartItems.cartId, cart.id), eq(cartItems.dishId, dish_id)));
+      await removeLine(tx, cart.id, dish_id);
       await markCartChanged(tx, cart.id, cart.restaurant.id);
     }
-    return presentCart(await readCart(tx, userId), customer);
+    const changed = await readCart(tx, userId);
+    // Less food is always allowed. More of it is checked like a new dish.
+    if (quantity > line.quantity) {
+      const restrictions = restrictionsFor(customer, limits);
+      assertOrderable(line.dish, cart.restaurant, customer.location, restrictions);
+      const after = { total: totalOf(changed), etaMinutes: etaOf(changed, customer) };
+      assertWanted(line.dish, after, limits);
+    }
+    return presentCart(changed, customer);
   });
 }

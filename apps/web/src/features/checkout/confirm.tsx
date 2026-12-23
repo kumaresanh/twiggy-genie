@@ -3,14 +3,29 @@ import type { PlaceOrderView } from "@twiggy/core";
 import { HIGH_VALUE_RUPEES } from "@twiggy/core";
 import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
+import { Lines } from "@/features/cart/cart";
 import { clock, secondsLeft } from "./time";
 
 type Confirmation = NonNullable<PlaceOrderView["second_confirmation"]>;
+
+export function Snapshot({ check }: { check: Confirmation }) {
+  return (
+    <>
+      <h3>{check.restaurant?.name}</h3>
+      <Lines items={check.items} />
+      <p className="total">
+        {check.address}, about {check.eta_minutes} min <b>{price(check.total)}</b>
+      </p>
+    </>
+  );
+}
+
 export function warning(check: Confirmation) {
   return check.asks_again_because
-    .map((r) => (r === "HIGH_VALUE" ? price(HIGH_VALUE_RUPEES) : "your budget"))
+    .map((reason) => (reason === "HIGH_VALUE" ? price(HIGH_VALUE_RUPEES) : "your budget"))
     .join(" and ");
 }
+
 export function Confirm({
   check,
   second,
@@ -26,9 +41,9 @@ export function Confirm({
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function tick() {
-      const n = secondsLeft(check.expires_at, Date.now());
-      setLeft(n);
-      if (n > 0) timer = setTimeout(tick, 1000);
+      const remaining = secondsLeft(check.expires_at, Date.now());
+      setLeft(remaining);
+      if (remaining > 0) timer = setTimeout(tick, 1000);
     }
     tick();
     return () => clearTimeout(timer);
@@ -42,20 +57,18 @@ export function Confirm({
       )}
       <button
         type="button"
-        className="btn yes w-full"
-        disabled={!left || disabled}
-        onClick={() => {
-          if (secondsLeft(check.expires_at, Date.now()) > 0) yes();
-        }}
+        className={second ? "btn w-full" : "btn yes w-full"}
+        disabled={disabled}
+        onClick={yes}
       >
         {second ? `Yes, ${price(check.total)} is fine` : "Yes, place order"}
       </button>
       <p className="fine mt-2">
         Demo order, no real payment.{" "}
         {left === 0 ? (
-          <span role="status">This check has expired.</span>
+          <span role="status">This check may have expired.</span>
         ) : (
-          left !== null && `This check is valid for ${clock(left)}.`
+          left !== null && `About ${clock(left)} left.`
         )}
       </p>
     </>

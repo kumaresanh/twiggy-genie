@@ -17,6 +17,13 @@ export default {
   poweredByHeader: false,
   headers: async () => [
     {
+      source: "/:path*",
+      headers: [
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+    {
       // Browser-based MCP clients call from other origins. This is safe because /mcp reads only the
       // bearer token and never a cookie.
       source: "/mcp",

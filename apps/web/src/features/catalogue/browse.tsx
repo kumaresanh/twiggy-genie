@@ -5,21 +5,22 @@ import { DishArt } from "@/components/ui/dish-art";
 import { cuisines, type Listing, Restaurants } from "./cards";
 
 const filters = ["Rating 4+", "Under 45 min", "Veg", "Dishes under ₹150", "Mostly fits you"];
+
 export function Browse({ places, city }: { places: Listing[]; city: string }) {
   const [food, setFood] = useState("");
   const [sort, setSort] = useState("Best match");
   const [active, setActive] = useState<string[]>([]);
   const bar = useRef<HTMLDivElement>(null);
   const shown = places
-    .flatMap((r) => {
-      if (food && food !== r.cuisine) return [];
-      if (active.includes("Veg") && !r.veg) return [];
-      const item = active.includes("Veg") ? { ...r, ...r.veg } : r;
+    .flatMap((place) => {
+      if (food && food !== place.cuisine) return [];
+      if (active.includes("Veg") && !place.veg) return [];
+      const item = active.includes("Veg") ? { ...place, ...place.veg } : place;
       if (
-        (active.includes("Rating 4+") && r.rating < 4) ||
+        (active.includes("Rating 4+") && place.rating < 4) ||
         (active.includes("Under 45 min") && item.fast >= 45) ||
         (active.includes("Dishes under ₹150") && item.from >= 150) ||
-        (active.includes("Mostly fits you") && item.fit <= r.total / 2)
+        (active.includes("Mostly fits you") && item.fit <= place.total / 2)
       )
         return [];
       return [item];
@@ -33,7 +34,7 @@ export function Browse({ places, city }: { places: Listing[]; city: string }) {
             ? a.from - b.from
             : b.rating - a.rating),
     );
-  const count = shown.filter((r) => r.is_open).length;
+  const count = shown.filter((place) => place.is_open).length;
   return (
     <>
       <section className="wrap">
@@ -71,17 +72,19 @@ export function Browse({ places, city }: { places: Listing[]; city: string }) {
               <option>Lowest price</option>
             </select>
           </label>
-          {filters.map((f) => {
-            const on = active.includes(f);
+          {filters.map((filter) => {
+            const on = active.includes(filter);
             return (
               <button
                 className="pill"
                 type="button"
                 aria-pressed={on}
-                key={f}
-                onClick={() => setActive(on ? active.filter((a) => a !== f) : [...active, f])}
+                key={filter}
+                onClick={() =>
+                  setActive(on ? active.filter((name) => name !== filter) : [...active, filter])
+                }
               >
-                {f}
+                {filter}
                 {on && <X />}
               </button>
             );

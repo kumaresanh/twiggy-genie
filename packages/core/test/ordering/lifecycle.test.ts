@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { assertCancellable, orderStatus, orderTimeline } from "../../src/index.ts";
+import { assertCancellable, minutesLeft, orderStatus, orderTimeline } from "../../src/index.ts";
 
 const placedAt = new Date("2026-12-23T10:00:00Z");
 const after = (seconds: number) => new Date(placedAt.getTime() + seconds * 1_000);
@@ -32,4 +32,15 @@ test("a cancelled order stays where it stopped", () => {
   expect(() => assertCancellable(cancelled, after(500))).toThrow("Its status is CANCELLED");
   const reached = orderTimeline(cancelled, after(500)).filter((entry) => entry.reached);
   expect(reached.map((entry) => entry.stage)).toEqual(["PLACED", "ACCEPTED"]);
+});
+
+test.each([
+  [-2, 36],
+  [0, 36],
+  [105, 18],
+  [209, 1],
+  [210, 0],
+  [86_400, 0],
+])("after %i seconds of a 36 minute order, %i minutes are left", (seconds, minutes) => {
+  expect(minutesLeft(active, 36, after(seconds))).toBe(minutes);
 });

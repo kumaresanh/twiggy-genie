@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { z } from "zod";
 import { latestConversation, openConversation, saveReply } from "@/server/conversations";
 import { problem, readBody, userRoute } from "@/server/http";
-import { withinLimit } from "@/server/rate-limit";
+import { addressOf, withinLimit } from "@/server/rate-limit";
 import { services } from "@/server/services";
 
 export const maxDuration = 60;
@@ -12,30 +12,42 @@ export const maxDuration = 60;
 const chatInput = z.strictObject({
   id: z.uuid(),
   text: z.string().trim().min(1).max(500),
+  /** Id of Genie's latest reply on the screen, or null in an empty chat. */
+  after: z.string().max(100).nullable(),
 });
 
 const PER_USER = { limit: 15, windowMs: 60_000 };
-/** Protects the AI budget if someone scripts many accounts. */
-const EVERYONE = { limit: 2_000, windowMs: 24 * 60 * 60 * 1_000 };
+/**
+ * AI replies in a day. They protect the AI budget if someone scripts many accounts. Above them
+ * Genie goes on with its plain search, so nobody can switch it off for others.
+ */
+const DAY_MS = 24 * 60 * 60 * 1_000;
+const AI_PER_ADDRESS = { limit: 400, windowMs: DAY_MS };
+const AI_FOR_EVERYONE = { limit: 2_000, windowMs: DAY_MS };
 
 export const GET = userRoute(async ({ userId }) =>
   latestConversation((await services()).db, userId),
 );
 
 export const POST = userRoute(async ({ request, userId, commerce }) => {
-  const { id, text } = await readBody(request, chatInput);
-  const { db, genie, mcp } = await services();
+  const { id, text, after: lastSeenReply } = await readBody(request, chatInput);
+  const { db, genie, genieWithoutAi, mcp } = await services();
   const { city, diet, allergens, budget } = await commerce.getProfile(userId);
-  const allowed =
-    (await withinLimit(db, `chat:${userId}`, PER_USER)) &&
-    (await withinLimit(db, "chat", EVERYONE));
-  if (!allowed) {
+  if (!(await withinLimit(db, `chat:${userId}`, PER_USER))) {
     return problem(429, "RATE_LIMITED", "That is a lot of messages. Wait a minute and try again.");
   }
-  const conversation = await openConversation(db, userId, id);
-  if (!conversation) {
+  const conversation = await openConversation(db, userId, id, lastSeenReply);
+  if (conversation.status === "busy") {
     return problem(409, "CHAT_BUSY", "Genie is still answering your last message.");
   }
+  if (conversation.status === "moved") {
+    return problem(409, "CHAT_MOVED", "This chat has newer messages. Read them, then send again.");
+  }
+  const { lease, state, history } = conversation;
+
+  const mayUseAi =
+    (await withinLimit(db, `ai:${addressOf(request)}`, AI_PER_ADDRESS)) &&
+    (await withinLimit(db, "ai", AI_FOR_EVERYONE));
 
   const asked: GenieMessage = {
     id: crypto.randomUUID(),
@@ -44,12 +56,17 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
   };
   const saved = Promise.withResolvers<void>();
   const response = createUIMessageStreamResponse({
-    stream: genie({
-      ...conversation,
+    stream: (mayUseAi ? genie : genieWithoutAi)({
+      state,
+      history,
       text,
       customer: { city, diet, allergens, budget },
       fetch: mcp.fetchAs(userId),
-      onReply: (reply) => saveReply(db, id, asked, reply).finally(saved.resolve),
+      onReply: (reply) => {
+        const save = () => saveReply(db, { id, lease }, asked, reply);
+        // An order may just have been placed, so one failed write is worth a second try.
+        return save().catch(save).finally(saved.resolve);
+      },
     }),
     consumeSseStream: consumeStream,
   });

@@ -29,6 +29,16 @@ function signalsIn(sentence: string): string[] {
   return Object.keys(SIGNALS).filter((name) => SIGNALS[name]?.test(plain));
 }
 
+/** Names go into lists the model reads, so each stays on one short line. */
+export function sanitiseName(raw: string): string {
+  return raw
+    .normalize("NFKC")
+    .replace(INVISIBLE, "")
+    .replace(/[\p{Cc}\s]+/gu, " ")
+    .trim()
+    .slice(0, 80);
+}
+
 /** Keeps the sentences before the first suspicious one. What follows may continue the attack. */
 export function sanitiseUntrustedText(raw: string): SafeText {
   const sentences = raw

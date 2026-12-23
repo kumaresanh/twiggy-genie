@@ -46,10 +46,21 @@ export function createMcpEndpoint(commerce: Commerce) {
   });
 
   return {
-    /** Requests from outside. The user is whoever owns the bearer token. */
-    async handle(request: Request): Promise<Response> {
+    /**
+     * Requests from outside. The user is whoever owns the bearer token. `admit` can turn a user
+     * away who sends too many.
+     */
+    async handle(
+      request: Request,
+      admit: (userId: string) => Promise<boolean> = async () => true,
+    ): Promise<Response> {
       const auth = await authenticate(request);
-      return auth instanceof Response ? auth : handler.fetch(request, { authInfo: auth });
+      if (auth instanceof Response) return auth;
+      if (await admit(auth.clientId)) return handler.fetch(request, { authInfo: auth });
+      return new Response("Too many requests. Wait a minute.", {
+        status: 429,
+        headers: { "Retry-After": "60" },
+      });
     },
     /**
      * For Genie, which runs in this process for a user who is already logged in: the same tools and

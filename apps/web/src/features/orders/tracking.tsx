@@ -3,9 +3,9 @@ import type { OrderStatus, OrderView } from "@twiggy/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
-import { failure, request, useAction } from "@/components/ui/request";
+import { request, useAction } from "@/components/ui/request";
 import { Again, Lines } from "@/features/cart/cart";
-import { date, nextDelay, stage } from "./timing";
+import { date, finished, followOrder, stage } from "./timing";
 
 const headlines: Record<OrderStatus, string> = {
   PLACED: "Waiting for the restaurant",
@@ -15,56 +15,52 @@ const headlines: Record<OrderStatus, string> = {
   DELIVERED: "Delivered. Enjoy",
   CANCELLED: "Order cancelled",
 };
+
 function useTracking(initial: OrderView, announce?: (line: string) => void) {
   const [order, setOrder] = useState(initial);
   const [error, setError] = useState("");
-  const url = `orders/${order.order_id}`;
+  const id = order.order_id;
+  const ended = finished(order.status);
+
   useEffect(() => {
-    const delay = nextDelay(order, Date.now());
-    if (delay === null) return;
-    let active = true;
-    const timer = setTimeout(async () => {
-      try {
-        const latest = await request<OrderView>(url);
-        if (!active) return;
-        if (latest.status === order.status) setError("No update yet. Refresh to check again.");
-        else {
-          setOrder(latest);
-          announce?.(`${latest.restaurant.name} · ${headlines[latest.status]}`);
-        }
-      } catch (e) {
-        if (active) setError(failure(e));
-      }
-    }, delay + 150);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [order, url, announce]);
+    if (ended) return;
+    return followOrder(
+      id,
+      (latest, changed) => {
+        setError("");
+        setOrder(latest);
+        if (changed) announce?.(`${latest.restaurant.name} · ${headlines[latest.status]}`);
+      },
+      (closed) => setError(closed ? "Refresh to track your order." : "Reconnecting…"),
+    );
+  }, [id, ended, announce]);
+
   return {
     order,
     error,
     cancel: async () => {
-      setOrder(await request<OrderView>(`${url}/cancel`, "POST", {}));
+      setOrder(await request<OrderView>(`orders/${id}/cancel`, "POST", {}));
       setError("");
     },
   };
 }
+
 function Progress({ order }: { order: OrderView }) {
   return (
     <ol className="progress" aria-label="Order progress">
-      {order.timeline.map((t) => (
+      {order.timeline.map((entry) => (
         <li
-          key={t.stage}
-          aria-current={order.status === t.stage ? "step" : undefined}
-          className={t.reached ? "done" : ""}
+          key={entry.stage}
+          aria-current={order.status === entry.stage ? "step" : undefined}
+          className={entry.reached ? "done" : ""}
         >
-          {stage[t.stage]}
+          {stage[entry.stage]}
         </li>
       ))}
     </ol>
   );
 }
+
 export function OrderCard({
   initial,
   announce,
@@ -74,14 +70,14 @@ export function OrderCard({
 }) {
   const { order, error } = useTracking(initial, announce);
   return (
-    <section className="preview">
+    <section className="preview" aria-live="off">
       <h3>
         {order.restaurant.name} · {price(order.total)}
       </h3>
       {order.status !== "CANCELLED" && <Progress order={order} />}
-      <p role="status">{headlines[order.status]}</p>
+      <p>{headlines[order.status]}</p>
       {error && <p role="alert">{error}</p>}
-      <Link href={`/orders/${order.order_id}`}>Open order {order.order_id}</Link>
+      <Link href={`/orders/${order.order_id}`}>View order</Link>
     </section>
   );
 }
@@ -95,7 +91,7 @@ export function Tracking({ initial }: { initial: OrderView }) {
     minute: "2-digit",
     timeZone: "Asia/Kolkata",
   });
-  const ended = status === "CANCELLED" || status === "DELIVERED";
+  const ended = finished(status);
   return (
     <div className="grid gap-5">
       <section className="panel space-y-2.5">

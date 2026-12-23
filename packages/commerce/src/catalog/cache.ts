@@ -1,4 +1,4 @@
-import { type Dish, type Restaurant, sanitiseUntrustedText } from "@twiggy/core";
+import { type Dish, type Restaurant, sanitiseName, sanitiseUntrustedText } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
 import { wordsOf } from "./query.ts";
 
@@ -46,10 +46,15 @@ export class CatalogCache {
       restaurants: new Map(
         restaurants.map((row) => {
           const { text, signals } = sanitiseUntrustedText(row.description);
-          return [row.id, { ...row, description: text, descriptionFiltered: signals.length > 0 }];
+          const names = { name: sanitiseName(row.name), cuisine: sanitiseName(row.cuisine) };
+          const safe = { ...names, description: text, descriptionFiltered: signals.length > 0 };
+          return [row.id, { ...row, ...safe }];
         }),
       ),
-      dishesByRestaurant: Map.groupBy(dishes, (dish) => dish.restaurant_id),
+      dishesByRestaurant: Map.groupBy(
+        dishes.map((dish) => ({ ...dish, name: sanitiseName(dish.name) })),
+        (dish) => dish.restaurant_id,
+      ),
       dishWords: new Set(dishes.flatMap((dish) => wordsOf(dish.name))),
     };
   }

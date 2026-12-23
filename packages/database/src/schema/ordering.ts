@@ -66,6 +66,9 @@ export const orderConfirmations = pgTable("order_confirmations", {
   // Confirmations issued before locations were recorded have neither coordinate.
   lat: doublePrecision("lat"),
   lng: doublePrecision("lng"),
+  /** Limits for this order on top of the profile. They are checked again when it is placed. */
+  diet: text("diet").$type<Diet>(),
+  allergens: text("allergens").array(),
   isSecondAsk: boolean("is_second_ask").notNull(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   usedAt: timestamp("used_at", { withTimezone: true }),

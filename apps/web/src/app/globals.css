@@ -12,13 +12,14 @@
   --color-leaftint: #e3f3ea;
   --color-chilli: #b3261e;
   --color-chillitint: #fbe9e7;
-  --color-mangotint: #fff4d6;
   --font-display: "Baloo 2 Variable", system-ui, sans-serif;
   --font-sans: "Mukta", system-ui, sans-serif;
 }
 @layer base {
   html {
     --top: 68px;
+    color-scheme: light;
+    background: white;
     scroll-padding-top: 140px;
   }
   body {
@@ -64,8 +65,9 @@
   button:hover {
     text-decoration: underline;
   }
-  :focus-visible {
-    outline: 3px solid var(--color-mango);
+  :focus-visible,
+  .chips input:focus-visible + span {
+    outline: 3px solid var(--color-brinjal);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -180,7 +182,8 @@
   }
   .search:focus-within,
   .composer:focus-within {
-    box-shadow: 0 0 0 2px var(--color-brinjal);
+    outline: 3px solid var(--color-brinjal);
+    outline-offset: 2px;
   }
   .desktop {
     @apply flex gap-1;
@@ -270,7 +273,7 @@
     max-width: 900px;
   }
   .again article {
-    @apply flex items-center gap-3.5 p-3 border border-line rounded-[14px];
+    @apply flex flex-wrap items-center gap-3.5 p-3 border border-line rounded-[14px];
   }
   .again .art {
     width: 64px;
@@ -313,11 +316,7 @@
     grid-template-columns: repeat(auto-fill, minmax(268px, 1fr));
     gap: 28px 20px;
   }
-  .card h3 {
-    line-height: 1.2;
-  }
-  .card:where(:hover) h3,
-  :where(.dish li) button:hover {
+  .card:where(:hover) h3 {
     text-decoration: underline;
   }
   .plates {
@@ -410,7 +409,7 @@
   .dish li + li {
     @apply border-t border-dashed border-line;
   }
-  .dish li > :last-child {
+  .dish li > :is(.add, .stepper) {
     justify-self: end;
   }
   .dish :where(li) > button:where(:nth-child(2)),
@@ -484,7 +483,7 @@
     filter: saturate(0.7);
   }
   .notice {
-    @apply my-3 rounded-[10px] px-4 py-3 bg-mangotint;
+    @apply my-3 rounded-[10px] px-4 py-3 bg-lilac;
   }
   .total {
     @apply my-3.5 border-t border-line pt-3.5;
@@ -502,7 +501,7 @@
     @apply border-leaf text-ink;
   }
   .progress [aria-current] {
-    @apply font-bold border-mango;
+    @apply font-bold border-brinjal;
   }
   .order {
     display: grid;
@@ -516,6 +515,7 @@
   .order > p {
     grid-column: 2 / -1;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -537,7 +537,7 @@
     flex: 1;
     overflow: auto;
     gap: 16px;
-    padding: 4px 8px 18px 0;
+    padding: 6px 8px 18px 6px;
   }
   .messages > :first-child {
     margin-top: auto;
@@ -604,9 +604,6 @@
   }
   .chips label span {
     @apply block rounded-full border border-[#b9adc3] py-[7px] px-4;
-  }
-  .chips input:focus-visible + span {
-    outline: 3px solid var(--color-mango);
   }
   .links {
     @apply grid py-2 divide-y divide-line;
@@ -767,6 +764,9 @@
       margin-right: -20px;
       scrollbar-width: none;
     }
+    .ask .chips {
+      padding-block: 6px;
+    }
     .foods {
       grid-template-columns: repeat(8, 82px);
       margin: 0 -16px 0 -4px;
@@ -812,11 +812,11 @@
       padding: 6px 0;
     }
     .dish li > .heat {
-      grid-area: 2 / 2;
+      grid-area: 2 / 2 / 3 / -1;
       font-size: 14px;
       margin-top: -8px;
     }
-    .dish li > :not(.heat) {
+    .dish li > :not(.heat, [role="alert"]) {
       grid-row: 1;
     }
     .blocked li {
@@ -848,8 +848,11 @@
       font-size: 12px;
     }
     .talk {
-      height: calc(100dvh - var(--top) - 150px);
+      height: calc(100dvh - var(--top) - 88px - env(safe-area-inset-bottom));
       min-height: 320px;
+    }
+    .talk:has(~ .cartbar) {
+      height: calc(100dvh - var(--top) - 150px - env(safe-area-inset-bottom));
     }
     main:has(.talk) {
       padding-bottom: 0;

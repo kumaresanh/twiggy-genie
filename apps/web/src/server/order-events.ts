@@ -17,6 +17,7 @@ export function orderEvents(
   first: OrderView,
 ): Response {
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let hasLeft = false;
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
@@ -30,18 +31,22 @@ export function orderEvents(
         timer = setTimeout(async () => {
           try {
             const now = await trackOrder(userId, order.order_id);
+            if (hasLeft) return;
             if (now.status !== order.status) send(now);
             follow(now);
           } catch (error) {
             // The browser reconnects by itself when the stream breaks.
-            controller.error(error);
+            if (!hasLeft) controller.error(error);
           }
         }, msToNextLook(order));
       };
       send(first);
       follow(first);
     },
-    cancel: () => clearTimeout(timer),
+    cancel() {
+      hasLeft = true;
+      clearTimeout(timer);
+    },
   });
   return new Response(stream, {
     headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform" },

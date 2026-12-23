@@ -24,15 +24,19 @@
     "db:setup": "npm run db:setup -w @twiggy/web",
     "dev": "npm run dev -w @twiggy/web",
     "build": "npm run build -w @twiggy/web",
-    "test:live": "vitest run tests/live"
+    "test:live": "vitest run tests/live",
+    "eval": "node --env-file-if-exists=apps/web/.env.local evals/run.ts"
   },
   "devDependencies": {
+    "@ai-sdk/provider": "^4.0.43",
     "@biomejs/biome": "^2.6.11",
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "ai": "^7.1.18",
     "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
     "typescript": "^7.1.2",

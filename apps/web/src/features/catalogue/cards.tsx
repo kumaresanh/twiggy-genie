@@ -20,10 +20,17 @@ export const cuisines: Record<string, [string, string]> = {
 export function tint(cuisine: string) {
   return { background: cuisines[cuisine]?.[0] ?? "var(--color-mist)" };
 }
+
 export function Mark({ kind }: { kind: Dish["veg_type"] }) {
   const label = { veg: "Vegetarian", nonveg: "Non-vegetarian", egg: "Contains egg" }[kind];
   return <span className={`mark ${kind}`} role="img" aria-label={label} title={label} />;
 }
+
+export function Allergens({ values }: { values: string[] }) {
+  if (!values.length) return null;
+  return <span className="fine block">Contains {values.join(", ").replaceAll("_", " ")}</span>;
+}
+
 export function Rating({ value }: { value: number }) {
   return (
     <span className="rating">
@@ -33,6 +40,7 @@ export function Rating({ value }: { value: number }) {
     </span>
   );
 }
+
 export function Plates({ place, tag = false }: { place: Listing; tag?: boolean }) {
   const names = [...new Set(place.names.map(baseName))].slice(0, 3);
   return (
@@ -48,39 +56,48 @@ export function Plates({ place, tag = false }: { place: Listing; tag?: boolean }
     </div>
   );
 }
-export function eta(r: Listing) {
-  return !r.is_open ? "Closed today" : r.total ? `${r.fast} to ${r.slow} min` : "No dishes";
+
+export function eta(place: Listing) {
+  return !place.is_open
+    ? "Closed today"
+    : place.total
+      ? `${place.fast} to ${place.slow} min`
+      : "No dishes";
 }
+
 export function Restaurants({ places }: { places: Listing[] }) {
   return (
     <div className="places">
-      {places.map((r) => (
+      {places.map((place) => (
         <Link
-          className={r.is_open ? "card" : "card closed"}
-          href={`/restaurant/${r.restaurant_id}`}
-          key={r.restaurant_id}
+          className={place.is_open ? "card" : "card closed"}
+          href={`/restaurant/${place.restaurant_id}`}
+          key={place.restaurant_id}
         >
-          <Plates place={r} tag />
+          <Plates place={place} tag />
           <div className="row mt-2.5">
-            <h3 className="text-lg">{r.name}</h3>
-            <Rating value={r.rating} />
+            <h3 className="text-lg">{place.name}</h3>
+            <Rating value={place.rating} />
           </div>
           <p className="text-muted">
-            {r.cuisine}
-            {r.total > 0 && `, from ${price(r.from)}`}
+            {place.cuisine}
+            {place.total > 0 && `, from ${price(place.from)}`}
           </p>
           <p className="fit">
             <ShieldCheck />
-            {r.fit} of {r.total} dishes fit you
+            {place.fit} of {place.total} dishes fit you
           </p>
         </Link>
       ))}
     </div>
   );
 }
+
 export function Results({ result, limit = 18 }: { result: SearchView; limit?: number }) {
   const hidden = result.hidden_by_restrictions;
-  const dishes = result.restaurants.flatMap((r) => r.dishes.map((d) => ({ r, d }))).slice(0, limit);
+  const dishes = result.restaurants
+    .flatMap((place) => place.dishes.map((dish) => ({ place, dish })))
+    .slice(0, limit);
   return (
     <>
       {result.match !== "exact" && (
@@ -89,36 +106,39 @@ export function Results({ result, limit = 18 }: { result: SearchView; limit?: nu
           {result.match === "alternatives" && " These are alternatives that fit your limits."}
         </p>
       )}
-      <p className="fit my-3">
-        <ShieldCheck />
-        {hidden} {hidden === 1 ? "dish" : "dishes"} hidden by diet or allergies
-      </p>
+      {hidden > 0 && (
+        <p className="fit my-3">
+          <ShieldCheck />
+          {hidden} {hidden === 1 ? "dish" : "dishes"} hidden by diet or allergies
+        </p>
+      )}
       <Notes notes={result.notes} />
       {dishes.length > 0 && (
         <div className="found">
-          {dishes.map(({ r, d }) => (
-            <article key={d.dish_id}>
+          {dishes.map(({ place, dish }) => (
+            <article key={dish.dish_id}>
               <Link
                 className="rounded-[14px] p-[7px]"
-                style={tint(r.cuisine)}
-                href={`/restaurant/${r.restaurant_id}?dish=${d.dish_id}`}
-                aria-label={`About ${d.name}`}
+                style={tint(place.cuisine)}
+                href={`/restaurant/${place.restaurant_id}?dish=${dish.dish_id}`}
+                aria-label={`About ${dish.name}`}
               >
-                <DishArt name={d.name} />
+                <DishArt name={dish.name} />
               </Link>
               <div>
                 <b>
-                  <Mark kind={d.veg_type} /> {d.name}
+                  <Mark kind={dish.veg_type} /> {dish.name}
                 </b>
-                <Link className="block text-muted" href={`/restaurant/${r.restaurant_id}`}>
-                  {r.name}
+                <Link className="block text-muted" href={`/restaurant/${place.restaurant_id}`}>
+                  {place.name}
                 </Link>
                 <span className="block text-muted">
-                  {d.eta_minutes} min, {spice[d.spice_level]?.toLowerCase()}
+                  {dish.eta_minutes} min, {spice[dish.spice_level]?.toLowerCase()}
                 </span>
-                <b className="money">{price(d.price)}</b>
+                <Allergens values={dish.allergens} />
+                <b className="money">{price(dish.price)}</b>
               </div>
-              <Add dish={d} />
+              <Add dish={dish} />
             </article>
           ))}
         </div>
@@ -126,6 +146,7 @@ export function Results({ result, limit = 18 }: { result: SearchView; limit?: nu
     </>
   );
 }
+
 export function Notes({ notes }: { notes: string[] }) {
   return notes
     .filter((note) => note.startsWith("Menus do not label"))

@@ -4,21 +4,25 @@ import { describe, expect, test } from "vitest";
 /** Checks Genie's API on a running site. It passes with or without AI keys. */
 const site = process.env.TWIGGY_URL;
 
+// Assertions read many different responses, so the shape is left open here.
+// biome-ignore lint/suspicious/noExplicitAny: see above
+const json = (response: Response): Promise<any> => response.json();
+
 async function newUser() {
   const response = await fetch(`${site}/api/eval/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 }),
   });
-  const { token } = await response.json();
+  const { token } = await json(response);
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const request = (path: string, init: RequestInit = {}) =>
     fetch(`${site}${path}`, { headers, ...init });
   return {
     request,
-    say: (id: string, text: string, init: RequestInit = {}) =>
-      request("/api/chat", { method: "POST", body: JSON.stringify({ id, text }), ...init }),
-    history: async () => (await request("/api/chat")).json(),
+    say: (id: string, text: string, init: RequestInit = {}, after: string | null = null) =>
+      request("/api/chat", { method: "POST", body: JSON.stringify({ id, text, after }), ...init }),
+    history: async () => json(await request("/api/chat")),
   };
 }
 
@@ -41,6 +45,12 @@ describe.skipIf(!site)("chat on a running site", { timeout: 60_000 }, () => {
     const saved = await history();
     expect(saved.id).toBe(id);
     expect(saved.messages.map(({ role }: { role: string }) => role)).toEqual(["user", "assistant"]);
+
+    // Answering without having seen that reply is refused. Answering it is fine.
+    expect((await say(id, "yes")).status).toBe(409);
+    const next = await say(id, "dosa under 400", {}, saved.messages.at(-1).id);
+    expect(next.status).toBe(200);
+    await next.text();
 
     const stranger = await newUser();
     expect((await stranger.say(id, "what did they order?")).status).toBe(409);
@@ -71,7 +81,7 @@ describe.skipIf(!site)("chat on a running site", { timeout: 60_000 }, () => {
   test("pushes an order's changes", async () => {
     const { request } = await newUser();
     const post = async (path: string, body: unknown) =>
-      (await request(path, { method: "POST", body: JSON.stringify(body) })).json();
+      json(await request(path, { method: "POST", body: JSON.stringify(body) }));
     await post("/api/cart/items", { dish_id: "D0001", quantity: 1 });
     const { confirmation_id } = await post("/api/orders/preview", {});
     const { order } = await post("/api/orders", { confirmation_id });

@@ -1,5 +1,14 @@
-import { type Diet, parseSearchQuery, type SearchInput, stricterDiet } from "@twiggy/core";
-import type { KnownDish } from "../memory/state.ts";
+import {
+  type CartView,
+  type Diet,
+  hindiToLatin,
+  parseAllergens,
+  parseSearchQuery,
+  type SearchInput,
+  stricterDiet,
+  type TighterRestrictions,
+  type WantedLimits,
+} from "@twiggy/core";
 
 /** Safety limits from the chat. They hold until the chat ends, and add to the saved profile. */
 export interface Avoid {
@@ -7,52 +16,83 @@ export interface Avoid {
   allergens: string[];
 }
 
-/** Wishes for the next dish. They hold until something is added to the cart. */
+/** Wishes for the next dish. They hold until the user has seen a preview. */
 export interface Wishes {
+  /** From "veg dosa". "I am vegetarian" is not a wish: it goes to Avoid. */
+  diet?: Diet;
   max_price?: number;
+  /** "200 each" limits a plate, "500 total" the cart. Otherwise the price covers this request. */
+  priceFor?: "plate" | "cart";
   max_eta_minutes?: number;
   min_spice?: number;
   max_spice?: number;
-  /** "Under 200 each" limits one plate. Otherwise a price covers everything the message adds. */
-  perPlate?: boolean;
 }
-
-const PER_PLATE =
-  /\b(?:each|per\s+(?:plate|person|head|dish|piece)|apiece|a\s+plate|ek\s+plate)\b/i;
 
 export interface MessageLimits {
   avoid: Avoid;
   wishes: Wishes;
 }
 
+const PER_PLATE =
+  /\b(?:each|per\s+(?:plate|person|head|dish|piece)|apiece|a\s+plate|ek\s+plate)\b/i;
+const WHOLE_CART = /\b(?:total|in\s+all|altogether|overall|kul)\b/i;
+const ABOUT_THE_PERSON =
+  /\b(?:(?:i\s*am|i['’]?m|we\s+are|we['’]?re|main|hum|i\s+eat)\s+(?:a\s+|an\s+|pure\s+|strict(?:ly)?\s+|only\s+)*(?:veg|eggetarian|shakahari)|only\s+veg|veg(?:etarian)?\s+(?:food\s+)?only|pure[\s-]*veg|vegan|(?:no|don['’]?t\s+eat|do\s+not\s+eat|never\s+eat)\s+(?:any\s+)?(?:non[\s-]*veg|meat)|(?:non[\s-]*veg|meat)\s+(?:nahi|mat))/i;
+/** "Is it very spicy?" asks about a dish. It does not ask for a spicy one. */
+const ASKS_ABOUT_A_DISH =
+  /^\s*(?:(?:is|are|was)\s+(?:it|this|that|they|these|the)\b|(?:does|how)\b|kya\s+(?:yeh|ye|it)\b).*\?\s*$/i;
+
 /** Reads the limits a person states in a message. The model can add to them but not drop them. */
 export function readLimits(text: string): MessageLimits {
   const { diet, exclude_allergens, max_price, max_eta_minutes, min_spice, max_spice } =
     parseSearchQuery(text).limits;
+  const { known, unverified } = parseAllergens(exclude_allergens ?? []);
+  const latin = hindiToLatin(text);
+  const lasts = diet === "jain" || ABOUT_THE_PERSON.test(latin);
+  const priceFor = PER_PLATE.test(latin) ? "plate" : WHOLE_CART.test(latin) ? "cart" : null;
   return {
-    avoid: { diet: diet ?? null, allergens: exclude_allergens ?? [] },
-    wishes: {
-      ...(max_price !== undefined && { max_price, perPlate: PER_PLATE.test(text) }),
-      ...(max_eta_minutes !== undefined && { max_eta_minutes }),
-      ...(min_spice !== undefined && { min_spice }),
-      ...(max_spice !== undefined && { max_spice }),
-    },
+    avoid: { diet: (lasts && diet) || null, allergens: [...known, ...unverified] },
+    wishes: ASKS_ABOUT_A_DISH.test(latin)
+      ? {}
+      : {
+          ...(diet && diet !== "nonveg" && !lasts && { diet }),
+          ...(max_price !== undefined && { max_price, ...(priceFor && { priceFor }) }),
+          ...(max_eta_minutes !== undefined && { max_eta_minutes }),
+          ...(min_spice !== undefined && { min_spice }),
+          ...(max_spice !== undefined && { max_spice }),
+        },
   };
 }
 
-/** A newer diet word replaces the chat's older one, because the profile is still the floor. */
+const strictest = (...diets: (Diet | null | undefined)[]): Diet | null =>
+  diets.reduce<Diet | null>((a, b) => (a && b ? stricterDiet(a, b) : (a ?? b ?? null)), null);
+
+/** Safety limits only add up. To drop one, the user starts a new chat. */
 export function addAvoid(before: Avoid, now: Avoid): Avoid {
   return {
-    diet: now.diet ?? before.diet,
+    diet: strictest(before.diet, now.diet),
     allergens: [...new Set([...before.allergens, ...now.allergens])],
   };
 }
 
 /** Newer wishes replace older ones of the same kind. Hot and mild are the same kind. */
 export function addWishes(before: Wishes, now: Wishes): Wishes {
-  const { min_spice, max_spice, ...rest } = before;
-  const mentionsSpice = now.min_spice !== undefined || now.max_spice !== undefined;
-  return { ...(mentionsSpice ? rest : before), ...now };
+  const { min_spice, max_spice, max_price, priceFor, ...rest } = before;
+  const saysSpice = now.min_spice !== undefined || now.max_spice !== undefined;
+  return {
+    ...rest,
+    ...(!saysSpice && min_spice !== undefined && { min_spice }),
+    ...(!saysSpice && max_spice !== undefined && { max_spice }),
+    ...(now.max_price === undefined && max_price !== undefined && { max_price }),
+    ...(now.max_price === undefined && priceFor && { priceFor }),
+    ...now,
+  };
+}
+
+/** The chat's safety limits, in the form the tools take. */
+export function restrictionsOf(avoid: Avoid, wished?: Diet): TighterRestrictions {
+  const diet = strictest(avoid.diet, wished);
+  return { ...(diet && { diet }), exclude_allergens: avoid.allergens };
 }
 
 const smaller = (a: number | undefined, b: number | undefined) =>
@@ -65,9 +105,11 @@ export function limitSearch(input: SearchInput, { avoid, wishes }: MessageLimits
   const statesSpice = wishes.min_spice !== undefined || wishes.max_spice !== undefined;
   const { min_spice, max_spice } = statesSpice ? wishes : input;
   const { min_spice: _, max_spice: __, ...others } = input;
+  const diet = strictest(input.diet, avoid.diet, wishes.diet);
   return {
     ...others,
-    ...limitAvoid(input, avoid),
+    ...(diet && { diet }),
+    exclude_allergens: [...new Set([...(input.exclude_allergens ?? []), ...avoid.allergens])],
     ...(max_price !== undefined && { max_price }),
     ...(max_eta_minutes !== undefined && { max_eta_minutes }),
     ...(min_spice !== undefined && { min_spice }),
@@ -75,37 +117,51 @@ export function limitSearch(input: SearchInput, { avoid, wishes }: MessageLimits
   };
 }
 
-export function limitAvoid(
-  input: Pick<SearchInput, "diet" | "exclude_allergens">,
-  avoid: Avoid,
-): Pick<SearchInput, "diet" | "exclude_allergens"> {
-  const diet = input.diet && avoid.diet ? stricterDiet(input.diet, avoid.diet) : input.diet;
-  const wanted = diet ?? avoid.diet;
-  return {
-    ...(wanted && { diet: wanted }),
-    exclude_allergens: [...new Set([...(input.exclude_allergens ?? []), ...avoid.allergens])],
-  };
+type Items = CartView["items"];
+const costOfItems = (items: Items) => items.reduce((sum, { line_total }) => sum + line_total, 0);
+
+/** What is left of the dishes that were in the cart before this message. */
+function costOfEarlier(now: Items, before: Items, except: string | undefined): number {
+  return now.reduce((sum, { dish_id, quantity, price }) => {
+    if (dish_id === except) return sum;
+    const earlier = before.find((item) => item.dish_id === dish_id)?.quantity ?? 0;
+    return sum + price * Math.min(quantity, earlier);
+  }, 0);
 }
 
-/** Why adding this would break a wish, in words the model can pass on. Null when it is fine. */
-export function wishProblem(
-  dish: KnownDish,
-  quantity: number,
-  addedSoFar: number,
-  { max_price, perPlate, max_eta_minutes }: Wishes,
-): string | null {
-  if (max_price !== undefined) {
-    const total = addedSoFar + dish.price * quantity;
-    if (dish.price > max_price) {
-      return `${dish.name} costs ₹${dish.price}, above the ₹${max_price} the user asked for.`;
-    }
-    if (!perPlate && total > max_price) {
-      return `That makes ₹${total}, above the ₹${max_price} the user asked for.`;
-    }
+interface CartChange {
+  /** The new quantity of an existing dish, or how many are added. */
+  quantity: number;
+  /** The line this change rewrites: the dish being changed, or the one being swapped out. */
+  rewrites: string | undefined;
+  now: Items;
+  before: Items;
+}
+
+/** The most the whole cart may cost after a change. The cart itself checks it on today's prices. */
+export function maxTotalAfter(
+  { max_price, priceFor }: Wishes,
+  { quantity, rewrites, now, before }: CartChange,
+): number | undefined {
+  if (max_price === undefined || priceFor === "cart") return max_price;
+  if (priceFor === "plate") {
+    return costOfItems(now.filter(({ dish_id }) => dish_id !== rewrites)) + max_price * quantity;
   }
-  const eta = dish.eta_minutes;
-  if (max_eta_minutes !== undefined && eta !== null && eta > max_eta_minutes) {
-    return `${dish.name} takes ${eta} minutes, longer than the ${max_eta_minutes} the user asked for.`;
-  }
-  return null;
+  return costOfEarlier(now, before, rewrites) + max_price;
+}
+
+/** The limits for one cart change. The model's own are left out, because it may invent some. */
+export function limitChange(
+  { avoid, wishes }: MessageLimits,
+  change: CartChange,
+): WantedLimits & TighterRestrictions {
+  const { max_eta_minutes, min_spice, max_spice } = wishes;
+  const max_total = maxTotalAfter(wishes, change);
+  return {
+    ...restrictionsOf(avoid, wishes.diet),
+    ...(max_total !== undefined && { max_total }),
+    ...(max_eta_minutes !== undefined && { max_eta_minutes }),
+    ...(min_spice !== undefined && { min_spice }),
+    ...(max_spice !== undefined && { max_spice }),
+  };
 }

@@ -6,6 +6,7 @@ export const diets: Record<Diet, string> = {
   jain: "Jain",
 };
 export const spice = ["Not spicy", "Very mild", "Mild", "Medium", "Spicy", "Very spicy"];
+
 export function describe(person: Pick<ProfileInput, "diet" | "allergens"> | null) {
   if (!person) return "No limits set";
   const avoid = person.allergens.join(", ").replaceAll("_", " ");
@@ -15,9 +16,11 @@ export function describe(person: Pick<ProfileInput, "diet" | "allergens"> | null
       .join(", ") || "No limits set"
   );
 }
-export function price(n: number) {
-  return `₹${n.toLocaleString("en-IN")}`;
+
+export function price(amount: number) {
+  return `₹${amount.toLocaleString("en-IN")}`;
 }
+
 export function baseName(name: string) {
   return name.split(" (")[0] ?? name;
 }

@@ -1,0 +1,70 @@
+import type { GenieMessage } from "@twiggy/agent/messages";
+import { useCart } from "@/features/cart/cart";
+import { Results } from "@/features/catalogue/cards";
+import { Confirm, Snapshot } from "@/features/checkout/confirm";
+import { sameCart } from "@/features/checkout/snapshot";
+import { OrderCard } from "@/features/orders/tracking";
+import { inputLines, type Step, summary, textOf, trace } from "./trace";
+
+function Trace({ calls }: { calls: Step[] }) {
+  const first = calls[0];
+  if (!first) return null;
+  return (
+    <details className="trace">
+      <summary>
+        {trace(first)} {calls.length > 1 && ` and ${calls.length - 1} more`}
+      </summary>
+      <ol>
+        {calls.map((step) => (
+          <li key={step.toolCallId}>
+            <b>{trace(step)}</b>
+            <p className="fine">{step.type.slice(5).replaceAll("_", " ")}</p>
+            {inputLines(step.input).map((line) => (
+              <p className="fine" key={line}>
+                {line}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
+export function Reply({
+  message,
+  announce,
+  enabled,
+  send,
+}: {
+  message: GenieMessage;
+  announce: (line: string) => void;
+  enabled: boolean;
+  send: (text: string) => void;
+}) {
+  const { calls, search, preview, placed, valid } = summary(message);
+  const { cart } = useCart();
+  const check = preview ?? placed?.second_confirmation;
+  return (
+    <article className="reply space-y-2.5">
+      <Trace calls={calls} />
+      <p className="whitespace-pre-wrap">{textOf(message)}</p>
+      {check?.items && (
+        <section className="preview">
+          <Snapshot check={check} />
+          {enabled && valid && sameCart(check, cart) && (
+            <Confirm
+              key={check.confirmation_id}
+              check={check}
+              second={!preview}
+              disabled={false}
+              yes={() => send("Yes, place the order")}
+            />
+          )}
+        </section>
+      )}
+      {placed?.order && <OrderCard initial={placed.order} announce={announce} />}
+      {search && <Results result={search} limit={3} />}
+    </article>
+  );
+}

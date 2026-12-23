@@ -9,6 +9,7 @@ export * from "./dietary/allergens.ts";
 export * from "./dietary/diet.ts";
 export * from "./dietary/restrictions.ts";
 export * from "./errors.ts";
+export * from "./language/hindi.ts";
 export * from "./ordering/confirmation.ts";
 export * from "./ordering/lifecycle.ts";
 export * from "./ordering/pricing.ts";

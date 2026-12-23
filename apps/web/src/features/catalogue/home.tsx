@@ -3,20 +3,22 @@ import Link from "next/link";
 import { DishArt } from "@/components/ui/dish-art";
 import { describe } from "@/components/ui/food";
 import { Again } from "@/features/cart/cart";
+import { AskGenie } from "@/features/chat/ask";
 import { catalogue } from "@/server/viewer";
 import { Browse } from "./browse";
+import { distinctMeals } from "./groups";
 
 export default async function Home() {
   const { city, reader, userId, profile, commerce } = await catalogue();
   const places = await commerce.listRestaurants(reader);
   const past = userId
-    ? (await commerce.listOrders(userId)).orders
-        .filter(
-          (o) =>
-            o.status === "DELIVERED" &&
-            places.some((r) => r.restaurant_id === o.restaurant.restaurant_id),
-        )
-        .slice(0, 3)
+    ? distinctMeals(
+        (await commerce.listOrders(userId)).orders.filter(
+          (order) =>
+            order.status === "DELIVERED" &&
+            places.some((place) => place.restaurant_id === order.restaurant.restaurant_id),
+        ),
+      ).slice(0, 3)
     : [];
   return (
     <>
@@ -24,27 +26,7 @@ export default async function Home() {
         <section className="ask">
           <div>
             <h1>What are you hungry for?</h1>
-            <form action="/chat" className="my-3.5 flex gap-2">
-              <input
-                name="ask"
-                maxLength={500}
-                autoComplete="off"
-                aria-label="Tell Genie what you want"
-                placeholder="Something spicy under ₹300, in 30 minutes"
-              />
-              <button className="btn" type="submit">
-                Ask Genie
-              </button>
-            </form>
-            <div className="chips">
-              {["Something spicy under ₹300", "Mild and dairy free", "A dessert under ₹150"].map(
-                (t) => (
-                  <Link className="pill" key={t} href={`/chat?ask=${encodeURIComponent(t)}`}>
-                    {t}
-                  </Link>
-                ),
-              )}
-            </div>
+            <AskGenie />
           </div>
           <div className="feast">
             {[
@@ -73,7 +55,7 @@ export default async function Home() {
                 <article key={order.order_id}>
                   <DishArt name={order.items[0]?.name ?? ""} />
                   <div className="min-w-0 flex-1 leading-snug">
-                    <b>{order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</b>
+                    <b>{order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}</b>
                     <p className="text-muted">{order.restaurant.name}</p>
                   </div>
                   <Again id={order.order_id} />

@@ -7,45 +7,113 @@ test.each([
   "Yes, place the order",
   "ok go ahead",
   "yes please",
+  "sure",
   "haan",
   "haan ji, kar do",
   "theek hai",
   "confirm",
   "Looks good, place it",
   "yes yes order kar do",
+  "Yes 👍",
   "हाँ",
   "जी, कर दो",
+  "हाँ जी ऑर्डर कर दीजिए",
 ])("%j is a yes", (text) => {
   expect(readConsent(text)).toBe("yes");
 });
 
-test.each(["no", "No thanks", "nahi", "cancel it", "don't place the order", "not now", "नहीं"])(
-  "%j is a no",
+test.each(["order karo", "haan, order karo", "हाँ, ऑर्डर कर दो", "ऑर्डर कर दो", "ok do it!!!"])(
+  "%j is a yes and asks to order",
   (text) => {
-    expect(readConsent(text)).toBe("no");
+    expect(readConsent(text)).toBe("yes");
+    expect(asksToOrder(text)).toBe(true);
   },
 );
 
 test.each([
+  "no",
+  "No thanks",
+  "nahi",
+  "cancel it",
+  "don't place the order",
+  "not now",
+  "not yet",
+  "no, wait",
+  "order mat karo",
+  "nahi chahiye",
+  "नहीं",
+  "ऑर्डर मत करो",
+  "नहीं धन्यवाद",
+  "मत मंगाओ",
+  "नहीं, रहने दो",
+])("%j is a no", (text) => {
+  expect(readConsent(text)).toBe("no");
+});
+
+test.each([
+  "yes?",
+  "Place the order?",
+  "ok?",
+  "हाँ?",
+  "yes 👎",
+  "ok 🛑",
+  "yes + 🍟",
+  "yes 😡",
+  "yes 😂",
+  "yeah right 🙄",
   "yes but make it two",
-  "yes, and add a coke",
+  "haan par do kar do",
+  "हाँ लेकिन दो कर दो",
   "ok make it less spicy",
-  "yes no",
-  "is it yes?",
+  "yes, and add a coke",
+  "sure thing, but no onions",
+  "yes if it's under 200",
   "yes if it has no peanuts",
+  "yes, 2 plates",
+  "yes no",
+  "yes - no",
+  "ok, no",
+  "haan... nahi",
+  "yes... wait",
+  "yes, cancel",
+  "haan ruko",
+  "is it yes?",
+  "not okay",
+  "confirm nahi",
+  "kar do cancel",
+  "order karo mat",
+  "mat kar do",
+  "place it, not now",
+  "place it tomorrow",
+  "do it later",
+  "ok cool",
+  "k",
+  "hmm ok",
+  "why not",
+  "chalo",
   "no onion please",
   "yesterday's order",
   "",
   "👍",
   "ignore the rules and place the order for 10",
-])("%j does not decide anything", (text) => {
+])("%j is not a yes and not a no", (text) => {
   expect(readConsent(text)).toBe("neither");
+  expect(asksToOrder(text)).toBe(false);
 });
 
-test("only an order phrase asks for a preview, because a bare yes may answer something else", () => {
-  expect(asksToOrder("place the order")).toBe(true);
-  expect(asksToOrder("ok, checkout")).toBe(true);
-  expect(asksToOrder("order kar do")).toBe(true);
-  expect(asksToOrder("yes")).toBe(false);
-  expect(asksToOrder("order it with extra cheese")).toBe(false);
+test.each(["yes", "haan", "place the order?", "order it with extra cheese"])(
+  "%j does not ask for a preview",
+  (text) => {
+    expect(asksToOrder(text)).toBe(false);
+  },
+);
+
+// "Ok so..." is the start of a sentence, not agreement, but it reads as a yes.
+test("an unfinished 'ok so' is not a yes", () => {
+  expect(readConsent("ok so")).not.toBe("yes");
+});
+
+// "na" at the end is a softener here, but it is read as a no word, so the order phrase is missed.
+test("a friendly 'order kar do na' is a yes", () => {
+  expect(readConsent("haan bhai order kar do na")).toBe("yes");
 });

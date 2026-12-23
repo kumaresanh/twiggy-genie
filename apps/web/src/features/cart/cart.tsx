@@ -8,16 +8,18 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
 import { price } from "@/components/ui/food";
 import { login, RequestError, request, useAction } from "@/components/ui/request";
+import { addDish, setQuantity } from "./items";
 
 function useCartState(initial: CartView | null) {
   const [cart, setCart] = useState(initial);
   const [notice, notify] = useState("");
-  const [streaming, setStreaming] = useState(false);
+  const [owner, setOwner] = useState("");
   const version = useRef(0);
   const update = useCallback((next: CartView) => {
     version.current++;
@@ -34,7 +36,9 @@ function useCartState(initial: CartView | null) {
     const timer = setTimeout(() => notify(""), 2500);
     return () => clearTimeout(timer);
   }, [notice]);
+
   function change(
+    source: string,
     work: (replace: boolean) => Promise<CartView>,
     message: string,
     done?: () => void,
@@ -43,8 +47,8 @@ function useCartState(initial: CartView | null) {
       login();
       return;
     }
-    if (streaming) return;
     return run(async () => {
+      setOwner(source);
       notify("");
       let next: CartView;
       try {
@@ -59,41 +63,49 @@ function useCartState(initial: CartView | null) {
       done?.();
     });
   }
+  return { cart, busy, error, owner, notice, change, refresh, update };
+}
+
+export const ChatCart = createContext<{ id: string | undefined; busy: boolean }>({
+  id: undefined,
+  busy: false,
+});
+
+export function useCartActions() {
+  const { change, error, owner, busy } = useCart();
+  const { id: chatId } = useContext(ChatCart);
+  const source = useId();
+
   function add(dish_id: string, quantity = 1, done?: () => void) {
     return change(
-      (replace_cart) => request("cart/items", "POST", { dish_id, quantity, replace_cart }),
+      source,
+      (replace) => addDish(dish_id, quantity, replace, chatId),
       "Added to your order",
       done,
     );
   }
-  function quantity(dish_id: string, n: number) {
+
+  function quantity(dish_id: string, quantity: number) {
     return change(
-      () => request(`cart/items/${dish_id}`, "PATCH", { quantity: n }),
-      n ? "Quantity updated" : "Dish removed",
+      source,
+      () => setQuantity(dish_id, quantity, chatId),
+      quantity ? "Quantity updated" : "Dish removed",
     );
   }
+
   function again(id: string) {
     return change(
+      source,
       (replace) => request(`orders/${id}/again`, "POST", { replace }),
       "Order added",
       () => location.assign("/checkout"),
     );
   }
-  return {
-    cart,
-    busy: busy || streaming,
-    error,
-    notice,
-    add,
-    quantity,
-    again,
-    refresh,
-    update,
-    setStreaming,
-  };
+  return { busy, add, quantity, again, error: owner === source ? error : "" };
 }
 
 const Context = createContext<ReturnType<typeof useCartState> | null>(null);
+
 export function CartProvider({
   initial,
   children,
@@ -106,15 +118,17 @@ export function CartProvider({
     <Context.Provider value={state}>
       {children}
       <div role="status" className="toast">
-        {state.error || state.notice}
+        {state.notice}
       </div>
     </Context.Provider>
   );
 }
+
 export function useCart() {
   const state = useContext(Context);
+  const chat = useContext(ChatCart);
   if (!state) throw Error("Missing cart");
-  return state;
+  return { ...state, busy: state.busy || chat.busy };
 }
 
 export function Stepper({
@@ -149,45 +163,70 @@ export function Stepper({
     </span>
   );
 }
+
 export function Add({ dish }: { dish: { dish_id: string; name: string } }) {
-  const { cart, add, quantity, busy } = useCart();
-  const line = cart?.items.find((i) => i.dish_id === dish.dish_id);
-  return line ? (
-    <Stepper value={line.quantity} change={(n) => quantity(dish.dish_id, n)} />
-  ) : (
-    <button
-      className="add"
-      type="button"
-      aria-label={`Add ${dish.name}`}
-      disabled={busy}
-      onClick={() => add(dish.dish_id)}
-    >
-      Add
-    </button>
+  const { cart } = useCart();
+  const { add, quantity, busy, error } = useCartActions();
+  const line = cart?.items.find((item) => item.dish_id === dish.dish_id);
+  return (
+    <>
+      {line ? (
+        <Stepper value={line.quantity} change={(value) => quantity(dish.dish_id, value)} />
+      ) : (
+        <button
+          className="add"
+          type="button"
+          aria-label={`Add ${dish.name}`}
+          disabled={busy}
+          onClick={() => add(dish.dish_id)}
+        >
+          Add
+        </button>
+      )}
+      {error && (
+        <p role="alert" className="col-span-full text-sm">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
+
 export function Again({ id }: { id: string }) {
-  const { again, busy } = useCart();
+  const { again, busy, error } = useCartActions();
   return (
-    <button type="button" className="btn secondary" disabled={busy} onClick={() => again(id)}>
-      Order again
-    </button>
+    <>
+      <button type="button" className="btn secondary" disabled={busy} onClick={() => again(id)}>
+        Order again
+      </button>
+      {error && (
+        <span role="alert" className="basis-full text-sm">
+          {error}
+        </span>
+      )}
+    </>
   );
 }
+
 export function Lines({ items, edit = false }: { items: OrderView["items"]; edit?: boolean }) {
-  const { quantity } = useCart();
+  const { quantity, error } = useCartActions();
   return (
-    <ul className="divide-y divide-dashed divide-line">
-      {items.map((item) => (
-        <li key={item.dish_id} className="flex items-center gap-2.5 py-2.5 leading-snug">
-          <span className="flex-1">
-            {!edit && `${item.quantity} × `}
-            {item.name}
-          </span>
-          {edit && <Stepper value={item.quantity} change={(n) => quantity(item.dish_id, n)} />}
-          <b className="money min-w-[52px] text-right">{price(item.line_total)}</b>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="divide-y divide-dashed divide-line">
+        {items.map((item) => (
+          <li key={item.dish_id} className="flex items-center gap-2.5 py-2.5 leading-snug">
+            <span className="flex-1">
+              {!edit && `${item.quantity} × `}
+              {item.name}
+            </span>
+            {edit && (
+              <Stepper value={item.quantity} change={(value) => quantity(item.dish_id, value)} />
+            )}
+            <b className="money min-w-[52px] text-right">{price(item.line_total)}</b>
+          </li>
+        ))}
+      </ul>
+      {edit && error && <p role="alert">{error}</p>}
+    </>
   );
 }

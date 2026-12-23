@@ -3,15 +3,29 @@ import Link from "next/link";
 import { describe } from "@/components/ui/food";
 import { eta, Notes, Plates, Rating } from "@/features/catalogue/cards";
 import { Menu } from "@/features/catalogue/menu";
-import { catalogue, missing } from "@/server/viewer";
+import { catalogueVisitor } from "@/features/catalogue/visitor";
+import { field, missing, type Query } from "@/server/viewer";
 
 export const metadata = { title: "Menu" };
-export default async function Restaurant({ params }: { params: Promise<{ id: string }> }) {
+
+export default async function Restaurant({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Query;
+}) {
   const { id } = await params;
-  const { reader, profile, commerce } = await catalogue();
+  const dish = field((await searchParams).dish);
+  const path = `/restaurant/${encodeURIComponent(id)}`;
+  const { reader, profile, commerce } = await catalogueVisitor(
+    dish ? `${path}?dish=${encodeURIComponent(dish)}` : path,
+  );
   const menu = await commerce.getMenu(reader, id).catch(missing);
-  const r = menu.restaurant;
-  const place = (await commerce.listRestaurants(reader)).find((p) => p.restaurant_id === id);
+  const restaurant = menu.restaurant;
+  const place = (await commerce.listRestaurants(reader)).find(
+    (listing) => listing.restaurant_id === id,
+  );
   const limits = describe(profile);
   return (
     <>
@@ -23,11 +37,11 @@ export default async function Restaurant({ params }: { params: Promise<{ id: str
         <section className="place">
           {place && <Plates place={place} />}
           <div className="space-y-2">
-            <h1>{r.name}</h1>
+            <h1>{restaurant.name}</h1>
             <p className="flex flex-wrap gap-x-[18px]">
-              <Rating value={r.rating} />
-              {r.cuisine}
-              <span>{place ? eta(place) : r.city}</span>
+              <Rating value={restaurant.rating} />
+              {restaurant.cuisine}
+              <span>{place ? eta(place) : restaurant.city}</span>
             </p>
             {place && (
               <p className="fit">

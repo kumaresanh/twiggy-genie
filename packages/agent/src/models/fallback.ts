@@ -10,7 +10,7 @@ const FIRST_WORD_MS = 12_000;
 const MINUTE_MS = 60_000;
 const LONGEST_REST_MS = 15 * MINUTE_MS;
 
-export class NoModelAvailable extends Error {
+class NoModelAvailable extends Error {
   constructor(cause?: unknown) {
     super("No model could answer.", { cause });
     this.name = "NoModelAvailable";
@@ -29,37 +29,55 @@ function restAfter(error: unknown): number {
   return statusCode === 400 ? 0 : MINUTE_MS / 2;
 }
 
-const isPreamble = ({ type }: LanguageModelV4StreamPart) =>
-  type === "stream-start" || type === "response-metadata" || type === "ping" || type === "raw";
+/** Only words and tool calls reach the user. Until then another model can still take over. */
+const isAnswer = (part: LanguageModelV4StreamPart) =>
+  part.type === "text-delta" ? part.delta.trim() !== "" : part.type.startsWith("tool-");
+
+/** Some providers ignore the abort signal, so waiting for them has to end by itself. */
+function unless<Result>(signal: AbortSignal, waiting: PromiseLike<Result>): Promise<Result> {
+  const { promise, reject } = Promise.withResolvers<never>();
+  const stop = () => reject(signal.reason);
+  if (signal.aborted) stop();
+  signal.addEventListener("abort", stop, { once: true });
+  return Promise.race([waiting, promise]).finally(() => signal.removeEventListener("abort", stop));
+}
 
 /** Waits for real output, because some failures only appear after a stream has started. */
 async function startStream(model: LanguageModelV4, options: LanguageModelV4CallOptions) {
   const slow = new AbortController();
   const timer = setTimeout(() => slow.abort(new Error(`${model.modelId} is slow.`)), FIRST_WORD_MS);
+  const signals = [slow.signal, options.abortSignal].filter((signal) => signal !== undefined);
+  const abortSignal = AbortSignal.any(signals);
+  let reader: ReadableStreamDefaultReader<LanguageModelV4StreamPart> | undefined;
   try {
-    const signals = [slow.signal, options.abortSignal].filter((signal) => signal !== undefined);
-    const result = await model.doStream({ ...options, abortSignal: AbortSignal.any(signals) });
-    const reader = result.stream.getReader();
+    const result = await unless(abortSignal, model.doStream({ ...options, abortSignal }));
+    const open = result.stream.getReader();
+    reader = open;
     const held: LanguageModelV4StreamPart[] = [];
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await unless(abortSignal, open.read());
       if (done || value.type === "finish") throw new Error(`${model.modelId} said nothing.`);
       if (value.type === "error") throw value.error;
       held.push(value);
-      if (!isPreamble(value)) break;
+      if (isAnswer(value)) break;
     }
     const stream = new ReadableStream<LanguageModelV4StreamPart>({
       start: (controller) => {
         for (const part of held) controller.enqueue(part);
+        // Not every provider says which model answered, and costs differ per model.
+        controller.enqueue({ type: "response-metadata", modelId: model.modelId });
       },
       pull: async (controller) => {
-        const { done, value } = await reader.read();
+        const { done, value } = await open.read();
         if (done) controller.close();
         else controller.enqueue(value);
       },
-      cancel: (reason) => reader.cancel(reason),
+      cancel: (reason) => open.cancel(reason),
     });
     return { ...result, stream };
+  } catch (error) {
+    reader?.cancel(error).catch(() => {});
+    throw error;
   } finally {
     clearTimeout(timer);
   }

@@ -32,6 +32,8 @@ export async function connect({ endpoint }: Pick<Twiggy, "endpoint">, token: str
       requestInit: { headers: { Authorization: `Bearer ${token}` } },
     }),
   );
+  // Once a client knows the output schemas, it refuses results that do not match them.
+  await client.listTools();
   return {
     client,
     async call(name: string, args: Record<string, unknown> = {}) {

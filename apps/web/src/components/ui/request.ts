@@ -9,8 +9,12 @@ export class RequestError extends Error {
   }
 }
 
+function redirectWithNext(path: string) {
+  location.assign(`${path}?next=${encodeURIComponent(location.pathname + location.search)}`);
+}
+
 export function login() {
-  location.assign(`/login?next=${encodeURIComponent(location.pathname + location.search)}`);
+  redirectWithNext("/login");
 }
 
 export async function checked(response: Response) {
@@ -18,10 +22,10 @@ export async function checked(response: Response) {
   const body = await response.json().catch(() => null);
   const problem = body?.error ?? body;
   if (response.status === 401 && !response.url.includes("/api/auth/")) login();
-  if (problem?.code === "PROFILE_REQUIRED") location.assign("/profile");
+  if (problem?.code === "PROFILE_REQUIRED") redirectWithNext("/profile");
   throw new RequestError(
     problem?.code ?? "UNKNOWN",
-    problem?.message ?? "Could not reach Twiggy. Please try again.",
+    problem?.message ?? "Something went wrong. Please try again.",
   );
 }
 
@@ -39,9 +43,15 @@ export async function request<T>(url: string, method = "GET", body?: unknown): P
 }
 
 export function failure(error: unknown) {
-  return error instanceof RequestError
+  if (
+    error instanceof TypeError &&
+    /fetch|network|load failed|error in input stream/i.test(error.message)
+  ) {
+    return "Could not reach Twiggy. Check your connection and try again.";
+  }
+  return error instanceof Error && error.message
     ? error.message
-    : "Could not reach Twiggy. Check your connection and try again.";
+    : "Something went wrong. Please try again.";
 }
 
 export function useAction() {

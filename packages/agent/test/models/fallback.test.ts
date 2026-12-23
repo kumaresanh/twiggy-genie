@@ -64,6 +64,44 @@ test("an error inside a started stream also moves on, and nothing of it is shown
   expect(await ask(withFallback([broken, working("second")]))).toBe("second");
 });
 
+test.each<[string, LanguageModelV4StreamPart[]]>([
+  ["opening a text", [{ type: "text-start", id: "1" }]],
+  ["thinking", [{ type: "reasoning-start", id: "1" }]],
+  [
+    "an empty word",
+    [
+      { type: "text-start", id: "1" },
+      { type: "text-delta", id: "1", delta: " " },
+    ],
+  ],
+])("a model that fails after %s is replaced", async (_, start) => {
+  const broken = working("broken", [...start, { type: "error", error: new Error("overloaded") }]);
+  expect(await ask(withFallback([broken, working("second")]))).toBe("second");
+});
+
+test("a model that hangs and ignores the abort signal is replaced", async () => {
+  vi.useFakeTimers();
+  const stuck = new MockLanguageModelV4({
+    modelId: "stuck",
+    doStream: async () => ({ stream: new ReadableStream() }),
+  });
+  const second = new MockLanguageModelV4({
+    modelId: "second",
+    doStream: async () => ({
+      stream: new ReadableStream({
+        start(controller) {
+          for (const part of says("second")) controller.enqueue(part);
+          controller.close();
+        },
+      }),
+    }),
+  });
+  const answer = ask(withFallback([stuck, second]));
+  await vi.advanceTimersByTimeAsync(13_000);
+  vi.useRealTimers();
+  expect(await answer).toBe("second");
+});
+
 test("a silent model is skipped", async () => {
   const silent = working(
     "silent",

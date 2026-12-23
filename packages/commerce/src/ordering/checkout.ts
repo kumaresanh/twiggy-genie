@@ -3,22 +3,23 @@ import {
   assertConfirmation,
   CONFIRMATION_TTL_MS,
   DomainError,
-  deliveryEtaMinutes,
   needsSecondAsk,
   type OrderTerms,
   type PlaceOrderView,
   type PreviewInput,
   type PreviewView,
   type Restaurant,
+  type Restrictions,
   reconfirmReasons,
+  type TighterRestrictions,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
 import { eq } from "drizzle-orm";
 import type { Context } from "../context.ts";
 import { type Customer, loadCustomer, restrictionsFor } from "../profiles/customer.ts";
-import { type Cart, emptyCart, lockCart, presentCart, totalOf } from "./cart-store.ts";
+import { type Cart, emptyCart, etaOf, lockCart, presentCart, totalOf } from "./cart-store.ts";
 import { loadOrder } from "./orders.ts";
-import { assertOrderable } from "./rules.ts";
+import { assertOrderable, assertTotal } from "./rules.ts";
 
 const { orderConfirmations, orderItems, orders } = schema;
 
@@ -28,7 +29,7 @@ const newId = (prefix: string) => `${prefix}_${randomBytes(16).toString("base64u
 function assertCartOrderable(
   cart: Cart,
   customer: Customer,
-  restrictions = restrictionsFor(customer),
+  restrictions: Restrictions,
 ): asserts cart is Cart & { restaurant: Restaurant } {
   if (!cart.restaurant || cart.lines.length === 0) {
     throw new DomainError("CART_EMPTY", "The cart is empty.");
@@ -49,10 +50,18 @@ function termsOf(cart: Cart, customer: Customer): OrderTerms {
   };
 }
 
-async function issueConfirmation(tx: Database, terms: OrderTerms, now: Date, isSecondAsk: boolean) {
+async function issueConfirmation(
+  tx: Database,
+  terms: OrderTerms,
+  { diet, exclude_allergens: allergens }: TighterRestrictions,
+  now: Date,
+  isSecondAsk: boolean,
+) {
   const id = newId("cnf");
   const expiresAt = new Date(now.getTime() + CONFIRMATION_TTL_MS);
-  await tx.insert(orderConfirmations).values({ id, ...terms, isSecondAsk, expiresAt });
+  await tx
+    .insert(orderConfirmations)
+    .values({ id, ...terms, diet, allergens, isSecondAsk, expiresAt });
   return { confirmation_id: id, expires_at: expiresAt.toISOString() };
 }
 
@@ -67,16 +76,11 @@ export function previewOrder(
     const restrictions = restrictionsFor(customer, input);
     assertCartOrderable(cart, customer, restrictions);
     const terms = termsOf(cart, customer);
-    if (input.max_total !== undefined && terms.total > input.max_total) {
-      throw new DomainError(
-        "OVER_PRICE_LIMIT",
-        `The total is ₹${terms.total}, above the limit of ₹${input.max_total}.`,
-      );
-    }
+    assertTotal(terms.total, input.max_total);
     const reasons = reconfirmReasons(terms.total, customer.budget);
     return {
       ...presentCart(cart, customer, restrictions),
-      ...(await issueConfirmation(tx, terms, now(), false)),
+      ...(await issueConfirmation(tx, terms, input, now(), false)),
       asks_again_because: reasons,
       next_step:
         "Show the items, total and address, then wait for the user to say yes before place_order.",
@@ -100,7 +104,11 @@ export function placeOrder(
       .where(eq(orderConfirmations.id, confirmationId));
     const terms = termsOf(cart, customer);
     assertConfirmation(confirmation, terms, time);
-    assertCartOrderable(cart, customer);
+    const extra: TighterRestrictions = {
+      ...(confirmation.diet && { diet: confirmation.diet }),
+      ...(confirmation.allergens && { exclude_allergens: confirmation.allergens }),
+    };
+    assertCartOrderable(cart, customer, restrictionsFor(customer, extra));
 
     await tx
       .update(orderConfirmations)
@@ -113,9 +121,9 @@ export function placeOrder(
         outcome: "needs_second_yes",
         order: null,
         second_confirmation: {
-          ...(await issueConfirmation(tx, terms, time, true)),
+          ...presentCart(cart, customer),
+          ...(await issueConfirmation(tx, terms, extra, time, true)),
           asks_again_because: reasons,
-          total: terms.total,
         },
         next_step: `Nothing was ordered. Tell the user the total is ₹${terms.total}, ask again, and call place_order with the new id only after a second yes.`,
       };
@@ -129,11 +137,7 @@ export function placeOrder(
       confirmationId: confirmation.id,
       total: terms.total,
       address: terms.address,
-      etaMinutes: deliveryEtaMinutes(
-        cart.lines.map(({ dish }) => dish.prep_minutes),
-        cart.restaurant,
-        customer.location,
-      ),
+      etaMinutes: etaOf(cart, customer) ?? 0,
       placedAt: time,
     });
     await tx.insert(orderItems).values(

@@ -1,65 +1,151 @@
-import { searchInput } from "@twiggy/core";
+import { type CartView, searchInput } from "@twiggy/core";
 import { expect, test } from "vitest";
 import {
   addAvoid,
   addWishes,
+  limitChange,
   limitSearch,
+  maxTotalAfter,
   readLimits,
-  wishProblem,
+  restrictionsOf,
+  type Wishes,
 } from "../../src/policy/limits.ts";
 
-const dosa = {
-  dish_id: "D0001",
-  name: "Masala Dosa",
-  price: 200,
-  spice_level: 2,
-  eta_minutes: 35,
-  restaurant: "Dosa Junction",
-};
+test("safety limits add up, and the stricter diet wins", () => {
+  const jain = readLimits("jain food only").avoid;
+  const later = addAvoid(jain, readLimits("veg dosa, no peanuts").avoid);
+  expect(later).toEqual({ diet: "jain", allergens: ["peanut"] });
+  const wish = readLimits("veg dosa").wishes.diet;
+  expect(restrictionsOf(later, wish)).toEqual({ diet: "jain", exclude_allergens: ["peanut"] });
+});
 
-test("allergies stay for the whole chat, and a newer diet word replaces the older one", () => {
-  const first = readLimits("veg food, no dairy").avoid;
-  const later = readLimits("jain, no peanuts").avoid;
-  expect(addAvoid(first, later)).toEqual({ diet: "jain", allergens: ["dairy", "peanuts"] });
-  expect(addAvoid(first, readLimits("a coke").avoid)).toEqual({
-    diet: "veg",
-    allergens: ["dairy"],
+test.each(["I am vegetarian", "I'm veg", "hum veg hai", "मैं शाकाहारी हूँ"])(
+  "%j lasts for the chat",
+  (text) => {
+    expect(readLimits(text)).toEqual({ avoid: { diet: "veg", allergens: [] }, wishes: {} });
+  },
+);
+
+test("'veg dosa' is only a wish", () => {
+  expect(readLimits("veg dosa")).toEqual({
+    avoid: { diet: null, allergens: [] },
+    wishes: { diet: "veg" },
   });
 });
 
-test("a new spice wish replaces the old one and leaves the price alone", () => {
-  const before = readLimits("something spicy under 300").wishes;
-  const now = readLimits("less spicy").wishes;
-  expect(addWishes(before, now)).toEqual({ max_price: 300, perPlate: false, max_spice: 2 });
+test.each<[string, string[]]>([
+  [
+    "allergic to tree nuts, dairy, peanuts, shellfish, gluten and eggs",
+    ["tree_nut", "dairy", "peanut", "shellfish", "gluten", "egg"],
+  ],
+  ["peanuts se allergy hai", ["peanut"]],
+  ["मूंगफली से एलर्जी है", ["peanut"]],
+  ["मुझे अंडे से एलर्जी है", ["egg"]],
+  ["I'm highly allergic to peanuts!", ["peanut"]],
+  ["my son has a nut allergy", ["peanut", "tree_nut"]],
+  ["allergic to peanut and milk products", ["peanut", "dairy"]],
+  ["I'm lactose-intolerant", ["dairy"]],
+  ["no peanuts, dairy or gluten", ["peanut", "dairy", "gluten"]],
+  ["anda nahi khata", ["egg"]],
+  ["I am diabetic and allergic to sesame", ["sesame"]],
+])("%j is kept out of the food", (text, allergens) => {
+  expect(readLimits(text).avoid.allergens).toEqual(allergens);
+});
+
+// The word before the list is taken as the allergen and the real ones are lost, with no question.
+test.each<[string, string]>([
+  ["I'm allergic to both peanuts and soy", "peanut"],
+  ["allergic to all dairy", "dairy"],
+  ["alergic to peanuts", "peanut"],
+])("%j keeps %s out", (text, allergen) => {
+  expect(readLimits(text).avoid.allergens).toContain(allergen);
+});
+
+// Named in the message, but not read: Genie asks which allergy and stores nothing from this one.
+test.each(["मूंगफली की एलर्जी है", "peanut ki allergy hai", "allergy: peanuts"])(
+  "%j keeps peanut out",
+  (text) => {
+    expect(readLimits(text).avoid.allergens).toContain("peanut");
+  },
+);
+
+// The plural and the word "meat" are not recognised, so no diet is set.
+test.each(["we are jains", "i dont eat non veg", "we dont eat meat"])("%j sets a diet", (text) => {
+  const { avoid, wishes } = readLimits(text);
+  expect(avoid.diet ?? wishes.diet).toBeTruthy();
+});
+
+test("asking how spicy a dish is does not ask for a spicy one", () => {
+  expect(readLimits("is it very spicy?").wishes).toEqual({});
+});
+
+test.each<[string, Wishes]>([
+  ["dosa under 300", { max_price: 300 }],
+  ["dosa under 300 each", { max_price: 300, priceFor: "plate" }],
+  ["dosa under 500 total", { max_price: 500, priceFor: "cart" }],
+  ["spicy nahi, within 30 mins", { max_spice: 2, max_eta_minutes: 30 }],
+])("%j is read as a wish", (text, wishes) => {
+  expect(readLimits(text).wishes).toEqual(wishes);
+});
+
+test("newer wishes replace older ones of the same kind", () => {
+  const before = readLimits("something spicy under 300 each").wishes;
+  expect(addWishes(before, readLimits("less spicy").wishes)).toEqual({
+    max_price: 300,
+    priceFor: "plate",
+    max_spice: 2,
+  });
+  expect(addWishes(before, readLimits("under 500").wishes)).toEqual({
+    max_price: 500,
+    min_spice: 3,
+  });
 });
 
 test("the model can tighten a limit but not loosen or drop it", () => {
-  const { avoid, wishes } = readLimits("veg under 300 in 30 minutes, no peanuts");
-  const limits = { avoid, wishes };
+  const limits = readLimits("veg under 300 in 30 minutes, no peanuts");
   const loose = searchInput.parse({ query: "dosa", max_price: 900, diet: "nonveg" });
   expect(limitSearch(loose, limits)).toMatchObject({
     query: "dosa",
     max_price: 300,
     max_eta_minutes: 30,
     diet: "veg",
-    exclude_allergens: ["peanuts"],
+    exclude_allergens: ["peanut"],
   });
   const tight = searchInput.parse({ max_price: 150, diet: "jain" });
   expect(limitSearch(tight, limits)).toMatchObject({ max_price: 150, diet: "jain" });
 });
 
-test("a price covers everything the message adds, unless it is per plate", () => {
-  const forAll = readLimits("dosa under 300").wishes;
-  const each = readLimits("dosa under 300 each").wishes;
-  expect(wishProblem(dosa, 1, 0, forAll)).toBeNull();
-  expect(wishProblem(dosa, 2, 0, forAll)).toContain("₹400");
-  expect(wishProblem(dosa, 1, 150, forAll)).toContain("₹350");
-  expect(wishProblem(dosa, 2, 0, each)).toBeNull();
-  expect(wishProblem(dosa, 1, 0, readLimits("under 150 each").wishes)).toContain("₹200");
+const line = (dish_id: string, quantity: number, price: number) =>
+  ({ dish_id, quantity, price, line_total: quantity * price }) as CartView["items"][number];
+const cart = [line("dosa", 1, 200), line("coke", 1, 50)];
+
+/** Cart maximum for a ₹300 wish: adding 2, raising the dosa to 3, and swapping out the coke. */
+test.each<[string, Wishes["priceFor"], number, number, number]>([
+  ["for the request", undefined, 550, 350, 500],
+  ["each", "plate", 850, 950, 500],
+  ["total", "cart", 300, 300, 300],
+])("a price %s limits adding, raising and swapping", (_, priceFor, adding, raising, swapping) => {
+  const wishes: Wishes = { max_price: 300, ...(priceFor && { priceFor }) };
+  const same = { now: cart, before: cart };
+  expect(maxTotalAfter(wishes, { ...same, quantity: 2, rewrites: undefined })).toBe(adding);
+  expect(maxTotalAfter(wishes, { ...same, quantity: 3, rewrites: "dosa" })).toBe(raising);
+  expect(maxTotalAfter(wishes, { ...same, quantity: 1, rewrites: "coke" })).toBe(swapping);
 });
 
-test("a dish that is too slow is refused, and an unknown time is not", () => {
-  const { wishes } = readLimits("in 30 minutes");
-  expect(wishProblem(dosa, 1, 0, wishes)).toContain("35 minutes");
-  expect(wishProblem({ ...dosa, eta_minutes: null }, 1, 0, wishes)).toBeNull();
+test("dishes added by the same request count towards its price", () => {
+  const change = { quantity: 1, rewrites: undefined, now: cart, before: [] };
+  expect(maxTotalAfter({ max_price: 300 }, change)).toBe(300);
+  expect(maxTotalAfter({}, change)).toBeUndefined();
+});
+
+test("a cart change carries the user's limits", () => {
+  const limits = readLimits("veg under 300 in 30 minutes, not spicy, no peanuts");
+  const change = { quantity: 1, rewrites: undefined, now: [], before: [] };
+  expect(limitChange(limits, change)).toEqual({
+    diet: "veg",
+    exclude_allergens: ["peanut"],
+    max_total: 300,
+    max_eta_minutes: 30,
+    max_spice: 2,
+  });
 });

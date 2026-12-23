@@ -57,3 +57,11 @@ export function assertCancellable(times: OrderTimes, now: Date): void {
     );
   }
 }
+
+/** Counts the promised minutes down on the demo clock, so it reaches 0 when the food arrives. */
+export function minutesLeft(times: OrderTimes, etaMinutes: number, now: Date): number {
+  if (times.cancelledAt) return 0;
+  const seconds = Math.max(0, now.getTime() - times.placedAt.getTime()) / 1_000;
+  const share = 1 - seconds / STAGE_STARTS_AFTER_SECONDS.DELIVERED;
+  return Math.max(0, Math.ceil(etaMinutes * share));
+}

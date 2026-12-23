@@ -8,7 +8,8 @@ import { price } from "@/components/ui/food";
 import { failure, request, useAction } from "@/components/ui/request";
 import { Lines, useCart } from "@/features/cart/cart";
 import { Notes } from "@/features/catalogue/cards";
-import { Confirm, warning } from "./confirm";
+import { Confirm, Snapshot, warning } from "./confirm";
+import { sameCart } from "./snapshot";
 
 export function Checkout({ limits }: { limits: string }) {
   const { cart } = useCart();
@@ -63,6 +64,7 @@ export function Checkout({ limits }: { limits: string }) {
     </div>
   );
 }
+
 function Review({ limits, cart }: { limits: string; cart: CartView }) {
   const { busy: editing, update } = useCart();
   const [preview, setPreview] = useState<PreviewView | null>(null);
@@ -80,8 +82,8 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
           const { items, total, address, budget, restaurant, eta_minutes, notes } = result;
           update({ items, total, address, budget, restaurant, eta_minutes, notes });
         })
-        .catch((e) => {
-          if (active) setProblem(failure(e));
+        .catch((error) => {
+          if (active) setProblem(failure(error));
         });
     }, 0);
     return () => {
@@ -90,6 +92,7 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
     };
   }, [update]);
   const check = second ?? preview;
+  const changed = check && !sameCart(check, cart);
   return (
     <aside className="panel space-y-3">
       <h2>Before you say yes</h2>
@@ -113,15 +116,20 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
             <Check />
             Same price as the menu, no extra fees
           </p>
-          <Notes notes={cart.notes} />
+          <Notes notes={check.notes} />
         </>
       ) : (
         !problem && <p role="status">Checking your dishes…</p>
       )}
-      <p className="total">
-        Total <b>{price(cart.total)}</b>
-      </p>
-      {check && !error ? (
+      {second ? (
+        <Snapshot check={second} />
+      ) : (
+        <p className="total">
+          Total <b>{price(check?.total ?? cart.total)}</b>
+        </p>
+      )}
+      {changed && <p role="alert">Your order changed. Check it again.</p>}
+      {check && !error && !changed ? (
         <Confirm
           key={check.confirmation_id}
           check={check}
@@ -147,7 +155,7 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
         disabled={busy || editing}
         onClick={() => location.reload()}
       >
-        {second ? "No, let me change it" : "Check again"}
+        {second && !error && !changed ? "No, let me change it" : "Check again"}
       </button>
     </aside>
   );

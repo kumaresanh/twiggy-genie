@@ -31,12 +31,15 @@ const cream = "#fff8e8";
 const gold = "#de9a4a";
 const brown = "#7b4a2b";
 const red = "#c9431e";
+
 function disc(x: number, y: number, r: number, fill: string, rim = fill, width = 0) {
   return <circle cx={x} cy={y} r={r} fill={fill} stroke={rim} strokeWidth={width} />;
 }
+
 function cup(x: number, y: number, r: number, color: string) {
   return disc(x, y, r, color, "white", 3);
 }
+
 function bun(x: number, y: number, r: number) {
   return (
     <g>
@@ -46,6 +49,7 @@ function bun(x: number, y: number, r: number) {
     </g>
   );
 }
+
 // Pack a spiral into a few paths so a page of rice bowls stays small.
 function scatter(colors: string[], count: number, radius: number, size: number, grain = false) {
   const paths = colors.map(() => "");
@@ -62,6 +66,7 @@ function scatter(colors: string[], count: number, radius: number, size: number, 
     <path key={d} d={d} stroke={colors[i]} strokeWidth={size} strokeLinecap="round" />
   ));
 }
+
 function topping(name: string) {
   if (name.includes("Paneer"))
     return [
@@ -132,6 +137,7 @@ function topping(name: string) {
   if (name === "Jeera Rice" || name === "Lemon Rice") return scatter([brown], 16, 30, 3, true);
   return null;
 }
+
 function meal(name: string) {
   const grains = rice[name],
     sauce = curry[name];
@@ -367,6 +373,7 @@ function meal(name: string) {
       return null;
   }
 }
+
 export function DishArt({ name }: { name: string }) {
   const base = baseName(name);
   const onLeaf = /Dosa|Idli|Medu/.test(base);

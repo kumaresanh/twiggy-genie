@@ -2,9 +2,11 @@ import Link from "next/link";
 import { DishArt } from "@/components/ui/dish-art";
 import { price } from "@/components/ui/food";
 import { Again } from "@/features/cart/cart";
-import { date, stage } from "@/features/orders/timing";
+import { date, finished, stage } from "@/features/orders/timing";
 import { customer } from "@/server/viewer";
+
 export const metadata = { title: "Your orders" };
+
 export default async function Page() {
   const { commerce, userId } = await customer("/orders");
   const { orders } = await commerce.listOrders(userId);
@@ -16,35 +18,35 @@ export default async function Page() {
           No orders yet. <Link href="/">See restaurants</Link>
         </p>
       )}
-      {orders.map((o) => {
-        const ended = o.status === "CANCELLED" || o.status === "DELIVERED";
+      {orders.map((order) => {
+        const ended = finished(order.status);
         return (
-          <article key={o.order_id} className="panel order">
-            <DishArt name={o.items[0]?.name ?? ""} />
+          <article key={order.order_id} className="panel order">
+            <DishArt name={order.items[0]?.name ?? ""} />
             <div>
-              <b>{o.restaurant.name}</b>
-              <p>{o.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
+              <b>{order.restaurant.name}</b>
+              <p>{order.items.map((item) => `${item.quantity} × ${item.name}`).join(", ")}</p>
               <p className="text-muted">
-                {date(o.placed_at)}, {price(o.total)}
+                {date(order.placed_at)}, {price(order.total)}
               </p>
             </div>
             <span
               className={
                 "rounded-full px-3 py-0.5 text-sm font-semibold " +
-                (o.status === "CANCELLED"
+                (order.status === "CANCELLED"
                   ? "bg-chillitint text-chilli"
                   : ended
                     ? "bg-leaftint text-leaf"
-                    : "bg-mangotint")
+                    : "bg-lilac")
               }
             >
-              {stage[o.status]}
+              {stage[order.status]}
             </span>
             <p>
-              <Link className="btn secondary" href={`/orders/${o.order_id}`}>
+              <Link className="btn secondary" href={`/orders/${order.order_id}`}>
                 {ended ? "Details" : "Track"}
               </Link>
-              {ended && <Again id={o.order_id} />}
+              {ended && <Again id={order.order_id} />}
             </p>
           </article>
         );

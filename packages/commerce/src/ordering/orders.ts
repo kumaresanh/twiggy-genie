@@ -1,6 +1,7 @@
 import {
   assertCancellable,
   DomainError,
+  minutesLeft,
   type OrderView,
   orderStatus,
   orderTimeline,
@@ -41,6 +42,7 @@ async function selectOrders(db: Database, where: SQL | undefined, now: Date): Pr
     total: order.total,
     address: order.address,
     eta_minutes: order.etaMinutes,
+    minutes_left: minutesLeft(order, order.etaMinutes, now),
     placed_at: order.placedAt.toISOString(),
     timeline: orderTimeline(order, now).map((entry) => ({ ...entry, at: entry.at.toISOString() })),
   }));

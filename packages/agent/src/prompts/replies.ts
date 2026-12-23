@@ -1,9 +1,11 @@
-import type { OrderView, PlaceOrderView, SearchView } from "@twiggy/core";
+import type { CartView, OrderView, PlaceOrderView, SearchView } from "@twiggy/core";
 import type { Unclear } from "../policy/clarify.ts";
 
 /** Sentences written by code, for moments that must be right every time. */
 
-export const BROKEN = "Something went wrong on our side. Your cart is safe. Please try again.";
+export const BROKEN =
+  "Something went wrong on our side. Please look at your cart and orders, then try again.";
+export const CUT_OFF = "Sorry, I was cut off there. Ask me again if something is missing.";
 export const CHECK_ORDERS =
   "I could not confirm that order. Please look at your orders before trying again.";
 export const NOT_ORDERED =
@@ -23,6 +25,7 @@ export const QUESTION: Record<Unclear, string> = {
     "What are you in the mood for: something spicy, something light, or a cuisine like Chinese or South Indian?",
   nothing_to_change:
     "Your cart is empty, so I am not sure what to change. Which dish would you like?",
+  which_allergy: "I want to get your allergy right. Which food should I leave out?",
 };
 
 export const STALE = {
@@ -51,3 +54,35 @@ export function askAgain(
 
 export const notPlaced = (reason: string) => `Nothing was ordered. ${reason}`;
 export const notReady = (reason: string) => `This cart cannot be ordered yet. ${reason}`;
+
+export const quantityChanged = (name: string, quantity: number) =>
+  `Done, ${quantity} × ${name} now.`;
+export const ADDED = "Added that one.";
+export const usual = (restaurant: string) => `Your usual from ${restaurant}.`;
+
+const PROGRESS: Record<OrderView["status"], string> = {
+  PLACED: "is waiting for the restaurant",
+  ACCEPTED: "was accepted by the restaurant",
+  PREPARING: "is being cooked",
+  OUT_FOR_DELIVERY: "is on the way",
+  DELIVERED: "was delivered",
+  CANCELLED: "is cancelled",
+};
+export function statusOf({ restaurant, status, minutes_left }: OrderView): string {
+  const left = minutes_left > 0 ? ` About ${minutes_left} minutes left.` : "";
+  return `Your order from ${restaurant.name} ${PROGRESS[status]}.${left}`;
+}
+
+export const NO_ORDERS = "You have no orders yet. Tell me what you would like to eat.";
+export const NOTHING_TO_CANCEL =
+  "No such order can be cancelled now. An order can be cancelled until cooking starts.";
+export const whichOrder = (orders: OrderView[]) =>
+  `Which order should I cancel: ${orders
+    .map(({ restaurant, total }) => `${restaurant.name} (${rupees(total)})`)
+    .join(" or ")}?`;
+
+export function cart({ restaurant, items, total }: CartView): string {
+  if (!restaurant || items.length === 0) return "Your cart is empty. What would you like to eat?";
+  const dishes = items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
+  return `Your cart from ${restaurant.name}: ${dishes}. The total is ${rupees(total)}. Say "place the order" when you are ready.`;
+}

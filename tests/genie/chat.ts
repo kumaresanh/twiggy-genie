@@ -1,30 +1,35 @@
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { createGenie, type GenieReply, NEW_CONVERSATION } from "@twiggy/agent";
 import type { GenieMessage } from "@twiggy/agent/messages";
 import { newUser, type Twiggy } from "../contract/harness.ts";
-import { type Move, scriptedModel } from "./scripted-model.ts";
 
 type ToolPart = Extract<GenieMessage["parts"][number], { type: `tool-${string}` }>;
 
-/** One chat between a new user and Genie, through the real MCP server and database. */
-export async function startChat(twiggy: Twiggy, profile: Record<string, unknown> = {}) {
+/** One chat between a new user and Genie, through the real MCP server and database. Also used by evals. */
+export async function startChat(
+  twiggy: Twiggy,
+  model: LanguageModelV4,
+  profile: Record<string, unknown> = {},
+  replyWithinMs?: number,
+) {
   const { commerce, endpoint, clock } = twiggy;
   const { token } = await newUser(commerce, profile);
   const owner = await commerce.resolveAccessToken(token);
   if (!owner) throw new Error("The test user has no token.");
   const { userId } = owner;
-  const { model, moves, calls } = scriptedModel();
-  const genie = createGenie(model, () => new Date(Date.now() + clock.offsetMs));
+  const genie = createGenie(model, {
+    now: () => new Date(Date.now() + clock.offsetMs),
+    ...(replyWithinMs !== undefined && { replyWithinMs }),
+  });
   const history: GenieMessage[] = [];
   let state = NEW_CONVERSATION;
 
   return {
     userId,
-    calls,
     get state() {
       return state;
     },
-    async say(text: string, ...script: Move[]) {
-      moves.push(...script);
+    async say(text: string) {
       const { city, diet, allergens, budget } = await commerce.getProfile(userId);
       const customer = { city, diet, allergens, budget };
       let reply: GenieReply | undefined;
@@ -42,7 +47,6 @@ export async function startChat(twiggy: Twiggy, profile: Record<string, unknown>
         // Reading to the end is what a browser does.
       }
       if (!reply) throw new Error("The stream ended without a reply.");
-      moves.length = 0;
       state = reply.state;
       history.push(
         { id: crypto.randomUUID(), role: "user", parts: [{ type: "text", text }] },

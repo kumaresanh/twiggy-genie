@@ -20,7 +20,7 @@ test("asks again only above the limits, not at them", () => {
 });
 
 test.each([0, -1, 1.5, 51, Number.NaN])("quantity %s is refused", (quantity) => {
-  expect(() => assertQuantity(quantity)).toThrow("whole number from 1 to 50");
+  expect(() => assertQuantity(quantity)).toThrow("1 to 50 of the same dish");
 });
 
 test("quantities at the edges are accepted", () => {

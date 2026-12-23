@@ -1,6 +1,14 @@
 import { type Database, schema } from "@twiggy/database";
 import { sql } from "drizzle-orm";
 
+/** Changes one user can make in a minute, over REST and MCP together. Far above normal use. */
+export const CHANGES = { limit: 300, windowMs: 60_000 };
+
+/** Vercel sets this header itself, so a visitor cannot choose the address. */
+export function addressOf(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+}
+
 /** Counts in Postgres, so the limit holds across server instances. Returns false when it is used up. */
 export async function withinLimit(
   db: Database,

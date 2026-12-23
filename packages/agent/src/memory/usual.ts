@@ -13,7 +13,7 @@ export function usualOrder(newestFirst: OrderView[]): Usual | null {
   const kept = newestFirst.filter((order) => order.status !== "CANCELLED");
   const repeats = Map.groupBy(kept, ({ items }) =>
     items
-      .map((item) => item.dish_id)
+      .map((item) => `${item.quantity} ${item.dish_id}`)
       .sort()
       .join(),
   );

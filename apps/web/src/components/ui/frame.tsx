@@ -42,7 +42,14 @@ function Address({ city, address }: { city: City; address: string | null }) {
     );
   return (
     <>
-      <button type="button" className="address" onClick={() => setOpen(true)}>
+      <button
+        type="button"
+        className="address"
+        onClick={(event) => {
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
+      >
         {content}
       </button>
       {open && (
@@ -53,23 +60,23 @@ function Address({ city, address }: { city: City; address: string | null }) {
               Restaurants and delivery times change with your address.
             </p>
             {error && <p role="alert">{error}</p>}
-            {CITIES.map((c) => (
+            {CITIES.map((place) => (
               <button
-                key={c}
+                key={place}
                 type="button"
                 className="flex w-full items-center gap-3 rounded-lg p-3 hover:bg-lilac aria-pressed:bg-lilac"
-                aria-pressed={city === c}
+                aria-pressed={city === place}
                 disabled={busy}
                 onClick={() =>
                   run(async () => {
-                    await chooseCity(c);
+                    await chooseCity(place);
                     location.assign("/");
                   })
                 }
               >
                 <MapPin />
-                {c}
-                {city === c && <Check />}
+                {place}
+                {city === place && <Check />}
               </button>
             ))}
           </div>
@@ -78,12 +85,14 @@ function Address({ city, address }: { city: City; address: string | null }) {
     </>
   );
 }
+
 const nav = [
   ["/", "Home", House],
   ["/chat", "Genie", MessageCircle],
   ["/orders", "Orders", ReceiptText],
   ["/profile", "You", User],
 ] as const;
+
 function Navigation({ mobile = false }: { mobile?: boolean }) {
   const path = usePathname();
   return (
@@ -102,6 +111,7 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
     </nav>
   );
 }
+
 export function Header(props: { city: City; address: string | null }) {
   const query = useSearchParams().get("q") ?? "";
   return (
@@ -137,12 +147,13 @@ export function Header(props: { city: City; address: string | null }) {
     </header>
   );
 }
+
 export function Phone() {
   const path = usePathname();
   return (
     <>
       <Navigation mobile />
-      <Bag key={path} mobile />
+      {path !== "/chat" && <Bag key={path} mobile />}
     </>
   );
 }

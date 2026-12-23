@@ -1,7 +1,7 @@
 import type { CartView, MenuView, OrderView, SearchView } from "@twiggy/core";
 import type { Avoid, Wishes } from "../policy/limits.ts";
 
-/** A dish the user has been shown. Genie can add only these, so an invented id goes nowhere. */
+/** A dish from a real result in this chat. Genie can add only these, so an invented id goes nowhere. */
 export interface KnownDish {
   dish_id: string;
   name: string;
@@ -18,8 +18,12 @@ export interface ConversationState {
   /** Confirmation id of the preview the user can say yes to. Any other answer removes it. */
   waitingFor: string | null;
   known: KnownDish[];
-  /** The dishes of the latest search or menu, so "the second one" has a meaning. */
+  /** The dishes of the latest search in the order the page lists them, for "the second one". */
   shown: string[];
+  /** The user asked to cancel, and Genie still has to learn which order. */
+  cancelling: boolean;
+  /** A dish did not go in because the cart holds another restaurant's food. */
+  replacing: boolean;
 }
 
 export const NEW_CONVERSATION: ConversationState = {
@@ -28,6 +32,8 @@ export const NEW_CONVERSATION: ConversationState = {
   waitingFor: null,
   known: [],
   shown: [],
+  cancelling: false,
+  replacing: false,
 };
 
 const MAX_KNOWN = 80;

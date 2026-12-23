@@ -2,6 +2,7 @@ import type { Commerce } from "@twiggy/commerce";
 import { DomainError } from "@twiggy/core";
 import { z } from "zod";
 import { isDomainError } from "./domain-error";
+import { CHANGES, withinLimit } from "./rate-limit";
 import { services } from "./services";
 
 function statusOf({ code }: DomainError): number {
@@ -36,11 +37,16 @@ export async function readBody<Schema extends z.ZodType>(
   return schema.parse(body);
 }
 
+interface RouteOptions {
+  /** Only a login counts, so a leaked token cannot create more tokens or change the address. */
+  loginOnly?: boolean;
+}
+
 /** The web app sends a login cookie. Scripts can send the same bearer token they use for MCP. */
-async function userIdOf(request: Request): Promise<string | null> {
+async function userIdOf(request: Request, { loginOnly }: RouteOptions): Promise<string | null> {
   const { auth, commerce } = await services();
   const bearer = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
-  if (bearer) return (await commerce.resolveAccessToken(bearer))?.userId ?? null;
+  if (bearer && !loginOnly) return (await commerce.resolveAccessToken(bearer))?.userId ?? null;
   const session = await auth.api.getSession({ headers: request.headers });
   return session?.user.id ?? null;
 }
@@ -55,12 +61,19 @@ interface UserRequest<Params> {
 /** A route for one signed-in user. */
 export function userRoute<Params = unknown>(
   handler: (context: UserRequest<Params>) => Promise<unknown>,
+  options: RouteOptions = {},
 ) {
   return (request: Request, { params }: { params: Promise<Params> }) =>
     respond(async () => {
-      const userId = await userIdOf(request);
-      if (!userId) return problem(401, "UNAUTHENTICATED", "Log in, or send a bearer token.");
-      const { commerce } = await services();
+      const userId = await userIdOf(request, options);
+      if (!userId) {
+        const how = options.loginOnly ? "Log in first." : "Log in, or send a bearer token.";
+        return problem(401, "UNAUTHENTICATED", how);
+      }
+      const { commerce, db } = await services();
+      const mayGoOn =
+        request.method === "GET" || (await withinLimit(db, `changes:${userId}`, CHANGES));
+      if (!mayGoOn) return problem(429, "RATE_LIMITED", "Too many changes. Wait a minute.");
       return handler({ request, params: await params, userId, commerce });
     });
 }

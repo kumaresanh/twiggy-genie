@@ -6,9 +6,9 @@ import { useState } from "react";
 import { Modal } from "@/components/ui/dialog";
 import { DishArt } from "@/components/ui/dish-art";
 import { price, spice } from "@/components/ui/food";
-import { Add, Stepper, useCart } from "@/features/cart/cart";
+import { Add, Stepper, useCartActions } from "@/features/cart/cart";
 import { CartPanel } from "@/features/cart/panel";
-import { Mark, Rating, tint } from "./cards";
+import { Allergens, Mark, Rating, tint } from "./cards";
 import { groupMenu } from "./groups";
 
 type MenuData = Awaited<ReturnType<Commerce["getMenu"]>>;
@@ -26,7 +26,7 @@ function DishPopup({
   close: () => void;
 }) {
   const [count, setCount] = useState(1);
-  const { busy, error, add } = useCart();
+  const { busy, error, add } = useCartActions();
   const allergens = dish.allergens.join(", ").replaceAll("_", " ");
   return (
     <Modal title={dish.name} close={close}>
@@ -78,19 +78,26 @@ function DishPopup({
     </Modal>
   );
 }
-function open(dish: Item) {
-  history.pushState({ fromMenu: true }, "", `?dish=${dish.dish_id}`);
+
+function open(dish: Item, button: HTMLButtonElement) {
+  button.focus({ preventScroll: true });
+  const url = new URL(location.href);
+  url.searchParams.set("dish", dish.dish_id);
+  history.pushState({ fromMenu: true }, "", url);
 }
+
 function close() {
-  if (history.state?.fromMenu) history.back();
-  else history.replaceState(null, "", location.pathname);
+  if (history.state?.fromMenu) return history.back();
+  const url = new URL(location.href);
+  url.searchParams.delete("dish");
+  history.replaceState(null, "", url);
 }
 
 export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
   const [filter, setFilter] = useState("");
   const { groups, blocked } = groupMenu(menu.dishes, filter);
   const id = useSearchParams().get("dish");
-  const selected = menu.dishes.find((d) => d.dish_id === id);
+  const selected = menu.dishes.find((dish) => dish.dish_id === id);
   return (
     <>
       <div className="stickybar border-y border-line">
@@ -127,8 +134,8 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
                 className="drawing"
                 aria-label={`About ${name}`}
                 style={tint(menu.restaurant.cuisine)}
-                onClick={() => {
-                  if (versions[0]) open(versions[0]);
+                onClick={(event) => {
+                  if (versions[0]) open(versions[0], event.currentTarget);
                 }}
               >
                 <DishArt name={name} />
@@ -136,16 +143,19 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
               <div>
                 <h3>{name}</h3>
                 <ul>
-                  {versions.map((d) => (
-                    <li key={d.dish_id}>
-                      <Mark kind={d.veg_type} />
-                      <button type="button" onClick={() => open(d)}>
-                        {d.name.match(/\((.+)\)/)?.[1] ?? "Standard"}
+                  {versions.map((dish) => (
+                    <li key={dish.dish_id}>
+                      <Mark kind={dish.veg_type} />
+                      <button type="button" onClick={(event) => open(dish, event.currentTarget)}>
+                        {dish.name.match(/\((.+)\)/)?.[1] ?? "Standard"}
                       </button>
-                      <span className="heat text-muted">{spice[d.spice_level]}</span>
-                      <Rating value={d.rating} />
-                      <b className="money">{price(d.price)}</b>
-                      <Add dish={d} />
+                      <span className="heat text-muted">
+                        {spice[dish.spice_level]}
+                        <Allergens values={dish.allergens} />
+                      </span>
+                      <Rating value={dish.rating} />
+                      <b className="money">{price(dish.price)}</b>
+                      <Add dish={dish} />
                     </li>
                   ))}
                 </ul>
@@ -166,14 +176,14 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
                 </span>
               </summary>
               <ul>
-                {blocked.map((d) => (
-                  <li key={d.dish_id}>
-                    <Mark kind={d.veg_type} />
-                    <button type="button" onClick={() => open(d)}>
-                      {d.name}
+                {blocked.map((dish) => (
+                  <li key={dish.dish_id}>
+                    <Mark kind={dish.veg_type} />
+                    <button type="button" onClick={(event) => open(dish, event.currentTarget)}>
+                      {dish.name}
                     </button>
-                    <span className="text-chilli">{d.blocked_reason}</span>
-                    <b className="money">{price(d.price)}</b>
+                    <span className="text-chilli">{dish.blocked_reason}</span>
+                    <b className="money">{price(dish.price)}</b>
                   </li>
                 ))}
               </ul>

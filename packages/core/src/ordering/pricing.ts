@@ -15,7 +15,7 @@ export function assertQuantity(quantity: number): void {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
     throw new DomainError(
       "INVALID_QUANTITY",
-      `Quantity must be a whole number from 1 to ${MAX_QUANTITY}.`,
+      `One order can have 1 to ${MAX_QUANTITY} of the same dish, in whole numbers.`,
     );
   }
 }

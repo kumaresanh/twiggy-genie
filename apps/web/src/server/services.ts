@@ -10,6 +10,8 @@ interface Services {
   mcp: ReturnType<typeof createMcpEndpoint>;
   auth: Auth;
   genie: ReturnType<typeof createGenie>;
+  /** Searches, takes a pick from the list and orders, all in code. */
+  genieWithoutAi: ReturnType<typeof createGenie>;
 }
 
 async function start(): Promise<Services> {
@@ -24,6 +26,7 @@ async function start(): Promise<Services> {
     mcp: createMcpEndpoint(commerce),
     auth: createAuth(db),
     genie: createGenie(withFallback(availableModels({ groq, google }))),
+    genieWithoutAi: createGenie(withFallback([])),
   };
 }
 
@@ -31,6 +34,13 @@ const shared = globalThis as { twiggyServices?: Promise<Services> };
 
 /** Started by the first request, then shared. On globalThis so a dev reload keeps the connection. */
 export function services(): Promise<Services> {
-  shared.twiggyServices ??= start();
+  if (!shared.twiggyServices) {
+    const starting = start();
+    shared.twiggyServices = starting;
+    // A database that was away for a moment must not keep the site down.
+    starting.catch(() => {
+      if (shared.twiggyServices === starting) delete shared.twiggyServices;
+    });
+  }
   return shared.twiggyServices;
 }

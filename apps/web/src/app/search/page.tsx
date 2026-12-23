@@ -1,18 +1,22 @@
 import { Restaurants, Results } from "@/features/catalogue/cards";
-import { catalogue, field, type Query } from "@/server/viewer";
+import { catalogueVisitor } from "@/features/catalogue/visitor";
+import { field, type Query } from "@/server/viewer";
 
 export const metadata = { title: "Search" };
+
 export default async function Search({ searchParams }: { searchParams: Query }) {
   const q = field((await searchParams).q)
     .trim()
     .slice(0, 200);
-  const { reader, commerce } = await catalogue();
+  const { reader, commerce } = await catalogueVisitor(
+    q ? `/search?q=${encodeURIComponent(q)}` : "/search",
+  );
   const [result, places] = await Promise.all([
     commerce.searchRestaurants(reader, { query: q, limit: 20 }),
     commerce.listRestaurants(reader),
   ]);
-  const restaurants = places.filter((r) =>
-    [r.name, r.cuisine].some((s) => s.toLowerCase().includes(q.toLowerCase())),
+  const restaurants = places.filter((place) =>
+    [place.name, place.cuisine].some((value) => value.toLowerCase().includes(q.toLowerCase())),
   );
   return (
     <div className="wrap">

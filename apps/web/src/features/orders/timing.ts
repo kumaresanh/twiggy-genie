@@ -7,11 +7,38 @@ export const stage: Record<OrderStatus, string> = {
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
 };
-export function nextDelay(order: Pick<OrderView, "timeline" | "status">, now: number) {
-  if (order.status === "CANCELLED" || order.status === "DELIVERED") return null;
-  const next = order.timeline.find((entry) => !entry.reached);
-  return next ? Math.max(0, Date.parse(next.at) - now) : null;
+
+export function finished(status: OrderStatus) {
+  return status === "CANCELLED" || status === "DELIVERED";
 }
+
+export function followOrder(
+  id: string,
+  receive: (order: OrderView, changed: boolean) => void,
+  disconnected: (closed: boolean) => void,
+) {
+  const source = new EventSource(`/api/orders/${id}/events`);
+  let previous: OrderStatus | undefined;
+
+  function close() {
+    if (!source.onmessage) return;
+    source.onmessage = null;
+    source.onerror = null;
+    source.close();
+  }
+
+  source.onerror = () => disconnected(source.readyState === EventSource.CLOSED);
+  source.onmessage = ({ data }) => {
+    const order: OrderView = JSON.parse(data);
+    // The first event catches up an old card. Reconnects may repeat the last stage.
+    const changed = previous !== undefined && previous !== order.status;
+    previous = order.status;
+    if (finished(order.status)) close();
+    receive(order, changed);
+  };
+  return close;
+}
+
 export function date(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", {
     day: "numeric",

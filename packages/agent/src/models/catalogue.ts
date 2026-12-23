@@ -19,7 +19,7 @@ interface ModelEntry {
  * used up. Prices read on 23 Dec 2026 from console.groq.com/docs/models and
  * ai.google.dev/gemini-api/docs/pricing.
  */
-export const MODELS: readonly ModelEntry[] = [
+const MODELS: readonly ModelEntry[] = [
   { id: "openai/gpt-oss-120b", provider: "groq", price: { input: 0.33, output: 0.71 } },
   { id: "gemini-3.5-flash-lite", provider: "google", price: { input: 0.3, output: 2.5 } },
   { id: "openai/gpt-oss-20b", provider: "groq", price: { input: 0.17, output: 0.36 } },

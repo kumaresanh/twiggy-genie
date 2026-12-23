@@ -3,18 +3,51 @@ import { price } from "../../components/ui/food.ts";
 import { stage } from "../orders/timing.ts";
 
 type Part = GenieMessage["parts"][number];
-type Step = Extract<Part, { type: `tool-${keyof GenieTools}` }>;
+export type Step = Extract<Part, { type: `tool-${keyof GenieTools}` }>;
+
 function steps(message: GenieMessage) {
-  return message.parts.filter((p): p is Step => p.type.startsWith("tool-"));
+  return message.parts.filter((part): part is Step => part.type.startsWith("tool-"));
 }
+
 export function textOf(message?: GenieMessage) {
   return (
     message?.parts
-      .filter((p) => p.type === "text")
-      .map((p) => p.text)
-      .join("") ?? ""
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("\n\n") ?? ""
   );
 }
+
+const inputLabels: Record<string, string> = {
+  query: "Search",
+  cuisine: "Cuisine",
+  veg: "Vegetarian only",
+  diet: "Diet",
+  max_price: "Price up to",
+  max_total: "Total up to",
+  min_rating: "Rating from",
+  max_eta_minutes: "Minutes to deliver",
+  min_spice: "Spice from",
+  max_spice: "Spice up to",
+  quantity: "Quantity",
+  replace_cart: "Replace cart",
+  limit: "Restaurant limit",
+};
+
+export function inputLines(input: Step["input"]) {
+  return Object.entries(input ?? {}).flatMap(([key, value]) => {
+    const label = inputLabels[key];
+    if (!label) return [];
+    if (typeof value === "boolean") return [`${label} · ${value ? "Yes" : "No"}`];
+    if (typeof value === "number") {
+      const amount = key === "max_price" || key === "max_total";
+      return [`${label} · ${amount ? price(value) : value}`];
+    }
+    if (typeof value !== "string" || !value.trim()) return [];
+    return [`${label} · ${value.trim().replaceAll("_", " ")}`];
+  });
+}
+
 export function trace(part: Step) {
   if (part.state === "output-error") return `Stopped. ${part.errorText}`;
   if (part.state === "output-denied") return "This step was declined.";
@@ -22,17 +55,18 @@ export function trace(part: Step) {
   switch (part.type) {
     case "tool-search_restaurants": {
       const { restaurants, hidden_by_restrictions: hidden, match } = part.output;
-      const count = restaurants.reduce((n, r) => n + r.dishes.length, 0);
+      const count = restaurants.reduce((total, restaurant) => total + restaurant.dishes.length, 0);
       const amount = part.input.max_price;
       const limit = amount ? ` up to ${price(amount)}` : "";
-      return `Found ${count} ${match === "alternatives" ? "alternative " : ""}${count === 1 ? "dish" : "dishes"}${limit}, hid ${hidden} for diet or allergies`;
+      const excluded = hidden > 0 ? `, hid ${hidden} for diet or allergies` : "";
+      return `Found ${count} ${match === "alternatives" ? "alternative " : ""}${count === 1 ? "dish" : "dishes"}${limit}${excluded}`;
     }
     case "tool-get_menu":
       return `Checked ${part.output.dishes.length} dishes at ${part.output.restaurant.name}`;
     case "tool-add_to_cart":
       return (
         "Added " +
-        (part.output.items.find((i) => i.dish_id === part.input.dish_id)?.name ?? "a dish")
+        (part.output.items.find((item) => item.dish_id === part.input.dish_id)?.name ?? "a dish")
       );
     case "tool-update_cart_item":
       return part.input.quantity ? `Changed quantity to ${part.input.quantity}` : "Removed a dish";
@@ -52,27 +86,28 @@ export function trace(part: Step) {
       return `Found ${part.output.orders.length} past orders`;
   }
 }
+
 export function summary(message: GenieMessage) {
   const calls = steps(message);
-  const results = calls.filter((p) => p.state === "output-available");
-  const search = results.findLast((p) => p.type === "tool-search_restaurants")?.output;
+  const results = calls.filter((part) => part.state === "output-available");
+  const search = results.findLast((part) => part.type === "tool-search_restaurants")?.output;
   const last = results.findLast(
-    (p) => p.type === "tool-preview_order" || p.type === "tool-place_order",
+    (part) => part.type === "tool-preview_order" || part.type === "tool-place_order",
   );
   const preview = last?.type === "tool-preview_order" ? last.output : null;
   const placed = last?.type === "tool-place_order" ? last.output : null;
-  const cart = results.findLast((p) => "items" in p.output && "budget" in p.output);
-  const change = calls.findLast((p) =>
+  const cart = results.findLast((part) => "items" in part.output && "budget" in part.output);
+  const change = calls.findLast((part) =>
     [
       "tool-add_to_cart",
       "tool-update_cart_item",
       "tool-place_order",
       "tool-preview_order",
-    ].includes(p.type),
+    ].includes(part.type),
   );
   return {
     calls,
-    search,
+    search: last ? undefined : search,
     preview,
     placed,
     valid: change === last,

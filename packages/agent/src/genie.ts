@@ -1,38 +1,22 @@
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import type { OrderView } from "@twiggy/core";
-import {
-  createUIMessageStream,
-  generateId,
-  isStepCount,
-  type ModelMessage,
-  streamText,
-  toUIMessageStream,
-  type UIMessageStreamWriter,
-} from "ai";
+import { createUIMessageStream, generateId } from "ai";
+import { changeQuantity, placeOrder, preview, type Work, write } from "./actions.ts";
+import { askModel, textOf, type Usage } from "./ask-model.ts";
 import { type ConversationState, dishesInOrder, remember } from "./memory/state.ts";
-import { type Usual, usualOrder } from "./memory/usual.ts";
+import { usualOrder } from "./memory/usual.ts";
 import type { GenieMessage, GenieMetadata } from "./messages.ts";
-import { type Unclear, whatIsUnclear } from "./policy/clarify.ts";
+import { whatIsUnclear } from "./policy/clarify.ts";
 import { asksToOrder, readConsent } from "./policy/consent.ts";
-import { addAvoid, addWishes, limitAvoid, limitSearch, readLimits } from "./policy/limits.ts";
-import { factsFor, type GenieCustomer } from "./prompts/facts.ts";
-import { INSTRUCTIONS } from "./prompts/instructions.ts";
+import { addAvoid, addWishes, readLimits } from "./policy/limits.ts";
+import { asksToCancel, mayCancel, mayReplaceCart, ordersMeant } from "./policy/permission.ts";
+import type { GenieCustomer } from "./prompts/facts.ts";
 import * as replies from "./prompts/replies.ts";
-import {
-  connectTwiggy,
-  type InputOf,
-  type OutputOf,
-  Refusal,
-  type ToolName,
-  type Twiggy,
-} from "./tools/connection.ts";
-import { createToolbox, type Turn } from "./tools/toolbox.ts";
+import { connectTwiggy } from "./tools/connection.ts";
+import type { Turn } from "./tools/toolbox.ts";
+import { answerWithoutModel } from "./without-model.ts";
 
-/** Search, menu, change, preview and answer fit in this. It also ends any loop. */
-const MAX_STEPS = 7;
-const TURN_TIMEOUT_MS = 50_000;
-const HISTORY_LENGTH = 8;
-const PLAIN_SEARCH_RESULTS = 3;
+const REPLY_WITHIN_MS = 50_000;
 
 export interface GenieRequest {
   text: string;
@@ -52,22 +36,25 @@ export interface GenieReply {
   toolCalls: number;
 }
 
-type Writer = UIMessageStreamWriter<GenieMessage>;
-
-/** One model call after another, added up for the message and the evaluation report. */
-interface Usage {
-  model: string | null;
-  inputTokens: number;
-  outputTokens: number;
+interface GenieOptions {
+  now?: () => Date;
+  replyWithinMs?: number;
 }
+
+/** What the last reply left open. It holds for one message only. */
+type Pending = Pick<ConversationState, "waitingFor" | "cancelling" | "replacing">;
 
 /**
  * Answers one message. Code decides what needs no judgement: whether the user agreed, which limits
  * apply, and that every cart change ends in a preview. The model decides what to search, choose and
  * say.
  */
-export function createGenie(model: LanguageModelV4, now: () => Date = () => new Date()) {
+export function createGenie(
+  model: LanguageModelV4,
+  { now = () => new Date(), replyWithinMs = REPLY_WITHIN_MS }: GenieOptions = {},
+) {
   return function reply(request: GenieRequest) {
+    const { text, customer } = request;
     const startedAt = performance.now();
     const state = structuredClone(request.state);
     const usage: Usage = { model: null, inputTokens: 0, outputTokens: 0 };
@@ -76,19 +63,38 @@ export function createGenie(model: LanguageModelV4, now: () => Date = () => new 
     return createUIMessageStream<GenieMessage>({
       execute: async ({ writer }) => {
         writer.write({ type: "start", messageId: generateId() });
-        const twiggy = await connectTwiggy(request.fetch);
+        // Withdrawn before anything can fail: only this message can answer the last reply.
+        const { waitingFor, cancelling, replacing } = state;
+        Object.assign(state, { waitingFor: null, cancelling: false, replacing: false });
+        const consent = waitingFor && readConsent(text);
         try {
-          await answer({ request, state, twiggy, writer, usage, model, now });
-        } finally {
-          toolCalls = twiggy.calls;
-          await twiggy.close();
+          if (consent === "no") {
+            write(writer, replies.NOT_ORDERED);
+          } else {
+            const giveUp = AbortSignal.timeout(replyWithinMs);
+            const twiggy = await connectTwiggy(request.fetch);
+            const work: Work = { text, budget: customer.budget, state, twiggy, writer };
+            try {
+              if (waitingFor && consent === "yes") await placeOrder(work, waitingFor);
+              else {
+                const ask = { model, now: now(), giveUp, usage };
+                await answer(work, { waitingFor, cancelling, replacing }, request, ask);
+              }
+            } finally {
+              toolCalls = twiggy.calls;
+              await twiggy.close();
+            }
+          }
+        } catch (error) {
+          console.error("Genie failed:", error);
+          write(writer, replies.BROKEN);
         }
         const latencyMs = Math.round(performance.now() - startedAt);
         const messageMetadata: GenieMetadata = { ...usage, latencyMs };
         writer.write({ type: "finish", messageMetadata });
       },
       onError: (error) => {
-        console.error("Genie failed:", error);
+        console.error("Genie's reply was not saved:", error);
         return replies.BROKEN;
       },
       onEnd: ({ responseMessage: message }) => request.onReply({ message, state, toolCalls }),
@@ -96,221 +102,71 @@ export function createGenie(model: LanguageModelV4, now: () => Date = () => new 
   };
 }
 
-interface Work {
-  request: GenieRequest;
-  state: ConversationState;
-  twiggy: Twiggy;
-  writer: Writer;
-  usage: Usage;
-  model: LanguageModelV4;
-  now: () => Date;
-}
-
-async function answer(work: Work): Promise<void> {
-  const { request, state, twiggy, writer } = work;
-  const { text } = request;
-
-  const { waitingFor } = state;
-  const consent = readConsent(text);
-  state.waitingFor = null;
-  if (waitingFor && consent === "yes") return placeOrder(work, waitingFor);
-  if (waitingFor && consent === "no") return write(writer, replies.NOT_ORDERED);
-
+/** Everything that is not a yes or a no to a preview. */
+async function answer(
+  work: Work,
+  pending: Pending,
+  { history, customer }: GenieRequest,
+  ask: { model: LanguageModelV4; now: Date; giveUp: AbortSignal; usage: Usage },
+): Promise<void> {
+  const { text, state, twiggy, writer } = work;
   const limits = readLimits(text);
   state.avoid = addAvoid(state.avoid, limits.avoid);
   state.wishes = addWishes(state.wishes, limits.wishes);
 
-  const [cart, { orders }] = await Promise.all([
-    twiggy.call("view_cart", {}),
-    twiggy.call("get_past_orders", {}),
-  ]);
+  const cart = await twiggy.call("view_cart", {});
   if (cart.items.length > 0 && asksToOrder(text)) {
     await preview(work);
     return;
   }
+  if (await changeQuantity(work, cart)) return;
 
+  const { orders } = await twiggy.call("get_past_orders", {});
   const usual = usualOrder(orders);
   state.known = remember(state.known, [
     ...(usual ? dishesInOrder(usual.order) : []),
     ...dishesInOrder(cart),
   ]);
+  state.cancelling = asksToCancel(text);
   const turn: Turn = {
-    recentWords: `${lastWordsOf(request.history)} ${text}`,
     state,
+    wishes: state.wishes,
+    cartBefore: cart,
     cart,
-    cartTotalAtStart: cart.total,
+    cancellable: new Set(
+      mayCancel(text, pending.cancelling, namesIn(orders))
+        ? ordersMeant(text, orders).orders.map(({ order_id }) => order_id)
+        : [],
+    ),
+    mayReplaceCart: mayReplaceCart(text, pending.replacing),
     needsPreview: false,
-    usedTools: false,
+    outcome: null,
+    cancelled: false,
   };
-  const hasLimits = Object.values(limits.wishes).length > 0 || limits.avoid.diet !== null;
-  const unclear =
-    request.history.length === 0
-      ? whatIsUnclear(text, { hasLimits, hasDishes: cart.items.length > 0 })
-      : null;
-  const spoke = await askModel(work, turn, { usual, latestOrder: orders[0] ?? null, unclear });
+  const unclear = whatIsUnclear(text, {
+    earlier: history.filter(({ role }) => role === "user").map(textOf),
+    hasLimits: Object.keys(limits.wishes).length > 0 || limits.avoid.diet !== null,
+    hasDishes: cart.items.length > 0,
+  });
+  const latestOrder = orders[0] ?? null;
+  const spoke = await askModel(work, turn, {
+    ...ask,
+    history,
+    customer,
+    usual,
+    latestOrder,
+    unclear,
+  });
 
   if (turn.needsPreview) {
     await preview(work);
   } else if (!spoke) {
     if (unclear) write(writer, replies.QUESTION[unclear]);
-    else if (turn.usedTools) write(writer, replies.SEE_ABOVE);
-    else await plainSearch(work);
+    else if (turn.outcome) write(writer, turn.outcome);
+    else
+      await answerWithoutModel(work, { cart, orders, usual, mayCancel: turn.cancellable.size > 0 });
   }
 }
 
-/** Returns whether the model said anything. When no model can answer, code takes over. */
-async function askModel(
-  { request, state, twiggy, writer, usage, model, now }: Work,
-  turn: Turn,
-  context: { usual: Usual | null; latestOrder: OrderView | null; unclear: Unclear | null },
-): Promise<boolean> {
-  const { tools, applyLimits } = await createToolbox(twiggy, turn);
-  const facts = factsFor({
-    ...context,
-    customer: request.customer,
-    state,
-    cart: turn.cart,
-    now: now(),
-  });
-  const result = streamText({
-    model,
-    instructions: INSTRUCTIONS,
-    messages: [
-      ...recentMessages(request.history),
-      { role: "user", content: `<facts>\n${facts}\n</facts>\n\n${request.text}` },
-    ],
-    tools,
-    toolChoice: context.unclear ? "none" : "auto",
-    // A later step must see what an earlier one did to the cart.
-    toolCallConcurrency: 1,
-    experimental_refineToolInput: applyLimits,
-    stopWhen: isStepCount(MAX_STEPS),
-    reasoning: "low",
-    maxOutputTokens: 1_500,
-    maxRetries: 0,
-    abortSignal: AbortSignal.timeout(TURN_TIMEOUT_MS),
-    onError: ({ error }) => console.error("Genie's model stopped:", error),
-    onStepEnd: (step) => {
-      usage.model = step.response.modelId;
-      usage.inputTokens += step.usage.inputTokens ?? 0;
-      usage.outputTokens += step.usage.outputTokens ?? 0;
-    },
-  });
-
-  let spoke = false;
-  const chunks = toUIMessageStream<typeof tools, GenieMessage>({
-    stream: result.stream,
-    sendStart: false,
-    sendFinish: false,
-    sendReasoning: false,
-  });
-  for await (const chunk of chunks) {
-    if (chunk.type === "error" || chunk.type === "abort") continue;
-    if (chunk.type === "text-delta" && chunk.delta.trim()) spoke = true;
-    writer.write(chunk);
-  }
-  return spoke;
-}
-
-function lastWordsOf(history: GenieMessage[]): string {
-  const last = history.findLast(({ role }) => role === "user");
-  return last ? textOf(last) : "";
-}
-
-const textOf = ({ parts }: GenieMessage) =>
-  parts
-    .filter((part) => part.type === "text")
-    .map((part) => part.text)
-    .join("\n")
-    .trim();
-
-/** Cards and tool results are left out: the facts already say what is in the cart and on screen. */
-function recentMessages(history: GenieMessage[]): ModelMessage[] {
-  return history.slice(-HISTORY_LENGTH).flatMap((message) => {
-    const { role } = message;
-    const content = textOf(message);
-    return content && role !== "system" ? [{ role, content }] : [];
-  });
-}
-
-/** The only place that calls place_order, with the id of the preview the user said yes to. */
-async function placeOrder(work: Work, confirmation_id: string): Promise<void> {
-  const { state, writer } = work;
-  try {
-    const { outcome, order, second_confirmation } = await step(work, "place_order", {
-      confirmation_id,
-    });
-    if (outcome === "placed" && order) {
-      state.shown = [];
-      write(writer, replies.placed(order));
-    } else if (second_confirmation) {
-      state.waitingFor = second_confirmation.confirmation_id;
-      write(writer, replies.askAgain(second_confirmation, work.request.customer.budget));
-    }
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    if (error.code === "CONFIRMATION_EXPIRED" || error.code === "CART_CHANGED") {
-      write(writer, replies.STALE[error.code]);
-      return preview(work);
-    }
-    // In these two cases an order may exist, so do not claim that nothing was ordered.
-    const unsure = error.code === "INTERNAL" || error.code === "CONFIRMATION_USED";
-    write(writer, unsure ? replies.CHECK_ORDERS : replies.notPlaced(error.message));
-  }
-}
-
-/** Shows the cart as it is now. From here on, a plain yes means this and nothing else. */
-async function preview(work: Work): Promise<void> {
-  const { state, writer } = work;
-  try {
-    const { confirmation_id } = await step(work, "preview_order", limitAvoid({}, state.avoid));
-    state.waitingFor = confirmation_id;
-    // A wish covers one choice. Without this, "under ₹300" would also block a later dessert.
-    state.wishes = {};
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    write(writer, replies.notReady(error.message));
-  }
-}
-
-/** Without a model Genie still finds food: Twiggy's own search reads the limits in the sentence. */
-async function plainSearch(work: Work): Promise<void> {
-  const { request, state, writer } = work;
-  try {
-    const view = await step(
-      work,
-      "search_restaurants",
-      limitSearch({ query: request.text, limit: PLAIN_SEARCH_RESULTS }, state),
-    );
-    write(writer, replies.PLAIN_SEARCH[view.match]);
-  } catch (error) {
-    if (!(error instanceof Refusal)) throw error;
-    write(writer, error.message);
-  }
-}
-
-/** A tool call made by code. It appears in the trace exactly like one made by the model. */
-async function step<Name extends ToolName>(
-  { twiggy, writer }: Work,
-  toolName: Name,
-  input: InputOf<Name>,
-): Promise<OutputOf<Name>> {
-  const toolCallId = generateId();
-  writer.write({ type: "tool-input-available", toolCallId, toolName, input });
-  try {
-    const output = await twiggy.call(toolName, input);
-    writer.write({ type: "tool-output-available", toolCallId, output });
-    return output;
-  } catch (error) {
-    const errorText = error instanceof Refusal ? error.message : replies.BROKEN;
-    writer.write({ type: "tool-output-error", toolCallId, errorText });
-    throw error;
-  }
-}
-
-function write(writer: Writer, delta: string): void {
-  const id = generateId();
-  writer.write({ type: "text-start", id });
-  writer.write({ type: "text-delta", id, delta });
-  writer.write({ type: "text-end", id });
-}
+const namesIn = (orders: OrderView[]) =>
+  orders.flatMap(({ restaurant, items }) => [restaurant.name, ...items.map(({ name }) => name)]);

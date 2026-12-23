@@ -1,6 +1,7 @@
 import type { SearchInput } from "../contracts/inputs.ts";
 import { takeAvoided } from "../dietary/allergens.ts";
-import { parseDiet, stricterDiet } from "../dietary/diet.ts";
+import { type Diet, parseDiet, stricterDiet } from "../dietary/diet.ts";
+import { hindiToLatin } from "../language/hindi.ts";
 
 export type SearchLimits = Pick<
   SearchInput,
@@ -11,29 +12,55 @@ export type SearchLimits = Pick<
 const SPICY = 3;
 const MILD = 2;
 
-const DIET =
-  /\b(?:(?:non[\s-]*)?veg(?:etarian)?|pure[\s-]*veg|shakahari|jain|eggetarian|eggless)\b/gi;
+const NONVEG = String.raw`non[\s-]*veg(?:etarian)?`;
+/** "No non-veg" means vegetarian, and "not vegetarian" asks for nothing. */
+const NO_MEAT = new RegExp(
+  String.raw`\b(?:no|not|avoid|without|bina|(?:don['’]?t|do\s+not|never|can['’]?t|cannot)\s+(?:eat|have|want))\s+(?:any\s+)?(?:${NONVEG}|meat)\b|\b(?:${NONVEG}|meat)\s+(?:nahi|mat|na)\b`,
+  "gi",
+);
+const NOT_A_DIET =
+  /\b(?:not|isn['’]?t|never)\s+(?:a\s+|an\s+|pure\s+)?(?:veg(?:etarian|an)?|jain)\b|\bveg\s+(?:nahi|mat)\b/gi;
+const DIET = new RegExp(
+  String.raw`\b(?:${NONVEG}|vegan|pure[\s-]*veg|veg(?:etarian)?|shakahari|jains?|eggetarian|eggless)\b`,
+  "gi",
+);
 
-const UNDER = String.raw`\b(?:under|below|less\s+than|within|max(?:imum)?|up\s*to|budget(?:\s+(?:is|of))?)`;
+const UNDER = String.raw`\b(?:under|below|less\s+than|(?:no|not)\s+more\s+than|at\s+most|within|max(?:imum)?|up\s*to|budget(?:\s+(?:is|of|hai))?\s*:?)`;
 /** Hinglish puts the limit after the number: "200 ke andar", "300 se kam", "30 minute mein". */
 const OR_LESS = String.raw`(?:ke\s+(?:andar|niche|neeche)|se\s+kam|tak|or\s+(?:less|under)|max(?:imum)?)\b`;
-const MONEY = String.raw`(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)(?:\s*(?:rs|rupees?|rupaye|inr)\b)?`;
+const NUMBER = String.raw`(\d+(?:,\d+)*)`;
+const RUPEES = String.raw`(?:rs|rupees?|rupaye|inr)\b`;
+const MONEY = String.raw`(?:₹|rs\.?|inr)?\s*${NUMBER}(?:\s*${RUPEES})?`;
+/** Money that says so itself needs less around it: "dosa ₹300 mein", "in 20 minutes and ₹300". */
+const CLEAR_MONEY = String.raw`(?:(?:₹|\brs\.?|\binr)\s*${NUMBER}|\b${NUMBER}\s*${RUPEES})`;
 const MINUTES = String.raw`(\d+)\s*min(?:ute)?s?\b`;
 
-const HOUR = /\b(?:in|within|under)\s+(half\s+an?|an|one|1)\s+hour\b/gi;
+const HOURS = new RegExp(
+  String.raw`(?:${UNDER}|\bin)\s+(half\s+an?|an|one|\d+)\s*(?:hours?|hrs?|ghante)\b|\b(ek|\d+)\s+(?:hour|ghante)\s+(?:mein|me|${OR_LESS})`,
+  "gi",
+);
 /** "in" needs a time unit, because "in 2 boxes" is not a price. */
 const TIME_LIMITS = [
   new RegExp(String.raw`(?:${UNDER}|\bin)\s+${MINUTES}`, "gi"),
-  new RegExp(String.raw`\b${MINUTES}\s+(?:mein|me|${OR_LESS})`, "gi"),
+  new RegExp(String.raw`\b${MINUTES}\s+(?:mein\b|me\b|${OR_LESS})`, "gi"),
 ];
 const PRICE_LIMITS = [
   new RegExp(String.raw`${UNDER}\s*${MONEY}`, "gi"),
   new RegExp(String.raw`(?<![\d,])${MONEY}\s*${OR_LESS}`, "gi"),
+  new RegExp(String.raw`(?:\b(?:and|for|aur)\s+|,\s*)${CLEAR_MONEY}\s*$`, "gi"),
+  new RegExp(String.raw`${CLEAR_MONEY}\s+(?:mein|me|ka\s+budget|budget)\b`, "gi"),
 ];
 
+function hoursToMinutes(length: string): number {
+  if (/^half/i.test(length)) return 30;
+  return 60 * (Number(length) || 1);
+}
+
 const HOT = "(?:spicy|teekh?[aei]|tikh?[aei])";
+const HEAT = `(?:${HOT}|spic(?:e|es)|mirchi?)`;
+const FILLER = "(?:(?:too|very|so|that|much|make|made|want|like|it|be|anything|any|zyada)\\s+)*";
 const NOT_SPICY = new RegExp(
-  String.raw`\b(?:(?:not|less|non|kam)[\s-]+(?:(?:too|very|so|that)\s+)?(?:${HOT}|mirchi?)|${HOT}\s+(?:nahi|mat)|(?:bina|no|without)\s+(?:mirchi?|spice)|mild)\b`,
+  String.raw`\b(?:(?:no|not|don['’]?t|do\s+not|never|without|less|non|kam|bina)[\s-]+${FILLER}${HEAT}|${HOT}\s+(?:nahi|mat|na)|mild)\b`,
   "gi",
 );
 const IS_SPICY = new RegExp(String.raw`\b${HOT}\b`, "gi");
@@ -51,26 +78,36 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
     return " ";
   };
 
-  const { avoided, rest } = takeAvoided(text);
-  avoid(avoided);
-  let query = rest.replace(DIET, (word) => {
-    const diet = /shakahari/i.test(word) ? "veg" : parseDiet(word);
-    if (diet) limits.diet = stricterDiet(limits.diet ?? diet, diet);
-    if (word.toLowerCase() === "eggless") avoid(["egg"]);
+  const eats = (diet: Diet) => {
+    limits.diet = stricterDiet(limits.diet ?? diet, diet);
     return " ";
-  });
-  query = query.replace(HOUR, (_, length: string) =>
-    atMost("max_eta_minutes", length.startsWith("half") ? 30 : 60),
-  );
+  };
+
+  const { avoided, rest } = takeAvoided(hindiToLatin(text));
+  avoid(avoided);
+  let query = rest
+    .replace(NO_MEAT, () => eats("veg"))
+    .replace(NOT_A_DIET, " ")
+    .replace(DIET, (word) => {
+      if (/^eggless$/i.test(word)) avoid(["egg"]);
+      if (/^vegan$/i.test(word)) avoid(["dairy"]);
+      if (/^jains$/i.test(word)) return eats("jain");
+      const diet = /^(?:shakahari|vegan)$/i.test(word) ? "veg" : parseDiet(word);
+      return diet ? eats(diet) : " ";
+    })
+    .replace(HOURS, (_, before?: string, after?: string) =>
+      atMost("max_eta_minutes", hoursToMinutes(before ?? after ?? "1")),
+    );
   for (const pattern of TIME_LIMITS) {
     query = query.replace(pattern, (_, minutes: string) =>
       atMost("max_eta_minutes", Number(minutes)),
     );
   }
   for (const pattern of PRICE_LIMITS) {
-    query = query.replace(pattern, (_, amount: string) =>
-      atMost("max_price", Number(amount.replaceAll(",", ""))),
-    );
+    query = query.replace(pattern, (_, ...found: unknown[]) => {
+      const amount = found.find((group) => typeof group === "string") as string;
+      return atMost("max_price", Number(amount.replaceAll(",", "")));
+    });
   }
   query = query
     .replace(NOT_SPICY, () => atMost("max_spice", MILD))

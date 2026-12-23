@@ -139,6 +139,12 @@ describe.skipIf(!site)("running site", () => {
     const issued = await http("/api/tokens", { method: "POST", headers, body: { name: "Cursor" } });
     const mine = { headers: { Authorization: `Bearer ${issued.body.token}` } };
     expect((await http("/api/cart", mine)).status).toBe(200);
+    // A leaked token must not outlive its removal or send food somewhere else.
+    const again = await http("/api/tokens", { method: "POST", ...mine, body: { name: "More" } });
+    expect(again.status).toBe(401);
+    expect((await http("/api/profile", { method: "PUT", ...mine, body: profile })).status).toBe(
+      401,
+    );
     const listed = await http("/api/tokens", { headers });
     expect(JSON.stringify(listed.body)).not.toContain(issued.body.token);
     await http(`/api/tokens/${issued.body.id}`, { method: "DELETE", headers });

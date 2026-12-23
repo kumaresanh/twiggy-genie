@@ -32,6 +32,7 @@ export const menuView = z.object({
   dishes: z.array(
     dishSummary.extend({
       jain_friendly: z.boolean(),
+      prep_minutes: z.number(),
       orderable: z.boolean(),
       blocked_reason: z.string().nullable(),
     }),
@@ -74,7 +75,8 @@ export const orderView = z.object({
   items: z.array(orderLine),
   total: z.number(),
   address: z.string(),
-  eta_minutes: z.number(),
+  eta_minutes: z.number().describe("Promised when the order was placed"),
+  minutes_left: z.number().describe("Until delivery, from now. 0 when delivered or cancelled"),
   placed_at: z.string(),
   timeline: z.array(
     z.object({ stage: z.enum(ORDER_STAGES), at: z.string(), reached: z.boolean() }),
@@ -86,7 +88,10 @@ export const placeOrderView = z.object({
     .enum(["placed", "needs_second_yes"])
     .describe("needs_second_yes: nothing was ordered. Ask the user again"),
   order: orderView.nullable(),
-  second_confirmation: z.object({ ...confirmationFields, total: z.number() }).nullable(),
+  second_confirmation: cartView
+    .extend(confirmationFields)
+    .nullable()
+    .describe("What the second yes is for, exactly as it would be ordered"),
   next_step: z.string(),
 });
 

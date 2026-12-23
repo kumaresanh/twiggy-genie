@@ -6,6 +6,7 @@ import { request, useAction } from "@/components/ui/request";
 type Token = Awaited<ReturnType<Commerce["issueAccessToken"]>>;
 type Entry = Awaited<ReturnType<Commerce["listAccessTokens"]>>[number];
 const clients = ["Cursor", "Claude Desktop", "MCP Inspector"];
+
 function setup(client: string, url: string, token: string) {
   const Authorization = `Bearer ${token}`;
   const remote = {
@@ -16,6 +17,7 @@ function setup(client: string, url: string, token: string) {
   const config = client === "Claude Desktop" ? remote : { url, headers: { Authorization } };
   return JSON.stringify({ mcpServers: { twiggy: config } }, null, 2);
 }
+
 function Copy({ value }: { value: string }) {
   const [message, set] = useState("");
   return (
@@ -39,6 +41,7 @@ function Copy({ value }: { value: string }) {
     </div>
   );
 }
+
 export function Connect({ initial }: { initial: Entry[] }) {
   const [tokens, setTokens] = useState(initial);
   const [issued, setIssued] = useState<Token | null>(null);
@@ -89,21 +92,21 @@ export function Connect({ initial }: { initial: Entry[] }) {
             <Copy key={issued.id} value={issued.token} />
           </>
         )}
-        {tokens.map((t) => (
-          <div className="row" key={t.id}>
+        {tokens.map((entry) => (
+          <div className="row" key={entry.id}>
             <span>
-              {t.name} · Expires {t.expires_at.slice(0, 10)}
+              {entry.name} · Expires {entry.expires_at.slice(0, 10)}
             </span>
             <button
               className="text-chilli"
               type="button"
               disabled={busy}
               onClick={() => {
-                if (confirm(`Revoke ${t.name}?`))
+                if (confirm(`Revoke ${entry.name}?`))
                   run(async () => {
-                    await request(`tokens/${t.id}`, "DELETE");
-                    if (t.id === issued?.id) setIssued(null);
-                    setTokens(tokens.filter((other) => other.id !== t.id));
+                    await request(`tokens/${entry.id}`, "DELETE");
+                    if (entry.id === issued?.id) setIssued(null);
+                    setTokens(tokens.filter((other) => other.id !== entry.id));
                   });
               }}
             >
@@ -115,15 +118,15 @@ export function Connect({ initial }: { initial: Entry[] }) {
       <section className="panel space-y-3">
         <h2>2. Add Twiggy</h2>
         <div className="chips">
-          {clients.map((c) => (
+          {clients.map((name) => (
             <button
-              key={c}
+              key={name}
               className="pill"
               type="button"
-              aria-pressed={client === c}
-              onClick={() => choose(c)}
+              aria-pressed={client === name}
+              onClick={() => choose(name)}
             >
-              {c}
+              {name}
             </button>
           ))}
         </div>
