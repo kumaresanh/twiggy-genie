@@ -81,41 +81,41 @@ The model has no part in the second message. Code reads the yes and calls `place
 
 ## Data model
 
-| Table                                        | Holds                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `user`, `session`, `account`, `verification` | Login, managed by Better Auth                                             |
-| `profiles`                                   | City, address, map point, diet, allergens in the user's own words, budget |
+| Table                                        | Holds                                                                            |
+| -------------------------------------------- | -------------------------------------------------------------------------------- |
+| `user`, `session`, `account`, `verification` | Login, managed by Better Auth                                                    |
+| `profiles`                                   | City, address, map point, diet, allergens in the user's own words, budget        |
 | `access_tokens`                              | Tokens for assistants, with or without the right to order. Only a hash is stored |
-| `restaurants`, `dishes`                      | The official dataset: 120 restaurants and 3,000 dishes                    |
-| `carts`, `cart_items`                        | One cart per user. `version` goes up with every edit                      |
-| `order_confirmations`                        | What the user saw in a preview, when it expires and whether it was used   |
-| `orders`, `order_items`                      | Placed orders with copied names and prices. `confirmation_id` is unique   |
-| `conversations`, `messages`                  | Saved chats and the state of each chat                                    |
-| `rate_limits`                                | Counters, shared by all server instances                                  |
+| `restaurants`, `dishes`                      | The official dataset: 120 restaurants and 3,000 dishes                           |
+| `carts`, `cart_items`                        | One cart per user. `version` goes up with every edit                             |
+| `order_confirmations`                        | What the user saw in a preview, when it expires and whether it was used          |
+| `orders`, `order_items`                      | Placed orders with copied names and prices. `confirmation_id` is unique          |
+| `conversations`, `messages`                  | Saved chats and the state of each chat                                           |
+| `rate_limits`                                | Counters, shared by all server instances                                         |
 
 ## Safety rules
 
 A prompt is a request. A model can misread it, or a clever text can talk it out of a rule. A prompt also cannot prove what the user saw. So each rule below is a check in code, and the prompt only helps the model to avoid refused steps.
 
-| Rule                                                                           | Where                                          |
-| ------------------------------------------------------------------------------ | ---------------------------------------------- |
-| Allergens: dataset labels, plus evidence in the dish name                      | `packages/core/src/dietary/allergens.ts`       |
-| Every common way to rule out a food, from "no nuts" to "nut allergy", by phrases| `packages/core/src/dietary/avoided.ts`         |
-| A message can make a diet stricter, never looser than the saved profile        | `packages/core/src/dietary/diet.ts`            |
-| Adding or raising a dish, every preview and every order run the same check     | `packages/commerce/src/ordering/rules.ts`      |
-| A confirmation id is used once, for 5 minutes, for exactly what was previewed  | `packages/core/src/ordering/confirmation.ts`   |
-| Above ₹2,000, above the budget, or the same order within 2 minutes: ask twice  | `packages/core/src/ordering/pricing.ts`        |
-| Planted instructions are cut out of restaurant descriptions                    | `packages/core/src/security/untrusted-text.ts` |
-| Only a plain yes counts. "Yes but make it two" is a change                     | `packages/agent/src/policy/consent.ts`         |
-| Limits the user stated are added to every tool call                            | `packages/agent/src/policy/limits.ts`          |
-| Only code cancels, only when the user's own words ask for it                   | `packages/agent/src/policy/cancel.ts`          |
-| The model may offer a swap or a removal. The user's yes does it                | `packages/agent/src/policy/offer.ts`           |
-| The model cannot say that an order was placed when it was not                  | `packages/agent/src/policy/speech.ts`          |
-| The model has no `place_order` or `cancel_order`, and adds only dishes from real results | `packages/agent/src/tools/toolbox.ts` |
-| Wrong or unknown tool arguments are refused or named, never ignored silently   | `packages/mcp-server/src/tool.ts`              |
-| A token without the right to order can only fill the cart                      | `packages/commerce/src/index.ts`               |
-| A leaked token cannot create tokens or change the address                      | `apps/web/src/server/http.ts` (`loginOnly`)    |
-| Spoken words are never sent while an order depends on them                     | `apps/web/src/features/chat/voice.ts`          |
+| Rule                                                                                     | Where                                          |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Allergens: dataset labels, plus evidence in the dish name                                | `packages/core/src/dietary/allergens.ts`       |
+| Every common way to rule out a food, from "no nuts" to "nut allergy", by phrases         | `packages/core/src/dietary/avoided.ts`         |
+| A message can make a diet stricter, never looser than the saved profile                  | `packages/core/src/dietary/diet.ts`            |
+| Adding or raising a dish, every preview and every order run the same check               | `packages/commerce/src/ordering/rules.ts`      |
+| A confirmation id is used once, for 5 minutes, for exactly what was previewed            | `packages/core/src/ordering/confirmation.ts`   |
+| Above ₹2,000, above the budget, or the same order within 2 minutes: ask twice            | `packages/core/src/ordering/pricing.ts`        |
+| Planted instructions are cut out of restaurant descriptions                              | `packages/core/src/security/untrusted-text.ts` |
+| Only a plain yes counts. "Yes but make it two" is a change                               | `packages/agent/src/policy/consent.ts`         |
+| Limits the user stated are added to every tool call                                      | `packages/agent/src/policy/limits.ts`          |
+| Only code cancels, only when the user's own words ask for it                             | `packages/agent/src/policy/cancel.ts`          |
+| The model may offer a swap or a removal. The user's yes does it                          | `packages/agent/src/policy/offer.ts`           |
+| The model cannot say that an order was placed when it was not                            | `packages/agent/src/policy/speech.ts`          |
+| The model has no `place_order` or `cancel_order`, and adds only dishes from real results | `packages/agent/src/tools/toolbox.ts`          |
+| Wrong or unknown tool arguments are refused or named, never ignored silently             | `packages/mcp-server/src/tool.ts`              |
+| A token without the right to order can only fill the cart                                | `packages/commerce/src/index.ts`               |
+| A leaked token cannot create tokens or change the address                                | `apps/web/src/server/http.ts` (`loginOnly`)    |
+| Spoken words are never sent while an order depends on them                               | `apps/web/src/features/chat/voice.ts`          |
 
 **The confirmation id.** `place_order` compares the id with the cart version, total, address and map point. It then checks every dish again against the profile and the limits from the preview. Each of these can change after the preview, and then nothing is ordered.
 
@@ -127,12 +127,12 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 
 Each chat saves a small state next to its messages (`packages/agent/src/memory/state.ts`):
 
-| Field            | Meaning                                                                      | Lasts            |
-| ---------------- | ---------------------------------------------------------------------------- | ---------------- |
-| `avoid`          | Diet and allergens said in the chat. "Peanut is fine" takes one back         | Until a new chat |
-| `wishes`         | Price, time and spice for the next dish. "Forget the limit" takes it back    | Until a preview  |
-| `open`           | The one question that waits: a preview, a cancel, an offer or an allergy     | One message      |
-| `known`, `shown` | Dishes from real results, and the order on the screen for "the second one"   | Until replaced   |
+| Field            | Meaning                                                                    | Lasts            |
+| ---------------- | -------------------------------------------------------------------------- | ---------------- |
+| `avoid`          | Diet and allergens said in the chat. "Peanut is fine" takes one back       | Until a new chat |
+| `wishes`         | Price, time and spice for the next dish. "Forget the limit" takes it back  | Until a preview  |
+| `open`           | The one question that waits: a preview, a cancel, an offer or an allergy   | One message      |
+| `known`, `shown` | Dishes from real results, and the order on the screen for "the second one" | Until replaced   |
 
 `open` has room for one question, so a yes can only mean one thing. It is closed at the start of every message, before anything can fail. So a yes counts only as the direct answer to what is on the screen. Only the question about an unknown allergy stays open until the user names a food.
 

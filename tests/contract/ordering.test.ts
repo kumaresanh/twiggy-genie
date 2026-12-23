@@ -1,5 +1,7 @@
 import { withOrderPermission } from "@twiggy/commerce";
 import { schema } from "@twiggy/database";
+import { seedCatalog } from "@twiggy/database/seed";
+import { DATASET_FOLDER } from "@twiggy/database/setup";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
 import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
@@ -152,6 +154,19 @@ test("eight simultaneous attempts create one order", async () => {
   expect(results.filter((result) => result.outcome === "placed")).toHaveLength(1);
   expect(results.filter((result) => result.code === "CONFIRMATION_USED")).toHaveLength(7);
 });
+
+// PGlite has one connection, so only a real server can have two at work.
+test.runIf(process.env.TEST_DATABASE_URL)(
+  "a deploy that loads the menu stops no cart",
+  async () => {
+    const session = await signedIn();
+    await twiggy.db.transaction(async (deploy) => {
+      await seedCatalog(deploy, DATASET_FOLDER);
+      // The deploy still holds its locks here.
+      expect((await session.call("add_to_cart", { dish_id: "D0001" })).failed).toBe(false);
+    });
+  },
+);
 
 test.each([
   ["above ₹2,000", {}, 6, ["HIGH_VALUE"]],

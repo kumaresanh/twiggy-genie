@@ -18,21 +18,21 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 
 ## Feature status
 
-| Item                            | Status                                                               | Where                                                                          |
-| ------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset  | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
-| M2 Commerce API and order steps | Done. The delivery is simulated                                      | `packages/commerce`, `apps/web/src/app/api`                                    |
-| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth | `packages/mcp-server`, `apps/web/src/app/mcp`                               |
-| M4 Genie, the chat agent        | Done                                                                 | `packages/agent`, `apps/web/src/features/chat`                                 |
-| M5 Guardrails in code           | Done                                                                 | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
-| M6 Evaluation                   | 60 tasks. 57 pass without any AI model. The run with models is next  | `evals`                                                                        |
-| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered | `apps/web/src/features/chat/trace.ts`                                         |
-| G2 "My usual"                   | Done. It is the order you repeat most                                | `packages/agent/src/memory/usual.ts`                                           |
-| G3 Live order tracking          | Done. The server pushes each step to the page                        | `apps/web/src/server/order-events.ts`                                          |
-| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi | `apps/web/src/features/chat/voice.ts`                                         |
-| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                   | `packages/core/src/language`, `packages/agent/src/policy`                      |
-| Bonus: time of day              | Done. The first suggestion fits the hour in India                    | `apps/web/src/features/chat/examples.ts`                                       |
-| Bonus: group orders             | Not built                                                            |                                                                                |
+| Item                            | Status                                                                  | Where                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset     | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
+| M2 Commerce API and order steps | Done. The delivery is simulated                                         | `packages/commerce`, `apps/web/src/app/api`                                    |
+| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
+| M4 Genie, the chat agent        | Done                                                                    | `packages/agent`, `apps/web/src/features/chat`                                 |
+| M5 Guardrails in code           | Done                                                                    | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
+| M6 Evaluation                   | 60 tasks. 57 pass without any AI model. The run with models is next     | `evals`                                                                        |
+| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered   | `apps/web/src/features/chat/trace.ts`                                          |
+| G2 "My usual"                   | Done. It is the order you repeat most                                   | `packages/agent/src/memory/usual.ts`                                           |
+| G3 Live order tracking          | Done. The server pushes each step to the page                           | `apps/web/src/server/order-events.ts`                                          |
+| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi   | `apps/web/src/features/chat/voice.ts`                                          |
+| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                      | `packages/core/src/language`, `packages/agent/src/policy`                      |
+| Bonus: time of day              | Done. The first suggestion fits the hour in India                       | `apps/web/src/features/chat/examples.ts`                                       |
+| Bonus: group orders             | Not built                                                               |                                                                                |
 
 ## Test logins
 

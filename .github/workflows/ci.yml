@@ -54,4 +54,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run db:setup
-      - run: npx vitest run tests/contract
+      # One file after another, because they share this database and change its menu.
+      - run: npx vitest run tests/contract --no-file-parallelism
