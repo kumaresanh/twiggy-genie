@@ -32,7 +32,7 @@ export function found({ match, notes }: SearchView): string {
   if (match === "exact") return SEE_ABOVE;
   const next =
     match === "alternatives"
-      ? "The dishes here fit your diet and limits. Tell me which one you want."
+      ? "These dishes fit your diet and limits. Tell me which one you want."
       : "Try another dish, a higher price or a longer time.";
   return [...notes, next].join(" ");
 }

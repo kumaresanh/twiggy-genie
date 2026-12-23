@@ -9,6 +9,8 @@ import { cartOrOrder } from "../without-model.ts";
 import { type Work, write } from "./step.ts";
 
 const MOST_TOLD = 3;
+/** "Is it spicy?" and "how long will it take" mean the dish we talk about. */
+const POINTS_BACK = /\b(?:it|its|this|these|they|them|yeh|ye|is\s?me|isk[aei])\b/i;
 
 /**
  * The model has chosen and spoken. Now code adds what is true about it: what a tool refused or
@@ -28,18 +30,18 @@ export function tellFacts(
   const asked = said.leftOut.length > 0 || asksSomething(text);
   const line = asked && !turn.needsPreview ? cartOrOrder(text, turn.cart, orders) : null;
   const language = replies.languageOf(text);
-  // "What desserts do you have?" got its cards from a tool. "Is it spicy?" is about the cart.
-  const isAboutCart = asked && (!turn.outcome || ASKS_ABOUT_A_DISH.test(hindiToLatin(text)));
-  const dishes = dishesToTell(turn, cart, said, isAboutCart);
+  const latin = hindiToLatin(text);
+  const pointsBack = asked && (POINTS_BACK.test(latin) || ASKS_ABOUT_A_DISH.test(latin));
+  const dishes = dishesToTell(turn, cart, said, pointsBack);
   const facts = dishes.map((dish) => replies.chosen(dish, language));
   const lines = line ? [line] : facts.slice(0, MOST_TOLD);
   if (lines.length > 0) write(writer, lines.join("\n"));
   return lines.length > 0;
 }
 
-/** What the model added, or else what it named, or else what is in the cart. */
-function dishesToTell(turn: Turn, before: CartView, said: Said, isAboutCart: boolean): KnownDish[] {
-  const { known } = turn.state;
+/** What the model added, or else what it named, or else the cart, or else the list on the screen. */
+function dishesToTell(turn: Turn, before: CartView, said: Said, pointsBack: boolean): KnownDish[] {
+  const { known, shown } = turn.state;
   const inside = ({ items }: Pick<CartView, "items">) =>
     known.filter((dish) => items.some(({ dish_id }) => dish_id === dish.dish_id));
   if (turn.needsPreview) {
@@ -48,5 +50,7 @@ function dishesToTell(turn: Turn, before: CartView, said: Said, isAboutCart: boo
   }
   const newestOfName = new Map(known.map((dish) => [dish.name, dish]));
   const named = [...newestOfName.values()].filter(({ name }) => said.text.includes(name));
-  return named.length > 0 || !isAboutCart ? named : inside(turn.cart);
+  if (named.length > 0 || !pointsBack) return named;
+  if (turn.cart.items.length > 0) return inside(turn.cart);
+  return known.filter(({ dish_id }) => shown.includes(dish_id));
 }

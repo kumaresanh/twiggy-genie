@@ -206,13 +206,15 @@ export async function searchRestaurants(
         ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
         : []),
       ...(missing.length > 0
-        ? [`No restaurant that delivers here has: ${missing.join(", ")}.`]
+        ? [`No menu here mentions ${missing.map((word) => `“${word}”`).join(" or ")}.`]
         : []),
       ...(match === "exact"
         ? []
         : isSeveralDishes
           ? ["No single dish matches all these words. Search for one dish at a time."]
-          : ["Nothing available matches the whole request."]),
+          : missing.length > 0
+            ? []
+            : ["Nothing available matches the whole request."]),
       ...nearest.map(nearestSentence),
       ...verificationNotes(restrictions),
     ],

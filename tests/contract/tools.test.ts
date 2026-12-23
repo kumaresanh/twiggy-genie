@@ -223,7 +223,7 @@ test("says which word nobody has", async () => {
   const { call } = await signedIn();
   const { body } = await call("search_restaurants", { query: "paneer pizza" });
   expect(body.match).toBe("alternatives");
-  expect(body.notes[0]).toBe("No restaurant that delivers here has: pizza.");
+  expect(body.notes[0]).toBe("No menu here mentions “pizza”.");
 });
 
 test("finds a dish by name, spelling variants included", async () => {
@@ -305,11 +305,12 @@ test("is honest when nothing matches", async () => {
   ).body;
   expect(chinese.match).toBe("alternatives");
   expect(chinese.hidden_by_restrictions).toBeGreaterThan(0);
+  expect(chinese.notes.join()).toContain("Nothing available matches");
 
   const delhi = await signedIn({ city: "Delhi" });
   const { body } = await delhi.call("search_restaurants", { query: "chicken biryani" });
   expect(body.match).toBe("alternatives");
-  expect(body.notes.join()).toContain("Nothing available matches");
+  expect(body.notes).toContain("No menu here mentions “biryani”.");
 });
 
 test("a request can tighten the profile but never loosen it", async () => {

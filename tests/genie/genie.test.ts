@@ -809,13 +809,24 @@ describe("the AI chooses and asks, code tells", () => {
     }
   });
 
-  test("a question about something new does not bring up the cart", async () => {
+  test.each([
+    { when: "with a model", script: [search("rice"), "Many."] },
+    { when: "without a model", script: [] },
+  ])("a question about something new does not bring up the cart, $when", async ({ script }) => {
     const chat = await startChat(twiggy);
     await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
-    const reply = await chat.say("what rice dishes do you have?", search("rice"), "Many.");
-    expect(reply.names).toEqual(["search_restaurants"]);
+    const reply = await chat.say("what rice dishes do you have?", ...script);
+    expect(reply.names).toContain("search_restaurants");
     expect(reply.text).not.toContain("Mysore Masala Dosa from");
     expect(reply.text.trim()).not.toBe("");
+  });
+
+  test("with an empty cart, a question is about the list on the screen", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("show me rice dishes");
+    const reply = await chat.say("is it spicy?");
+    expect(reply.names).toEqual([]);
+    expect(reply.text).toMatch(/Rice.* from .*spice \d of 5/);
   });
 
   test("facts come in the language of the message", async () => {
