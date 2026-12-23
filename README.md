@@ -68,6 +68,14 @@ Send the login cookie or the same bearer token.
 | `GET /api/orders/:id`, `POST /api/orders/:id/cancel`                     | Track and cancel                 |
 | `GET`, `POST /api/tokens`, `DELETE /api/tokens/:id`                      | Tokens for assistants            |
 
+## Deploy on Vercel and Neon
+
+1. Create a Neon project in Singapore and copy its pooled connection string.
+2. Import this repository in Vercel and set the root directory to `apps/web`.
+3. Add `DATABASE_URL` and `BETTER_AUTH_SECRET`, then deploy.
+
+Every build applies new migrations and loads the dataset, which is safe to repeat. Functions run in Singapore, next to the database.
+
 ## Checks
 
 `npm run check` runs types, lint, tests, unused-code and duplicate-code checks. With a server running, `TWIGGY_URL=http://localhost:3000 npm run test:live` checks it from outside. CI also runs the contract tests on a real Postgres server.
