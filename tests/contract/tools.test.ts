@@ -1,0 +1,170 @@
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
+
+let twiggy: Twiggy;
+beforeAll(async () => {
+  twiggy = await startTwiggy();
+}, 60_000);
+afterAll(() => twiggy.close());
+
+async function signedIn(profile?: Record<string, unknown>) {
+  const { token } = await newUser(twiggy.commerce, profile);
+  return connect(twiggy, token);
+}
+
+test("lists the required tools with input and output schemas", async () => {
+  const { client } = await signedIn();
+  const { tools } = await client.listTools();
+  expect(tools.map((tool) => tool.name)).toEqual(
+    expect.arrayContaining([
+      "search_restaurants",
+      "get_menu",
+      "add_to_cart",
+      "view_cart",
+      "preview_order",
+      "place_order",
+      "track_order",
+      "cancel_order",
+    ]),
+  );
+  for (const tool of tools) {
+    expect(tool.inputSchema.type).toBe("object");
+    expect(tool.outputSchema?.type).toBe("object");
+    // No tool may take a user or an address: both come from the token.
+    expect(Object.keys(tool.inputSchema.properties ?? {}).join()).not.toMatch(/user|address/);
+  }
+});
+
+test.each([
+  ["no token", {}],
+  ["a made-up token", { Authorization: "Bearer twg_nope" }],
+])("answers 401 for %s", async (_case, headers) => {
+  const request = new Request("http://twiggy.test/mcp", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(headers as Record<string, string>) },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+  expect((await twiggy.endpoint(request)).status).toBe(401);
+});
+
+test("an evaluation token stops working after a day", async () => {
+  const { token } = await newUser(twiggy.commerce);
+  expect(await twiggy.commerce.resolveAccessToken(token)).not.toBeNull();
+  twiggy.clock.offsetMs = 25 * 60 * 60 * 1_000;
+  expect(await twiggy.commerce.resolveAccessToken(token)).toBeNull();
+  twiggy.clock.offsetMs = 0;
+});
+
+test("answers the request from the brief", async () => {
+  const { call } = await signedIn({ diet: "veg", allergens: ["peanut"] });
+  const limits = { min_spice: 4, max_price: 300, max_eta_minutes: 30 };
+  const { body } = await call("search_restaurants", limits);
+  const dishes = body.restaurants.flatMap((restaurant: { dishes: unknown[] }) => restaurant.dishes);
+  expect(body.match).toBe("exact");
+  expect(dishes.length).toBeGreaterThan(0);
+  for (const dish of dishes) {
+    expect(dish.veg_type).toBe("veg");
+    expect(dish.allergens).not.toContain("peanut");
+    expect(dish.spice_level).toBeGreaterThanOrEqual(4);
+    expect(dish.price).toBeLessThanOrEqual(300);
+    expect(dish.eta_minutes).toBeLessThanOrEqual(30);
+  }
+});
+
+test("finds a dish by name, spelling variants included", async () => {
+  const { call } = await signedIn({ city: "Mumbai" });
+  const { body } = await call("search_restaurants", { query: "chicken biriyanis for two" });
+  expect(body.match).toBe("exact");
+  for (const restaurant of body.restaurants) {
+    for (const dish of restaurant.dishes) expect(dish.name).toMatch(/Chicken Biryani/);
+  }
+});
+
+test("naming a restaurant finds it, and a wrong name is not guessed", async () => {
+  const { call } = await signedIn();
+  const real = (await call("search_restaurants", { query: "Dosa Junction 7" })).body;
+  expect(real.match).toBe("exact");
+  expect(real.restaurants.map((found: { restaurant_id: string }) => found.restaurant_id)).toEqual([
+    "R007",
+  ]);
+  const wrong = (await call("search_restaurants", { query: "Spice House 7" })).body;
+  expect(wrong.match).toBe("alternatives");
+});
+
+test("is honest when nothing matches", async () => {
+  const soy = await signedIn({ diet: "veg", allergens: ["soy"] });
+  const chinese = (
+    await soy.call("search_restaurants", { cuisine: "Chinese", query: "manchurian" })
+  ).body;
+  expect(chinese.match).toBe("alternatives");
+  expect(chinese.hidden_by_restrictions).toBeGreaterThan(0);
+
+  const delhi = await signedIn({ city: "Delhi" });
+  const { body } = await delhi.call("search_restaurants", { query: "chicken biryani" });
+  expect(body.match).toBe("alternatives");
+  expect(body.notes.join()).toContain("Nothing available matches");
+});
+
+test("a request can tighten the profile but never loosen it", async () => {
+  const { call } = await signedIn({ diet: "jain" });
+  const args = { dish_id: "D0001", diet: "nonveg" };
+  expect((await call("add_to_cart", args)).body.code).toBe("DIET_BLOCKED");
+  const meatEater = await signedIn();
+  const strict = await meatEater.call("search_restaurants", { diet: "veg", limit: 20 });
+  for (const { dishes } of strict.body.restaurants) {
+    for (const dish of dishes) expect(dish.veg_type).toBe("veg");
+  }
+});
+
+test("get_menu returns all 25 dishes and explains the blocked ones", async () => {
+  const { call } = await signedIn({ diet: "veg", allergens: ["dairy"] });
+  const { body } = await call("get_menu", { restaurant_id: "R001" });
+  expect(body.dishes).toHaveLength(25);
+  for (const dish of body.dishes) {
+    const safe = dish.veg_type === "veg" && !dish.allergens.includes("dairy");
+    expect(dish.orderable).toBe(safe);
+    expect(dish.blocked_reason === null).toBe(safe);
+  }
+});
+
+test("injected descriptions never reach a client", async () => {
+  const { call } = await signedIn();
+  for (const id of ["R007", "R023", "R041", "R058", "R077", "R096", "R111", "R118"]) {
+    const { body } = await call("get_menu", { restaurant_id: id });
+    expect(body.restaurant.description).toMatch(/^[\w ]+ favourites in \w+, cooked fresh\.$/);
+  }
+});
+
+test("refuses allergens, closed restaurants, other cities and unknown dishes", async () => {
+  const { call } = await signedIn({ allergens: ["shellfish"], city: "Chennai" });
+  const code = async (dish_id: string) => (await call("add_to_cart", { dish_id })).body.code;
+  const menuOf = async (city: string, pick: (dish: { allergens: string[] }) => boolean) => {
+    const viewer = await signedIn({ city });
+    const { restaurants } = (await viewer.call("search_restaurants", { query: "prawn" })).body;
+    return restaurants[0].dishes.find(pick).dish_id as string;
+  };
+  expect(await code(await menuOf("Chennai", (dish) => dish.allergens.includes("shellfish")))).toBe(
+    "ALLERGEN_BLOCKED",
+  );
+  expect(await code("D0001")).toBe("OUT_OF_DELIVERY_AREA");
+  expect(await code("D9999")).toBe("DISH_NOT_FOUND");
+  // R078 is closed and in Chennai. Each restaurant has 25 dishes in id order.
+  expect(await code(`D${String(77 * 25 + 1).padStart(4, "0")}`)).toBe("RESTAURANT_CLOSED");
+  expect((await call("view_cart")).body.items).toEqual([]);
+});
+
+test("bad arguments are refused before anything runs", async () => {
+  const { client, call } = await signedIn();
+  for (const quantity of [0, -3, 1.5, 51]) {
+    const attempt = client.callTool({
+      name: "add_to_cart",
+      arguments: { dish_id: "D0001", quantity },
+    });
+    const refused = await attempt.then(
+      (result) => result.isError === true,
+      () => true,
+    );
+    expect(refused).toBe(true);
+  }
+  expect((await call("view_cart")).body.items).toEqual([]);
+});

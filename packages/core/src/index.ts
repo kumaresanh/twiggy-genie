@@ -1,4 +1,7 @@
 export * from "./catalog/schema.ts";
+export * from "./contracts/inputs.ts";
+export * from "./contracts/profile.ts";
+export * from "./contracts/views.ts";
 export * from "./delivery/cities.ts";
 export * from "./delivery/eta.ts";
 export * from "./dietary/allergens.ts";

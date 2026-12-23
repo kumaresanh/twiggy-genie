@@ -1,0 +1,56 @@
+import { type Dish, type Restaurant, sanitiseUntrustedText } from "@twiggy/core";
+import { type Database, schema } from "@twiggy/database";
+import { wordsOf } from "./query.ts";
+
+const MAX_AGE_MS = 60_000;
+
+export interface Catalog {
+  restaurants: Map<string, Restaurant>;
+  dishesByRestaurant: Map<string, Dish[]>;
+  /** Every word used in a dish name. */
+  dishWords: Set<string>;
+}
+
+/**
+ * Search runs in memory, which keeps it fast. Entries can be up to a minute old, so anything that
+ * changes a cart or places an order reads the dish and restaurant from the database instead.
+ */
+export class CatalogCache {
+  readonly #db: Database;
+  #loading: Promise<Catalog> | null = null;
+  #loadedAt = 0;
+
+  constructor(db: Database) {
+    this.#db = db;
+  }
+
+  /** Requests that arrive during a load share it. A failed load is retried by the next request. */
+  get(): Promise<Catalog> {
+    if (!this.#loading || Date.now() - this.#loadedAt > MAX_AGE_MS) {
+      this.#loadedAt = Date.now();
+      const loading = this.#load();
+      this.#loading = loading;
+      loading.catch(() => {
+        if (this.#loading === loading) this.#loading = null;
+      });
+    }
+    return this.#loading;
+  }
+
+  async #load(): Promise<Catalog> {
+    const [restaurants, dishes] = await Promise.all([
+      this.#db.select().from(schema.restaurants).orderBy(schema.restaurants.id),
+      this.#db.select().from(schema.dishes).orderBy(schema.dishes.id),
+    ]);
+    return {
+      restaurants: new Map(
+        restaurants.map((row) => [
+          row.id,
+          { ...row, description: sanitiseUntrustedText(row.description).text },
+        ]),
+      ),
+      dishesByRestaurant: Map.groupBy(dishes, (dish) => dish.restaurant_id),
+      dishWords: new Set(dishes.flatMap((dish) => wordsOf(dish.name))),
+    };
+  }
+}

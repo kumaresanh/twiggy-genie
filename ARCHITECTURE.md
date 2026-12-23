@@ -1,6 +1,6 @@
 # Architecture
 
-`packages/core` exists today. Everything marked _planned_ is the agreed design and is not built yet.
+The commerce API, login and MCP server exist. The Genie agent and its web app, marked _planned_, do not yet.
 
 ## Overview
 
@@ -8,23 +8,23 @@
 flowchart LR
   assistants["Claude, Cursor, MCP Inspector"] -->|"HTTP + bearer token"| mcp
   ui["Genie web app (planned)"] --> agent["agent (planned)"]
-  agent -->|"MCP, in process"| mcp["mcp-server (planned)"]
+  agent -->|"MCP, in process"| mcp["mcp-server"]
   ui -->|REST| commerce
-  mcp --> commerce["commerce (planned)"]
-  commerce --> database["database (planned)"]
+  mcp --> commerce["commerce"]
+  commerce --> database["database"]
   commerce --> core["core"]
   database --> pg[(Postgres)]
 ```
 
 External assistants and Genie use the same MCP server, so there is one set of rules and one place to test them. Dependencies point one way. `core` depends on nothing but Zod.
 
-| Package                  | Responsibility                                                        |
-| ------------------------ | --------------------------------------------------------------------- |
-| `core`                   | Decides: is this dish safe, what is the ETA, may this order be placed |
-| `database` _(planned)_   | Tables, migrations, seed                                              |
-| `commerce` _(planned)_   | Loads data, applies `core` rules inside transactions                  |
-| `mcp-server` _(planned)_ | Typed tools and per-user authentication                               |
-| `agent` _(planned)_      | Conversation, when to ask or act, model providers                     |
+| Package             | Responsibility                                                        |
+| ------------------- | --------------------------------------------------------------------- |
+| `core`              | Decides: is this dish safe, what is the ETA, may this order be placed |
+| `database`          | Tables, migrations, seed                                              |
+| `commerce`          | Loads data, applies `core` rules inside transactions                  |
+| `mcp-server`        | Typed tools and per-user authentication                               |
+| `agent` _(planned)_ | Conversation, when to ask or act, model providers                     |
 
 ## Placing an order
 
@@ -45,6 +45,16 @@ sequenceDiagram
 
 The confirmation id lives in code because a model can be talked into skipping a step, and a prompt cannot prove what the user saw. The id is tied to the user, cart version, total and address, so any change after the preview makes it useless.
 
+### Two requests at once
+
+Each user has one cart row. Editing, previewing and placing all lock it first, so a second `place_order` waits, then finds the id already used. The id is marked used, the order is written and the cart is emptied in one transaction. A unique `confirmation_id` on `orders` is the backstop.
+
+## Reading and writing
+
+Search and menus run in memory on a copy of the catalogue that is refreshed every minute, because 3,000 dishes fit easily and no query is needed. Cart changes and orders read the dish and restaurant from Postgres, so a price or a closed restaurant is never out of date where it matters.
+
+If nothing matches the words, search returns other dishes with `match: "alternatives"`. It never relaxes diet, allergens, price, time or spice.
+
 ## Safety rules
 
 | Rule                                                                | Where                                 |
@@ -52,11 +62,12 @@ The confirmation id lives in code because a model can be talked into skipping a 
 | Allergens: dataset labels, plus evidence in the dish name           | `core/src/dietary/allergens.ts`       |
 | Diets, ordered so a message can tighten a profile but not loosen it | `core/src/dietary/diet.ts`            |
 | Confirmation and the second ask                                     | `core/src/ordering/confirmation.ts`   |
+| Every cart write, preview and order runs the same check             | `commerce/src/ordering/rules.ts`      |
 | Suspicious sentences removed from restaurant text                   | `core/src/security/untrusted-text.ts` |
 
-The text filter is only one layer. If it misses an attack, the other rules still apply, and no tool will be able to change the address or skip confirmation.
+The text filter is only one layer. If it misses an attack, the other rules still apply, and no tool can change the address or skip confirmation.
 
-## Data model _(planned)_
+## Data model
 
 ```mermaid
 erDiagram
@@ -86,4 +97,6 @@ erDiagram
 | ETA is slowest dish + distance × 1.3 at 25 km/h     | Simple and explainable                  | Ignores traffic                         |
 | `is_open` decides whether a restaurant takes orders | It is the dataset's stated rule         | `open_hours` is display only            |
 | "Nuts" means peanuts and tree nuts                  | Safe reading of an ambiguous word       | Hides some dishes the user could eat    |
+| One restaurant per cart                             | One kitchen, one ETA                    | Mixed orders need two carts             |
+| Delivery within 30 km                               | A Bengaluru kitchen cannot serve Mumbai | A profile must have the right city      |
 | Unknown allergens are matched to dish names only    | Better than ignoring them               | Users must be told the check is limited |

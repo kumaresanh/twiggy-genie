@@ -1,1 +1,7 @@
-{ "threshold": 0, "minTokens": 60, "reporters": ["console"], "gitignore": true }
+{
+  "threshold": 0,
+  "minTokens": 60,
+  "reporters": ["console"],
+  "gitignore": true,
+  "ignore": ["**/migrations/**"]
+}

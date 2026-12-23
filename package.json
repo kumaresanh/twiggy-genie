@@ -9,22 +9,30 @@
     "node": ">=24"
   },
   "workspaces": [
+    "apps/*",
     "packages/*"
   ],
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "unused": "knip",
-    "duplicates": "jscpd packages",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run unused && npm run duplicates"
+    "duplicates": "jscpd packages apps",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run unused && npm run duplicates",
+    "db:setup": "npm run db:setup -w @twiggy/web",
+    "dev": "npm run dev -w @twiggy/web",
+    "build": "npm run build -w @twiggy/web",
+    "test:live": "vitest run tests/live"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
+    "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@vitest/coverage-v8": "^5.1.2",
+    "drizzle-kit": "^0.31.11",
     "jscpd": "^5.4.4",
     "knip": "^6.57.0",
     "typescript": "^7.1.2",

@@ -10,3 +10,9 @@ coverage/
 .vscode/
 .idea/
 .DS_Store
+
+# Build output and local database
+.next/
+.data/
+next-env.d.ts
+*.tsbuildinfo

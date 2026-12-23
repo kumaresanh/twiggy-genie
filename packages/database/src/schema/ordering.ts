@@ -1,0 +1,106 @@
+import type { City, Diet } from "@twiggy/core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  doublePrecision,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+} from "drizzle-orm/pg-core";
+import { userReference } from "./auth.ts";
+import { dishes, restaurants } from "./catalog.ts";
+
+export const profiles = pgTable("profiles", {
+  userId: userReference().primaryKey(),
+  diet: text("diet").$type<Diet>().notNull(),
+  /** The user's own words. They are interpreted by @twiggy/core. */
+  allergens: text("allergens").array().notNull(),
+  city: text("city").$type<City>().notNull(),
+  address: text("address"),
+  lat: doublePrecision("lat").notNull(),
+  lng: doublePrecision("lng").notNull(),
+  budget: integer("budget"),
+});
+
+/** One cart per user. `version` changes on every edit, which voids earlier previews. */
+export const carts = pgTable("carts", {
+  id: text("id").primaryKey(),
+  userId: userReference().unique(),
+  restaurantId: text("restaurant_id").references(() => restaurants.id),
+  version: integer("version").notNull().default(0),
+});
+
+const dishReference = () =>
+  text("dish_id")
+    .notNull()
+    .references(() => dishes.id);
+
+export const cartItems = pgTable(
+  "cart_items",
+  {
+    cartId: text("cart_id")
+      .notNull()
+      .references(() => carts.id, { onDelete: "cascade" }),
+    dishId: dishReference(),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.cartId, table.dishId] }),
+    check("cart_items_quantity_positive", sql`${table.quantity} > 0`),
+  ],
+);
+
+export const orderConfirmations = pgTable("order_confirmations", {
+  id: text("id").primaryKey(),
+  userId: userReference(),
+  cartId: text("cart_id")
+    .notNull()
+    .references(() => carts.id, { onDelete: "cascade" }),
+  cartVersion: integer("cart_version").notNull(),
+  total: integer("total").notNull(),
+  address: text("address").notNull(),
+  isSecondAsk: boolean("is_second_ask").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    userId: userReference(),
+    restaurantId: text("restaurant_id")
+      .notNull()
+      .references(() => restaurants.id),
+    /** Unique, so the database itself refuses a second order for one confirmation. */
+    confirmationId: text("confirmation_id")
+      .notNull()
+      .unique()
+      .references(() => orderConfirmations.id),
+    total: integer("total").notNull(),
+    address: text("address").notNull(),
+    etaMinutes: integer("eta_minutes").notNull(),
+    placedAt: timestamp("placed_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (table) => [index("orders_user_placed_idx").on(table.userId, table.placedAt)],
+);
+
+/** Name and price are copied so past orders never change with the menu. */
+export const orderItems = pgTable(
+  "order_items",
+  {
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    dishId: dishReference(),
+    name: text("name").notNull(),
+    price: integer("price").notNull(),
+    quantity: integer("quantity").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.orderId, table.dishId] })],
+);
