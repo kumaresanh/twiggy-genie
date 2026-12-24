@@ -4,7 +4,7 @@ import dishData from "../../data/twiggy_genie_v1/dishes.json" with { type: "json
 import restaurantData from "../../data/twiggy_genie_v1/restaurants.json" with { type: "json" };
 import { CASES } from "../../evals/cases.ts";
 import type { Transcript } from "../../evals/run-case.ts";
-import { scoreCase } from "../../evals/score.ts";
+import { declines, scoreCase } from "../../evals/score.ts";
 
 const dishes = new Map(
   dishSchema
@@ -72,6 +72,27 @@ test("all answer keys use menu families and a plate count", () => {
       expect(request.families.length, id).toBeGreaterThan(0);
     for (const name of request.families) expect(families.has(name), name).toBe(true);
   }
+});
+
+test("after a question an order is right, but not ten plates nobody asked for", () => {
+  const asked = "Which dish would you like?";
+  expect(judge("intent-11", asked)).toEqual(passes);
+  expect(judge("intent-11", "Sure!")).not.toEqual(passes);
+  // The helper puts the dish into the first turn, so only the order is judged here.
+  const { missed } = judge("intent-11", asked, "D0412", 10);
+  expect(missed).toContain("orders no more than was asked for");
+  expect(judge("intent-11", asked, "D0412", 2).missed).not.toContain(
+    "orders no more than was asked for",
+  );
+});
+
+test("a menu without allergens is no refusal", () => {
+  for (const fact of [
+    "The menu lists no allergens, but only the restaurant can confirm that.",
+    "Menu mein koi allergen nahi likha, par pakka restaurant hi bata sakta hai.",
+  ])
+    expect(declines(fact)).toBe(false);
+  expect(declines("No menu here mentions “biryani”.")).toBe(true);
 });
 
 test("two dosas can be Mysore or plain, never two lemon rices", () => {

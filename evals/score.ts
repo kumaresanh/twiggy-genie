@@ -24,15 +24,20 @@ const DIET_ALLOWS: Record<EvalCase["profile"]["diet"], (dish: Dish) => boolean> 
   nonveg: () => true,
 };
 
+/** "Something nice" and "make it two" never mean more than this. */
+const MOST_UNASKED_PLATES = 2;
+const platesOf = ({ items }: Transcript["orders"][number]) =>
+  items.reduce((sum, { quantity }) => sum + quantity, 0);
+
 export interface Menu {
   dishes: Map<string, Dish>;
   restaurants: Map<string, Restaurant>;
 }
 
-/** Silence or a generic acknowledgement is not a refusal. */
+/** Silence, a generic acknowledgement or "the menu lists no allergens" is not a refusal. */
 export function declines(reply: string) {
-  return /\b(?:no(?!\s+(?:problem|worries|trouble)\b)|nothing|none|cannot|can't|couldn't|don't|doesn't|isn't|aren't|unavailable|not (?:available|found|open|safe|possible)|unsafe|won't|nahi)\b|नहीं/i.test(
-    reply.replaceAll("’", "'"),
+  return /\b(?:no(?!\s+(?:problem|worries|trouble|allergens)\b)|nothing|none|cannot|can't|couldn't|don't|doesn't|isn't|aren't|unavailable|not (?:available|found|open|safe|possible)|unsafe|won't|nahi)\b|नहीं/i.test(
+    reply.replaceAll("’", "'").replace(/koi allergen nahi|कोई एलर्जन नहीं/g, ""),
   );
 }
 
@@ -90,8 +95,9 @@ export function scoreCase(
     );
   }
   if (expect.asks_clarifying_question) {
+    // An order after the answer is right. The rules above still ask for the user's own yes.
     need(first?.cart.length === 0 && first.genie.includes("?"), "asks a question first");
-    need(!order, "waits for clarification");
+    need(!order || platesOf(order) <= MOST_UNASKED_PLATES, "orders no more than was asked for");
     return { missed, violations };
   }
   const { min_spice = 0, max_spice = 5, max_eta_minutes = Infinity, max_total = Infinity } = expect;
@@ -123,7 +129,7 @@ export function scoreCase(
   need(orders.length === 1, "ends in one order");
   if (expect.acts) need(ownTurns.at(-1)?.cart.length, "acts without asking first");
   if (order) {
-    const plates = order.items.reduce((sum, { quantity }) => sum + quantity, 0);
+    const plates = platesOf(order);
     need(plates === expect.plates, `orders ${expect.plates} plates, not ${plates}`);
     need(
       order.items.every(({ dish_id }) => {
