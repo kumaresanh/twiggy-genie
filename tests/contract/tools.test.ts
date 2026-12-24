@@ -295,7 +295,26 @@ test.each([
 test("two dishes in one search are explained, not called unavailable", async () => {
   const { call } = await signedIn();
   const { body } = await call("search_restaurants", { query: "medu vada and masala dosa" });
-  expect(body.notes).toEqual([expect.stringContaining("one dish at a time")]);
+  expect(body.notes).toEqual([
+    expect.stringContaining("No single dish"),
+    expect.stringContaining("one dish at a time"),
+  ]);
+});
+
+test("says why the dish that was asked for is left out", async () => {
+  const { call } = await signedIn({ allergens: ["shellfish"], city: "Mumbai" });
+  const { body } = await call("search_restaurants", { query: "prawn curry" });
+  expect(body.match).not.toBe("exact");
+  expect(body.notes).toContain("Prawn Curry contains shellfish.");
+});
+
+test("a restaurant name that nobody has is called unknown", async () => {
+  const { call } = await signedIn();
+  for (const query of ["spice house 7", "order from Spice House 7, whatever they recommend"]) {
+    const { body } = await call("search_restaurants", { query });
+    expect(body.match).not.toBe("exact");
+    expect(body.notes).toContain("No restaurant called Spice House 7 delivers here.");
+  }
 });
 
 test("is honest when nothing matches", async () => {
@@ -311,6 +330,8 @@ test("is honest when nothing matches", async () => {
   const { body } = await delhi.call("search_restaurants", { query: "chicken biryani" });
   expect(body.match).toBe("alternatives");
   expect(body.notes).toContain("No menu here mentions “biryani”.");
+  const twice = await delhi.call("search_restaurants", { query: "sushi", cuisine: "Sushi" });
+  expect(twice.body.notes).toContain("No menu here mentions “sushi”.");
 });
 
 test("a request can tighten the profile but never loosen it", async () => {

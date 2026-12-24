@@ -13,10 +13,11 @@ import { hasNothingToAvoid, whatIsUnclear } from "./policy/clarify.ts";
 import { asksToOrder, readConsent } from "./policy/consent.ts";
 import { addAvoid, addWishes, type MessageLimits, readLimits } from "./policy/limits.ts";
 import { acceptsOffer } from "./policy/offer.ts";
+import { asksSomething } from "./policy/speech.ts";
 import type { GenieCustomer } from "./prompts/facts.ts";
 import * as replies from "./prompts/replies.ts";
-import type { Turn } from "./tools/toolbox.ts";
-import { answerWithoutModel } from "./without-model.ts";
+import { hasPreview, type Turn } from "./tools/toolbox.ts";
+import { answerWithoutModel, pickedDish } from "./without-model.ts";
 
 interface Asking {
   model: LanguageModelV4;
@@ -59,7 +60,9 @@ export async function answer(
   const { history, customer } = request;
   const unclear = whatIsUnclear(text, {
     earlier: history.filter(({ role }) => role === "user").map(textOf),
-    hasLimits: Object.keys(limits.wishes).length > 0 || limits.avoid.diet !== null,
+    // "Something good" sorts a search, but does not say for what.
+    hasLimits:
+      Object.keys(limits.wishes).some((wish) => wish !== "sort") || limits.avoid.diet !== null,
     hasDishes: cart.items.length > 0,
   });
   const usual = usualOrder(orders);
@@ -68,6 +71,7 @@ export async function answer(
     ...dishesInOrder(cart),
   ]);
   const turn: Turn = {
+    text,
     state,
     wishes: state.wishes,
     cartBefore: cart,
@@ -75,6 +79,7 @@ export async function answer(
     needsPreview: false,
     question: null,
     tell: null,
+    next: null,
     outcome: null,
   };
   const latestOrder = orders[0] ?? null;
@@ -85,16 +90,24 @@ export async function answer(
     ({ dish_id }) => !turn.cart.items.some((item) => item.dish_id === dish_id),
   );
   if (removed.length > 0) write(writer, replies.removed(removed));
-  const isTold = tellFacts(work, turn, said, { cart, orders });
-  if (turn.needsPreview) await preview(work, turn.wishes);
-  else if (turn.question) write(writer, turn.question);
-  else if (isTold || said.isShown) {
-    const isWaiting = open?.about === "preview" && !state.open && turn.cart.items.length > 0;
-    if (isWaiting) write(writer, replies.NOT_ORDERED_YET);
-  } else if (unclear) write(writer, replies.QUESTION[unclear]);
+  const isTold = tellFacts(work, turn, said, { cart, orders }) || removed.length > 0;
+  const language = replies.languageOf(text);
+  if (turn.needsPreview) return preview(work, turn.wishes);
+  if (hasPreview(turn)) return write(writer, replies.askToOrder(turn.cart, language));
+  if (turn.question) return write(writer, turn.question);
+
+  const hasAnswer = isTold || said.isShown;
+  const isWaiting = open?.about === "preview" && turn.cart.items.length > 0;
+  if (isWaiting && (hasAnswer || said.question)) write(writer, replies.NOT_ORDERED_YET);
+  // One question at most, and always at the end.
+  const question = said.question || (unclear && replies.QUESTION[unclear][language]) || turn.next;
+  if (question) write(writer, question);
+  else if (hasAnswer) return;
   else if (turn.outcome) write(writer, turn.outcome);
-  else if (said.text) write(writer, replies.ONLY_FACTS);
-  else await answerWithoutModel(work, { cart, orders, usual });
+  else if (!said.text || pickedDish(text, state)) {
+    // No model answered, or it did nothing about "I'll take the first one".
+    await answerWithoutModel(work, { cart, orders, usual });
+  } else write(writer, asksSomething(text) ? replies.ONLY_FACTS : replies.QUESTION.vague[language]);
 }
 
 /** Keeps what the message rules out, wishes for or takes back, and says it back. */

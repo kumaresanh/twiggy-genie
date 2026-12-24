@@ -25,7 +25,16 @@ import {
 } from "../memory/state.ts";
 import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
 import { type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
-import { found, replaceCart, SEE_ABOVE, statusOf, takeNearest } from "../prompts/replies.ts";
+import { wholeRequest } from "../policy/request.ts";
+import {
+  found,
+  nextStep,
+  replaceCart,
+  SEE_ABOVE,
+  statusOf,
+  takeNearest,
+  WHICH_ONE,
+} from "../prompts/replies.ts";
 import { type InputOf, type OutputOf, Refusal, type ToolName, type Twiggy } from "./connection.ts";
 import {
   cartSummary,
@@ -40,6 +49,7 @@ const MAX_CALLS = 10;
 
 /** What one message may do, and what it has done so far. */
 export interface Turn {
+  readonly text: string;
   state: ConversationState;
   /** A copy, because a preview in the middle of a message must not lift its limits. */
   readonly wishes: Wishes;
@@ -51,9 +61,15 @@ export interface Turn {
   question: string | null;
   /** What code says after the last tool: why it was refused, what it missed, how an order is. */
   tell: string | null;
+  /** What the user can do about that. The model's own question takes its place. */
+  next: string | null;
   /** What code says about the last tool when nothing else is said. */
   outcome: string | null;
 }
+
+/** This reply ends with a preview, made by code or by the model, and a yes must mean only that. */
+export const hasPreview = ({ needsPreview, state }: Turn) =>
+  needsPreview || state.open?.about === "preview";
 
 const say = (value: string) => ({ type: "text" as const, value });
 
@@ -78,6 +94,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       throw new Refusal("ENOUGH", "That is enough for one message. Tell the user what you found.");
     }
     turn.tell = null;
+    turn.next = null;
     try {
       return await twiggy.call(name, input);
     } catch (error) {
@@ -88,7 +105,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
 
   function learn(dishes: KnownDish[]) {
     state.known = remember(state.known, dishes);
-    turn.outcome = SEE_ABOVE;
+    turn.outcome = `${SEE_ABOVE} ${WHICH_ONE}`;
   }
 
   function report(order: OrderView) {
@@ -110,7 +127,6 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
     const cart = await change();
     turn.cart = cart;
     turn.needsPreview = cart.items.length > 0;
-    turn.outcome = SEE_ABOVE;
     return cart;
   }
 
@@ -140,7 +156,10 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
         onlyAlternatives = view.match === "alternatives";
         const [nearest] = view.nearest;
         ask(nearest ? toTakeNearest(nearest, 1) : null, nearest ? takeNearest(nearest) : null);
-        turn.tell = view.match === "exact" ? null : found(view);
+        if (view.match !== "exact") {
+          turn.tell = found(view);
+          turn.next = nextStep(view);
+        }
         return view;
       },
       toModelOutput: ({ output }) => say(searchSummary(output)),
@@ -187,7 +206,6 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
         const preview = await showPreview(state, () => call("preview_order", input));
         turn.cart = preview;
         turn.needsPreview = false;
-        turn.outcome = SEE_ABOVE;
         return preview;
       },
       toModelOutput: ({ output }) => say(previewSummary(output)),
@@ -222,7 +240,11 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
    * only the ids and the quantity come from the model.
    */
   const applyLimits = {
-    search_restaurants: (input: SearchInput) => limitSearch(input, { avoid: state.avoid, wishes }),
+    search_restaurants: ({ query, ...input }: SearchInput) =>
+      limitSearch(
+        { ...input, ...(query && { query: wholeRequest(query, turn.text) }) },
+        { avoid: state.avoid, wishes },
+      ),
     add_to_cart: ({ dish_id, quantity, replaces_dish_id }: AddToCartInput): AddToCartInput => ({
       dish_id,
       quantity,

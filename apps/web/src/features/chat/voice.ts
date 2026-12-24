@@ -18,7 +18,9 @@ export function voiceTurn(typed: string, spoken: string, last: GenieMessage | un
 
 /** Genie's own sentences, without the steps, and with amounts the way people say them. */
 export const spokenAnswer = (message: GenieMessage) =>
-  textOf(message).replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, "$1 rupees");
+  textOf(message)
+    .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, "$1 rupees")
+    .replaceAll(" × ", " ");
 
 /** The part of the browser's speech recognition that Twiggy uses. */
 export interface Recognition {

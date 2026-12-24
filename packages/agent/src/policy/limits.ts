@@ -29,6 +29,8 @@ export interface Wishes {
   max_eta_minutes?: number;
   min_spice?: number;
   max_spice?: number;
+  /** What matters most: "the best rated dish", "the cheapest dosa". */
+  sort?: SearchInput["sort"];
 }
 
 export interface Limits {
@@ -60,7 +62,7 @@ const FORGETS_PRICE =
 
 /** Reads the limits a person states in a message. The model can add to them but not drop them. */
 export function readLimits(text: string): MessageLimits {
-  const { diet, exclude_allergens, max_price, max_eta_minutes, min_spice, max_spice } =
+  const { diet, exclude_allergens, max_price, max_eta_minutes, min_spice, max_spice, sort } =
     parseSearchQuery(text).limits;
   const { known, unverified } = parseAllergens(exclude_allergens ?? []);
   const latin = hindiToLatin(text);
@@ -77,6 +79,7 @@ export function readLimits(text: string): MessageLimits {
           ...(max_eta_minutes !== undefined && { max_eta_minutes }),
           ...(min_spice !== undefined && { min_spice }),
           ...(max_spice !== undefined && { max_spice }),
+          ...(sort && { sort }),
         },
     allows: ALLOWS_ALL.test(latin) ? "all" : allowedAgain(allowed),
     forgetsPrice: FORGETS_PRICE.test(latin),
@@ -138,9 +141,11 @@ export function limitSearch(input: SearchInput, { avoid, wishes }: Limits): Sear
   const { min_spice, max_spice } = statesSpice ? wishes : input;
   const { min_spice: _, max_spice: __, ...others } = input;
   const diet = strictest(input.diet, avoid.diet, wishes.diet);
+  const sort = wishes.sort ?? input.sort;
   return {
     ...others,
     ...(diet && { diet }),
+    ...(sort && { sort }),
     exclude_allergens: [...new Set([...(input.exclude_allergens ?? []), ...avoid.allergens])],
     ...(max_price !== undefined && { max_price }),
     ...(max_eta_minutes !== undefined && { max_eta_minutes }),

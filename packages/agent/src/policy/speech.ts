@@ -32,8 +32,8 @@ const ONLY_IN_QUESTIONS = wordList(`
   search find choose add remove replace swap change cart restaurant cuisine drink starter main dessert
   price time limit budget raise taste flavour mood day south north indian chinese style kind type
   hai hain yeh ye woh ka ki ke kya kaun kaunsa kaunsi sa si wala wali chahiye chahenge pasand kaisa
-  kuch doosra ya karu karun doon hatau badlu dhundhu dekhu
-  क्या कौन कैसा कैसी सा सी पसंद करूं दूं और कुछ दूसरा या चाहेंगे हटा बदल ढूंढूं`);
+  kuch koi doosra ya karu karun doon hatau badlu dhundhu dekhu khane mann man aaj
+  क्या कौन कैसा कैसी सा सी पसंद करूं दूं और कुछ कोई दूसरा या चाहेंगे हटा बदल ढूंढूं खाने मन आज`);
 
 /** "Spicy or mild?" is a question. "Would you like the mild dosa?" says something about a dish. */
 const ONLY_WITHOUT_A_DISH = wordList(`
@@ -65,14 +65,15 @@ export function isHarmless(sentence: string, known: readonly Named[]): boolean {
     .filter(({ restaurant }) => places.length === 0 || places.includes(restaurant))
     .map(({ name }) => name);
   const hasFullName = cut(dishes).length > 0;
+  const isAsked = isQuestion(sentence);
   // What is left has no digits, prices, stars or signs, only words and full stops.
+  if (isAsked) text = text.replaceAll(":", " ");
   if (/[^\p{L}\p{M}\s.,!?'"“”।-]/u.test(text)) return false;
 
   const dishWords = new Set(dishes.flatMap((name) => wordsOf(name.toLowerCase())));
   const isDishWord = (word: string) => dishWords.has(word) && !ONLY_WITHOUT_A_DISH.has(word);
   const words = wordsOf(text);
   const hasDish = hasFullName || words.some(isDishWord);
-  const isAsked = isQuestion(sentence);
   return words.every(
     (word) =>
       HARMLESS.has(word) ||

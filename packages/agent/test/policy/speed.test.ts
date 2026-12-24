@@ -15,6 +15,7 @@ import { asksToOrder, readConsent } from "../../src/policy/consent.ts";
 import { readLimits } from "../../src/policy/limits.ts";
 import { acceptsOffer, toReplaceCart } from "../../src/policy/offer.ts";
 import { readNewQuantity, readPlates } from "../../src/policy/quantity.ts";
+import { wholeRequest } from "../../src/policy/request.ts";
 import { createSpeech } from "../../src/policy/speech.ts";
 
 const RULES: Record<string, (text: string) => unknown> = {
@@ -37,6 +38,7 @@ const RULES: Record<string, (text: string) => unknown> = {
   readNewQuantity,
   readPlates: (text) => readPlates(text, "Spice House 7"),
   readChoice,
+  wholeRequest: (text) => wholeRequest("dosa", text),
   whatIsUnclear: (text) => whatIsUnclear(text, { earlier: [], hasLimits: false, hasDishes: false }),
   speech: (text) => {
     const speech = createSpeech(() => [], false);

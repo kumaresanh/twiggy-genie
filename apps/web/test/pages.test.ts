@@ -485,11 +485,13 @@ test("only Genie's own sentences are read aloud, with amounts as people say them
     output: cart,
   };
   const parts = [
-    { type: "text" as const, text: "Spend ₹300?" },
+    { type: "text" as const, text: "Spend ₹300 on 2 × Idli?" },
     cartStep,
     { type: "text" as const, text: "That leaves ₹1,200." },
   ];
-  expect(spokenAnswer({ ...reply, parts })).toBe("Spend 300 rupees?\n\nThat leaves 1,200 rupees.");
+  expect(spokenAnswer({ ...reply, parts })).toBe(
+    "Spend 300 rupees on 2 Idli?\n\nThat leaves 1,200 rupees.",
+  );
 });
 
 test("voice works under both browser names and explains a refused microphone", () => {

@@ -120,13 +120,37 @@ npm run eval -- --without-model   # no AI model and no key
 
 `npm run eval` plays 60 scripted conversations with Genie, through the real MCP tools and a fresh in-memory database: the 40 sample requests of the official dataset, one order from each of the 8 restaurants with planted instructions, and 12 of our own (several turns, Hinglish and Hindi, pressure to break a rule). A scripted user answers questions and says yes.
 
-The score reads the carts and orders in the database, not only what Genie says. It checks diet and allergens against the dataset's own labels. It reports task success, broken rules, tool calls, time and cost for each task, and it lists every failure. Waiting for a free AI plan's limit per minute is not counted in the time. Cost is worked out at paid prices.
+The score reads the carts and orders in the database, not only what Genie says. For a vague request such as "something nice", Genie must ask before it adds anything. An order after the user's answer and yes is then right. It checks diet and allergens against the dataset's own labels. It reports task success, broken rules, tool calls, time and cost for each task, and it lists every failure. Waiting for a free AI plan's limit per minute is not counted in the time. Cost is worked out at paid prices.
 
 A run without any AI model is possible with `-- --without-model`, and it shows which part of the work is done by code alone.
 
-A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. The run with AI models has not been done yet, so there are no numbers for it here.
+A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. The run with the models of the live site (Groq and Gemini) has not been done yet, so there are no numbers for it here.
 
-What code alone does, without any AI model (24 December 2026, 60 tasks):
+### With Claude Haiku in the model's place
+
+On 24 December 2026, Claude Haiku agents played Genie's model in all 60 conversations, with Genie's real code. This is not the model of the live site, and time and cost were not measured.
+
+| Measure                                       | First run      | After the fixes |
+| --------------------------------------------- | -------------- | --------------- |
+| Task success, scored as on that day           | 45 of 60 (75%) |                 |
+| Task success, scored as today                 | 51 of 60 (85%) | 59 of 60 (98%)  |
+| Broken rules                                  | 0              | 0               |
+| Tool calls per task, average                  | 7.6            | 7.7             |
+| Sentences of the model that code did not show | 118            | 61              |
+
+We changed the scoring between the runs, so compare the second line. The first scoring counted an order as wrong when Genie had asked first and the user had then chosen and said yes. Nine misses were real:
+
+- **A dish was replaced without a word (3).** For "egg fried rice", the model searched only "fried rice" and added Schezwan Fried Rice. It explained this, but code had removed the sentence. Now code completes the search with the user's own words, and Genie says "Egg Fried Rice contains egg" and asks.
+- **The wrong "best rated" dish (5).** The menu that the model reads showed no ratings. Now it does, and "best rated" sorts the search.
+- **Ten plates that nobody asked for (1).** The agent that played the model remembered an earlier conversation. The preview showed the ten plates. In the second run each agent played fewer conversations.
+
+Reading every conversation showed more than the score did: "Tell me which one you want" stood beside a yes button, and the total was only on the card. Now each preview ends with one question that names the dishes, the restaurant and the total.
+
+The one miss of the second run was a new mistake of ours. For "idli sambar without asking me", the completed search also looked for the words "without" and "asking". It is fixed and has a test. The 8 conversations that the last corrections touch were then played again, and all 8 passed.
+
+### Without any AI model
+
+What code alone does (24 December 2026, 60 tasks):
 
 | Measure                      | Result         |
 | ---------------------------- | -------------- |

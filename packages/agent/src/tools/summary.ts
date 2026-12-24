@@ -7,21 +7,19 @@ import type { KnownDish } from "../memory/state.ts";
  */
 
 const spice = (level: number | null) => (level === null ? "" : `, spice ${level}/5`);
+const rated = (rating: number | undefined) => (rating === undefined ? "" : `, rated ${rating}`);
 const minutes = (eta: number | null) => (eta === null ? "" : `, ${eta} min`);
 
 export function dishLine(dish: KnownDish, detail = ""): string {
-  const { dish_id, name, price, spice_level, eta_minutes } = dish;
-  return `${dish_id} ${name}: ₹${price}${minutes(eta_minutes)}${spice(spice_level)}${detail}`;
+  const { dish_id, name, price, spice_level, eta_minutes, rating } = dish;
+  return `${dish_id} ${name}: ₹${price}${minutes(eta_minutes)}${spice(spice_level)}${rated(rating)}${detail}`;
 }
 
 export function searchSummary(view: SearchView): string {
   const { restaurants, match, hidden_by_restrictions: hidden, closed_matches, notes } = view;
   const lines = restaurants.flatMap(({ restaurant_id, name, cuisine, rating, dishes }) => [
     `${restaurant_id} ${name} (${cuisine}, rated ${rating})`,
-    ...dishes.map(
-      (dish) =>
-        `- ${dishLine({ ...dish, restaurant: name }, `, ${dish.veg_type}, rated ${dish.rating}`)}`,
-    ),
+    ...dishes.map((dish) => `- ${dishLine({ ...dish, restaurant: name }, `, ${dish.veg_type}`)}`),
   ]);
   return [
     `match: ${match}`,

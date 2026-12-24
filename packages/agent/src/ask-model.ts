@@ -9,7 +9,7 @@ import { asksSomething, createSpeech } from "./policy/speech.ts";
 import { factsFor, type GenieCustomer } from "./prompts/facts.ts";
 import { INSTRUCTIONS } from "./prompts/instructions.ts";
 import * as replies from "./prompts/replies.ts";
-import { createToolbox, type Turn } from "./tools/toolbox.ts";
+import { createToolbox, hasPreview, type Turn } from "./tools/toolbox.ts";
 
 /** Search, menu, change, preview and answer fit in this. The toolbox also limits the calls. */
 const MAX_STEPS = 7;
@@ -30,6 +30,8 @@ export interface Said {
   text: string;
   /** The user has read at least one sentence of it. */
   isShown: boolean;
+  /** Its own question. Code writes it last, after the facts it is about. */
+  question: string;
   leftOut: string[];
 }
 
@@ -86,7 +88,7 @@ export async function askModel(
   });
 
   // Code ends the reply with a preview or its own question, and a "yes" must mean only that.
-  const isWaiting = () => turn.needsPreview || state.open !== null;
+  const isWaiting = () => hasPreview(turn) || state.open !== null;
   const speech = createSpeech(() => state.known, asksSomething(text));
   let said = "";
   let spoke = false;
@@ -124,11 +126,13 @@ export async function askModel(
       writer.write(chunk);
     }
   }
-  show(speech.end(isWaiting()));
+  const kept = speech.end(isWaiting());
+  if (isWaiting()) show(kept);
   closeText();
   if (stopped && spoke) write(writer, replies.CUT_OFF);
   usage.leftOut += speech.leftOut.length;
-  return { text: said.trim(), isShown: spoke, leftOut: speech.leftOut };
+  const { leftOut } = speech;
+  return { text: said.trim(), isShown: spoke, question: isWaiting() ? "" : kept, leftOut };
 }
 
 export const textOf = ({ parts }: GenieMessage) =>

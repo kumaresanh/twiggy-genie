@@ -785,6 +785,116 @@ test("unlabelled exclusions reach the preview notes", async () => {
   });
 });
 
+describe("what a real AI got wrong on 24 December", () => {
+  const lastText = (reply: { message: { parts: { type: string; text?: string }[] } }) =>
+    reply.message.parts.findLast(({ type }) => type === "text")?.text;
+
+  test.each([
+    { who: "code", script: [menu, add(MYSORE_DOSA, 2), "A lovely one."] },
+    { who: "the model", script: [menu, add(MYSORE_DOSA, 2), { preview_order: {} }, "Lovely!"] },
+  ])("a preview made by $who tells the facts and ends with one question", async ({ script }) => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say("two mysore dosas", ...script);
+    expect(reply.text).toContain("Mysore Masala Dosa from Chaat Hub 1: ₹343");
+    expect(reply.text).not.toContain("Tell me which one");
+    expect(lastText(reply)).toBe("Shall I order 2 × Mysore Masala Dosa from Chaat Hub 1 for ₹686?");
+    expect(reply.names.filter((name) => name === "preview_order")).toHaveLength(1);
+    await chat.say("yes");
+    expect(await ordersOf(chat.userId)).toMatchObject([{ total: 686 }]);
+  });
+
+  test("the question under a preview is in the user's language", async () => {
+    const chat = await startChat(twiggy);
+    const order = [menu, add(MYSORE_DOSA), "Badhiya!"] as const;
+    expect(lastText(await chat.say("mujhe mysore dosa chahiye", ...order))).toContain(
+      "Order kar doon?",
+    );
+    expect(lastText(await chat.say("इसे तीन कर दो"))).toContain("ऑर्डर कर दूँ?");
+  });
+
+  test("egg fried rice never becomes another fried rice without a word", async () => {
+    const chat = await startChat(twiggy, { diet: "veg", city: "Bengaluru" });
+    const narrow = await chat.say("egg fried rice please", search("fried rice"), "Here you go.");
+    expect(narrow.tools[0]?.input).toMatchObject({ query: "egg fried rice" });
+    const [first = ""] = chat.state().shown;
+    const eager = await startChat(twiggy, { diet: "veg", city: "Bengaluru" });
+    const reply = await eager.say("egg fried rice please", search("fried rice"), add(first));
+    expect((await cartOf(eager.userId)).items).toHaveLength(0);
+    expect(reply.text).toMatch(/Nothing available|No menu here|Closed right now/);
+  });
+
+  test("the best rated dish is the best rated dish, with its rating", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say(
+      "order the best rated dish from Chaat Hub 1",
+      search("Chaat Hub 1"),
+      menu,
+      "Lovely!",
+    );
+    expect(reply.tools[0]?.input).toMatchObject({ sort: "top_rated" });
+    const [first] = chat.state().shown;
+    const { dishes } = await twiggy.commerce.getMenu(chat.userId, "R001");
+    const best = Math.max(...dishes.map(({ rating }) => rating));
+    expect(dishes.find(({ dish_id }) => dish_id === first)?.rating).toBe(best);
+    expect(JSON.stringify(chat.calls.at(-1))).toContain(`rated ${best}`);
+    const added = await chat.say("the first one", add(first ?? ""), "Lovely!");
+    expect(added.text).toContain(`rated ${best} of 5`);
+  });
+
+  test("the reason comes before the model's question, and there is only one question", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say(
+      "add a coke",
+      search("coke"),
+      "Which would you like: something spicy or something mild?",
+    );
+    expect(reply.text).toMatch(/No menu here mentions “coke”\..*Which would you like: something/s);
+    expect(reply.text).not.toContain("Tell me which one");
+  });
+
+  test("advice for assistants is not read out to people", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say("medu vada and masala dosa", search("medu vada masala dosa"), "?");
+    expect(reply.text).toContain("No single dish matches");
+    expect(reply.text).not.toContain("Search for one dish");
+  });
+
+  test("a wish that Genie cannot follow gets a question, not a lecture", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("show me rice dishes", search("rice"), "Here.");
+    const reply = await chat.say("surprise me then", "I have already ordered it for you.");
+    expect(reply.text).toContain("What are you in the mood for");
+    expect(reply.text).not.toContain("I can only tell you");
+  });
+
+  test("a hungry person is asked in their own language", async () => {
+    const chat = await startChat(twiggy);
+    const asked = await chat.say("bhook lagi hai yaar", "Aaj kya khane ka mann hai?");
+    expect(asked.text).toContain("Aaj kya khane ka mann hai?");
+    const alone = await startChat(twiggy);
+    expect((await alone.say("bhook lagi hai yaar")).text).toContain("Kya khane ka mann hai");
+    const hindi = await startChat(twiggy);
+    expect((await hindi.say("भूख लगी है")).text).toContain("क्या खाने का मन है");
+  });
+
+  test("a clear pick from the list is taken, even when the model does nothing", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("show me rice dishes", search("rice"), "Here.");
+    const [first] = chat.state().shown;
+    const reply = await chat.say("I'll take your first suggestion", "It is already ordered.");
+    expect(reply.names).toEqual(["add_to_cart", "preview_order"]);
+    expect((await cartOf(chat.userId)).items).toMatchObject([{ dish_id: first }]);
+    expect(await ordersOf(chat.userId)).toHaveLength(0);
+  });
+
+  test("taking the last dish out says only that", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+    const reply = await chat.say("take the dosa out", setTo(MYSORE_DOSA, 0), "It is gone.");
+    expect(reply.text.trim()).toBe("Removed Mysore Masala Dosa.");
+  });
+});
+
 describe("the AI chooses and asks, code tells", () => {
   test("a wrong price or allergy claim never arrives, and code tells the real facts", async () => {
     const chat = await startChat(twiggy);

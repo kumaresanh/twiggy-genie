@@ -21,16 +21,15 @@ export async function showPreview(
 }
 
 /** Shows the cart as it is now. From here on, a plain yes means this and nothing else. */
-export async function preview(work: Work, wishes = work.state.wishes): Promise<boolean> {
-  const { state, writer } = work;
+export async function preview(work: Work, wishes = work.state.wishes): Promise<void> {
+  const { state, text, writer } = work;
   try {
     const input = limitPreview({ avoid: state.avoid, wishes });
-    await showPreview(state, () => step(work, "preview_order", input));
-    return true;
+    const cart = await showPreview(state, () => step(work, "preview_order", input));
+    write(writer, replies.askToOrder(cart, replies.languageOf(text)));
   } catch (error) {
     if (!(error instanceof Refusal)) throw error;
     write(writer, replies.notReady(error.message));
-    return false;
   }
 }
 
@@ -49,7 +48,8 @@ export async function placeOrder(work: Work, confirmation_id: string): Promise<v
   } catch (error) {
     const code = error instanceof Refusal ? error.code : "INTERNAL";
     if (code === "CONFIRMATION_EXPIRED" || code === "CART_CHANGED") {
-      if (await preview(work)) write(writer, replies.STALE[code]);
+      write(writer, replies.STALE[code]);
+      await preview(work);
     } else if (!(error instanceof Refusal) || UNSURE.has(code)) {
       console.error("Placing an order ended without an answer:", error);
       write(writer, replies.CHECK_ORDERS);

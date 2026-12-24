@@ -39,23 +39,22 @@ export function searchTerms(query: string) {
   return { literal, food };
 }
 
-/** Catalog names have two words and a number. Recognise the stem even for a missing branch. */
+const capitalised = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
+/** Catalog names are two words and a number. "Spice House 7" is one too, although nobody has it. */
 export function namedBranch(query: string, restaurants: Iterable<{ name: string }>) {
   const parts = tokens(query);
-  const stems = new Set(
-    Array.from(restaurants, ({ name }) => name.split(" ", 2).join(" ").toLowerCase()),
-  );
+  const names = Array.from(restaurants, ({ name }) => name.toLowerCase().split(" "));
+  const firstWords = new Set(names.map(([first]) => first));
+  const secondWords = new Set(names.map(([, second]) => second));
   for (let i = 2; i < parts.length; i++) {
     if (!/^\d+$/.test(parts[i] ?? "")) continue;
-    if (
-      stems.has(
-        parts
-          .slice(i - 2, i)
-          .join(" ")
-          .toLowerCase(),
-      )
-    ) {
-      const branch = parts.splice(i - 2, 3).join(" ");
+    const [first, second] = parts.slice(i - 2, i).map((word) => word.toLowerCase());
+    if (firstWords.has(first) && secondWords.has(second)) {
+      const branch = parts
+        .splice(i - 2, 3)
+        .map(capitalised)
+        .join(" ");
       return { branch, rest: parts.join(" ") };
     }
   }

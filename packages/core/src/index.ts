@@ -23,6 +23,7 @@ export * from "./errors.ts";
 export * from "./language/hindi.ts";
 export * from "./language/numbers.ts";
 export * from "./language/small-talk.ts";
+export { closestWords } from "./language/spelling.ts";
 export * from "./ordering/confirmation.ts";
 export * from "./ordering/lifecycle.ts";
 export * from "./ordering/pricing.ts";

@@ -1,7 +1,7 @@
 import { type CartView, isSmallTalk, type OrderView, wordsIn } from "@twiggy/core";
 import { addDishes } from "./actions/cart.ts";
 import { step, type Work, write, writeRefusal } from "./actions/step.ts";
-import { dishesInSearch, dishesNearby, remember } from "./memory/state.ts";
+import { type ConversationState, dishesInSearch, dishesNearby, remember } from "./memory/state.ts";
 import type { Usual } from "./memory/usual.ts";
 import { readChoice } from "./policy/choice.ts";
 import { limitSearch } from "./policy/limits.ts";
@@ -36,6 +36,10 @@ export function cartOrOrder(text: string, cart: CartView, orders: OrderView[]): 
   return latest ? replies.statusOf(latest) : replies.NO_ORDERS;
 }
 
+/** The dish that "the first one" means in the list on the screen. */
+export const pickedDish = (text: string, { shown }: Pick<ConversationState, "shown">) =>
+  shown[readChoice(text) ?? -1];
+
 export async function answerWithoutModel(
   work: Work,
   { cart, orders, usual }: Known,
@@ -47,9 +51,11 @@ export async function answerWithoutModel(
     const { restaurant, items } = usual.order;
     return addDishes(work, cart, items, { done: replies.usual(restaurant.name) });
   }
-  const dish_id = state.shown[readChoice(text) ?? -1];
+  const dish_id = pickedDish(text, state);
   if (dish_id) return addDishes(work, cart, [{ dish_id, quantity: 1 }], { done: replies.ADDED });
-  if (wordsIn(text).every(isSmallTalk)) return write(writer, replies.QUESTION.vague);
+  if (wordsIn(text).every(isSmallTalk)) {
+    return write(writer, replies.QUESTION.vague[replies.languageOf(text)]);
+  }
   return search(work, cart);
 }
 
@@ -71,7 +77,10 @@ async function search(work: Work, cart: CartView): Promise<void> {
       return await addDishes(work, cart, [{ dish_id, quantity }], { done });
     }
     const [nearest] = view.nearest;
-    if (!nearest) return write(writer, replies.found(view));
+    if (!nearest) {
+      const result = view.match === "exact" ? replies.SEE_ABOVE : replies.found(view);
+      return write(writer, `${result} ${replies.nextStep(view)}`);
+    }
     const offer = toTakeNearest(nearest, readPlates(query, nearest.restaurant.name));
     state.open = { about: "offer", offer };
     write(writer, replies.takeNearest(nearest));

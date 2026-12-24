@@ -6,6 +6,7 @@ import {
   parseSearchQuery,
   type Restaurant,
   restrictionProblem,
+  SEARCH_ONE_DISH,
   type SearchInput,
   type SearchLimits,
   type SearchView,
@@ -21,6 +22,7 @@ import { presentDish, presentRestaurant } from "./present.ts";
 import { namedBranch, searchTerms, wordsOf } from "./query.ts";
 
 const DISHES_PER_RESTAURANT = 3;
+const MOST_REASONS = 3;
 
 type Shown = ReturnType<typeof presentDish>;
 
@@ -135,6 +137,8 @@ export async function searchRestaurants(
   const missed = new Map<Limit, Candidate[]>();
   const closedMatches: string[] = [];
   const offered = new Set<string>();
+  /** Why a dish that matches is left out: "Prawn Curry contains shellfish." */
+  const reasons = new Set<string>();
   let branchFound = false;
   let hidden = 0;
 
@@ -159,8 +163,12 @@ export async function searchRestaurants(
       const dish = presentDish(item, restaurant, customer.location);
       const [limit, ...more] = LIMITS.filter((name) => excess(dish, name, limits) > 0);
       if (more.length > 0 || (limit && !isExact)) continue;
-      if (restrictionProblem(item, restrictions)) {
-        if (isExact && !limit) hidden += 1;
+      const problem = restrictionProblem({ ...item, name: dishFamily(item.name) }, restrictions);
+      if (problem) {
+        if (isExact && !limit) {
+          hidden += 1;
+          reasons.add(problem.message);
+        }
         continue;
       }
       const score = item.rating + restaurant.rating - dish.eta_minutes / 30;
@@ -174,7 +182,7 @@ export async function searchRestaurants(
   const match = exact.length > 0 ? "exact" : others.length > 0 ? "alternatives" : "none";
   const best = ranked(match === "exact" ? exact : others, input.sort ?? limits.sort);
   const nearest = match === "exact" ? [] : closest(missed, limits);
-  const missing = [...cuisine, ...terms.food].filter((word) => !offered.has(word));
+  const missing = [...new Set([...cuisine, ...terms.food])].filter((word) => !offered.has(word));
   const { known, unverified } = restrictions.allergens;
   // "Idli and masala dosa": both are there, but no dish is both.
   const isSeveralDishes =
@@ -211,10 +219,13 @@ export async function searchRestaurants(
       ...(match === "exact"
         ? []
         : isSeveralDishes
-          ? ["No single dish matches all these words. Search for one dish at a time."]
+          ? ["No single dish matches all these words.", SEARCH_ONE_DISH]
           : missing.length > 0
             ? []
-            : ["Nothing available matches the whole request."]),
+            : [
+                "Nothing available matches the whole request.",
+                ...(wordCount > 0 ? [...reasons].slice(0, MOST_REASONS) : []),
+              ]),
       ...nearest.map(nearestSentence),
       ...verificationNotes(restrictions),
     ],

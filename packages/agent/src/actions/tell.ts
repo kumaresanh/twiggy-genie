@@ -4,7 +4,7 @@ import type { KnownDish } from "../memory/state.ts";
 import { ASKS_ABOUT_A_DISH } from "../policy/limits.ts";
 import { asksSomething } from "../policy/speech.ts";
 import * as replies from "../prompts/replies.ts";
-import type { Turn } from "../tools/toolbox.ts";
+import { hasPreview, type Turn } from "../tools/toolbox.ts";
 import { cartOrOrder } from "../without-model.ts";
 import { type Work, write } from "./step.ts";
 
@@ -22,13 +22,14 @@ export function tellFacts(
   said: Said,
   { cart, orders }: { cart: CartView; orders: OrderView[] },
 ): boolean {
-  if (turn.question || turn.state.open) return false;
-  if (turn.tell && !turn.needsPreview) {
+  const isPreview = hasPreview(turn);
+  if (turn.question || (turn.state.open && !isPreview)) return false;
+  if (turn.tell && !isPreview) {
     write(writer, turn.tell);
     return true;
   }
   const asked = said.leftOut.length > 0 || asksSomething(text);
-  const line = asked && !turn.needsPreview ? cartOrOrder(text, turn.cart, orders) : null;
+  const line = asked && !isPreview ? cartOrOrder(text, turn.cart, orders) : null;
   const language = replies.languageOf(text);
   const latin = hindiToLatin(text);
   const pointsBack = asked && (POINTS_BACK.test(latin) || ASKS_ABOUT_A_DISH.test(latin));
@@ -44,7 +45,7 @@ function dishesToTell(turn: Turn, before: CartView, said: Said, pointsBack: bool
   const { known, shown } = turn.state;
   const inside = ({ items }: Pick<CartView, "items">) =>
     known.filter((dish) => items.some(({ dish_id }) => dish_id === dish.dish_id));
-  if (turn.needsPreview) {
+  if (hasPreview(turn)) {
     const old = new Set(before.items.map(({ dish_id }) => dish_id));
     return inside({ items: turn.cart.items.filter(({ dish_id }) => !old.has(dish_id)) });
   }

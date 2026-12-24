@@ -9,6 +9,9 @@ const MISSES: Record<Nearest["limit"], (needed: number, asked: number) => string
   max_spice: (needed) => `is hotter, spice ${needed} of 5`,
 };
 
+/** Advice for an assistant that searches. Genie does not repeat it to people. */
+export const SEARCH_ONE_DISH = "Search for one dish at a time.";
+
 /** The same words for the search page, other assistants and Genie. */
 export function nearestSentence({ limit, asked, needed, dish, restaurant }: Nearest): string {
   return `The closest is ${dish.name} from ${restaurant.name}. It ${MISSES[limit](needed, asked)}.`;

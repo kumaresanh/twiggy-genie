@@ -14,6 +14,7 @@ const SMALL_TALK = new Set(
     "colleagues dozen family friend friends guests home husband kids more office party people person persons plate plates portion portions serving servings team tomorrow wife",
     "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now ok okay please pls really right special starving sure surprise tasty thank thanks today tonight yummy",
     "accha acha achha aur batao bhai bhi bhook bhookh bro chahiye dijiye dude genie hai ho hum humein ise isko ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se wala wali ya yaar yar yeh",
+    "dikha dikhao garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",
   ].flatMap((line) => line.split(" ")),
 );
 

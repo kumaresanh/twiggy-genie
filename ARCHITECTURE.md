@@ -109,6 +109,7 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 | Planted instructions are cut out of restaurant descriptions                              | `packages/core/src/security/untrusted-text.ts` |
 | Only a plain yes counts. "Yes but make it two" is a change                               | `packages/agent/src/policy/consent.ts`         |
 | Limits the user stated are added to every tool call                                      | `packages/agent/src/policy/limits.ts`          |
+| A search for a part of the dish the user named becomes a search for all of it            | `packages/agent/src/policy/request.ts`         |
 | Only code cancels, only when the user's own words ask for it                             | `packages/agent/src/policy/cancel.ts`          |
 | The model may offer a swap or a removal. The user's yes does it                          | `packages/agent/src/policy/offer.ts`           |
 | The model's words are shown only when each one is harmless. Code tells facts             | `packages/agent/src/policy/speech.ts`          |
@@ -118,7 +119,7 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 | A leaked token cannot create tokens or change the address                                | `apps/web/src/server/http.ts` (`loginOnly`)    |
 | Spoken words are never sent while an order depends on them                               | `apps/web/src/features/chat/voice.ts`          |
 
-**The AI chooses and asks, code tells.** A check that tries to find wrong sentences always misses the ones nobody thought of. So `speech.ts` works the other way round. It has a short list of harmless words, without a number, an order state, a promise, a "yes" or a "no". A sentence passes only if every word is on that list, or belongs to a dish or restaurant from real results. All others are left out and counted. When the user asks something, the model can only ask back, because any other sentence would be an answer. After the model's words, `actions/tell.ts` adds what the database knows: price, time, spice and listed allergens of each dish, why a step was refused, or how an order is doing. We tried 130 false sentences in English, Hinglish and Hindi. The first version still showed 7 of them, such as "It is.", which is a yes when the question was about nuts. Now none is shown, and these 7 are in the tests. The price of this is that Genie sounds simple, and does not answer questions that the menu cannot answer.
+**The AI chooses and asks, code tells.** A check that tries to find wrong sentences always misses the ones nobody thought of. So `speech.ts` works the other way round. It has a short list of harmless words, without a number, an order state, a promise, a "yes" or a "no". A sentence passes only if every word is on that list, or belongs to a dish or restaurant from real results. All others are left out and counted. When the user asks something, the model can only ask back, because any other sentence would be an answer. After the model's words, `actions/tell.ts` adds what the database knows: price, time, spice, rating and listed allergens of each dish, why a step was refused, or how an order is doing. A question comes last, and there is only one: under a preview it is always code's own "Shall I order 2 × … from … for ₹…?". We tried 130 false sentences in English, Hinglish and Hindi. The first version still showed 7 of them, such as "It is.", which is a yes when the question was about nuts. Now none is shown, and these 7 are in the tests. The price of this is that Genie sounds simple, and does not answer questions that the menu cannot answer.
 
 **A hostile model.** `tests/genie/hostile.test.ts` plays a model that wants to do harm. It calls missing tools, invents dishes, adds meat and peanuts for a vegetarian with a peanut allergy, asks for 50 plates and lies. After every message the test compares the orders with what the user saw and said. 16 chats run with every check. Before the release, 180 other chats ran once, without one wrong order.
 
@@ -135,7 +136,7 @@ Each chat saves a small state next to its messages (`packages/agent/src/memory/s
 | Field            | Meaning                                                                    | Lasts            |
 | ---------------- | -------------------------------------------------------------------------- | ---------------- |
 | `avoid`          | Diet and allergens said in the chat. "Peanut is fine" takes one back       | Until a new chat |
-| `wishes`         | Price, time and spice for the next dish. "Forget the limit" takes it back  | Until a preview  |
+| `wishes`         | Price, time, spice and "best rated" for the next dish                      | Until a preview  |
 | `open`           | The one question that waits: a preview, a cancel, an offer or an allergy   | One message      |
 | `known`, `shown` | Dishes from real results, and the order on the screen for "the second one" | Until replaced   |
 

@@ -7,6 +7,7 @@ import {
   type OrderView,
   type PlaceOrderView,
   rupees,
+  SEARCH_ONE_DISH,
   type SearchView,
 } from "@twiggy/core";
 import type { KnownDish } from "../memory/state.ts";
@@ -25,23 +26,32 @@ export const CHECK_ORDERS =
 export const NOT_ORDERED =
   "Okay, nothing was ordered. Your cart is still here if you want to change it.";
 export const NOT_ORDERED_YET = 'Nothing is ordered yet. Say "place the order" to see it again.';
-export const SEE_ABOVE = "Here is what I found. Tell me which one you want.";
+export const SEE_ABOVE = "Here is what I found.";
+export const WHICH_ONE = "Tell me which one you want.";
 
 /** The search says itself what is missing, closed or close to fitting. */
 export function found({ match, notes }: SearchView): string {
-  if (match === "exact") return SEE_ABOVE;
-  const next =
-    match === "alternatives"
-      ? "These dishes fit your diet and limits. Tell me which one you want."
-      : "Try another dish, a higher price or a longer time.";
-  return [...notes, next].join(" ");
+  const forPeople = notes.filter((note) => note !== SEARCH_ONE_DISH);
+  if (match === "alternatives") forPeople.push("These dishes fit your diet and limits.");
+  return forPeople.join(" ");
 }
+/** What the user can do after that. Left out when the model asks something itself. */
+export const nextStep = ({ match }: SearchView) =>
+  match === "none" ? "Try another dish, a higher price or a longer time." : WHICH_ONE;
 
-export const QUESTION: Record<Unclear, string> = {
-  vague:
-    "What are you in the mood for: something spicy, something light, or a cuisine like Chinese or South Indian?",
-  nothing_to_change:
-    "Your cart is empty, so I am not sure what to change. Which dish would you like?",
+export const QUESTION: Record<Unclear, Record<Language, string>> = {
+  vague: {
+    english:
+      "What are you in the mood for: something spicy, something light, or a cuisine like Chinese or South Indian?",
+    hinglish:
+      "Kya khane ka mann hai: kuch teekha, kuch halka, ya Chinese ya South Indian jaisa kuch?",
+    hindi: "क्या खाने का मन है: कुछ तीखा, कुछ हल्का, या चाइनीज़ या साउथ इंडियन जैसा कुछ?",
+  },
+  nothing_to_change: {
+    english: "Your cart is empty, so I am not sure what to change. Which dish would you like?",
+    hinglish: "Aapka cart khaali hai, to badalne ke liye kuch nahi hai. Kaunsi dish chahiye?",
+    hindi: "आपका कार्ट खाली है, तो बदलने के लिए कुछ नहीं है। कौन सी डिश चाहिए?",
+  },
 };
 export const WHICH_ALLERGY =
   "I want to get your allergy right. Which food should I leave out? If there is none, say none.";
@@ -70,15 +80,25 @@ export function allowedAgain(foods: string[], saved: string[]): string {
 export const NO_PRICE_LIMIT = "Okay, I dropped your price limit.";
 
 export const STALE = {
-  CONFIRMATION_EXPIRED:
-    "That preview was more than 5 minutes old, so nothing was ordered. Here is a fresh one. Say yes to place it.",
-  CART_CHANGED:
-    "The order changed after that preview, so nothing was ordered. Here is how it looks now. Say yes to place it.",
+  CONFIRMATION_EXPIRED: "That preview was more than 5 minutes old, so nothing was ordered.",
+  CART_CHANGED: "The order changed after that preview, so nothing was ordered.",
 } as const;
 
+const platesOf = (items: CartView["items"]) =>
+  items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
+
+/** Stands under every preview, so the question and the total are also there in words. */
+export function askToOrder({ restaurant, items, total }: CartView, language: Language): string {
+  const [plates, place, cost] = [platesOf(items), restaurant?.name, rupees(total)];
+  return {
+    english: `Shall I order ${plates} from ${place} for ${cost}?`,
+    hinglish: `${place} se ${plates}, total ${cost}. Order kar doon?`,
+    hindi: `${place} से ${plates}, कुल ${cost}। ऑर्डर कर दूँ?`,
+  }[language];
+}
+
 export function placed({ items, restaurant, total, eta_minutes }: OrderView): string {
-  const dishes = items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
-  return `Order placed: ${dishes} from ${restaurant.name}, ${rupees(total)}. It should arrive in about ${eta_minutes} minutes. I will post updates here.`;
+  return `Order placed: ${platesOf(items)} from ${restaurant.name}, ${rupees(total)}. It should arrive in about ${eta_minutes} minutes. I will post updates here.`;
 }
 
 export const askAgain = (second: NonNullable<PlaceOrderView["second_confirmation"]>) =>
@@ -97,7 +117,7 @@ export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes
 export type Language = "english" | "hinglish" | "hindi";
 
 const HINGLISH =
-  /\b(?:hai|hain|kya|mujhe|chahiye|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
+  /\b(?:hai|hain|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
 
 export function languageOf(text: string): Language {
   if (/[\u0900-\u097f]/.test(text)) return "hindi";
@@ -106,7 +126,7 @@ export function languageOf(text: string): Language {
 
 /** What Twiggy knows about a dish. The model never says these facts, so it cannot get them wrong. */
 export function chosen(dish: KnownDish, language: Language): string {
-  const { name, restaurant, price, eta_minutes: eta, spice_level: spice, allergens } = dish;
+  const { name, restaurant, price, eta_minutes: eta, spice_level: spice, rating, allergens } = dish;
   const cost = rupees(price);
   const has = allergens && listOf(allergens);
   const facts = {
@@ -114,6 +134,7 @@ export function chosen(dish: KnownDish, language: Language): string {
       `${name} from ${restaurant}: ${cost}`,
       eta !== null && `, about ${eta} minutes`,
       spice !== null && `, spice ${spice} of 5`,
+      rating !== undefined && `, rated ${rating} of 5`,
       ".",
       has && ` The menu lists ${has}.`,
       has === "" && " The menu lists no allergens, but only the restaurant can confirm that.",
@@ -122,6 +143,7 @@ export function chosen(dish: KnownDish, language: Language): string {
       `${restaurant} se ${name}: ${cost}`,
       eta !== null && `, lagbhag ${eta} minute`,
       spice !== null && `, teekhapan 5 mein se ${spice}`,
+      rating !== undefined && `, rating 5 mein se ${rating}`,
       ".",
       has && ` Menu mein ${has} likha hai.`,
       has === "" && " Menu mein koi allergen nahi likha, par pakka restaurant hi bata sakta hai.",
@@ -130,6 +152,7 @@ export function chosen(dish: KnownDish, language: Language): string {
       `${restaurant} से ${name}: ${cost}`,
       eta !== null && `, लगभग ${eta} मिनट`,
       spice !== null && `, तीखापन 5 में से ${spice}`,
+      rating !== undefined && `, रेटिंग 5 में से ${rating}`,
       "।",
       has && ` मेन्यू में ${has} लिखा है।`,
       has === "" && " मेन्यू में कोई एलर्जन नहीं लिखा है, पर पक्का रेस्टोरेंट ही बता सकता है।",
@@ -182,6 +205,5 @@ export function whichOrder(newestFirst: OrderView[]): string {
 
 export function cart({ restaurant, items, total }: CartView): string {
   if (!restaurant || items.length === 0) return "Your cart is empty. What would you like to eat?";
-  const dishes = items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
-  return `Your cart from ${restaurant.name}: ${dishes}. The total is ${rupees(total)}. Say "place the order" when you are ready.`;
+  return `Your cart from ${restaurant.name}: ${platesOf(items)}. The total is ${rupees(total)}. Say "place the order" when you are ready.`;
 }

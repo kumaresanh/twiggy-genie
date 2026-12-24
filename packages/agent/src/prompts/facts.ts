@@ -50,6 +50,7 @@ function limitsLine({ avoid, wishes }: ConversationState): string | null {
     wishes.max_eta_minutes && `within ${wishes.max_eta_minutes} minutes`,
     wishes.min_spice && "spicy",
     wishes.max_spice !== undefined && "mild",
+    wishes.sort && `${wishes.sort.replace("_", " ")} first`,
   ].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : null;
 }

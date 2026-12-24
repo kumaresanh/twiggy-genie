@@ -9,6 +9,8 @@ export interface KnownDish {
   price: number;
   spice_level: number | null;
   eta_minutes: number | null;
+  /** Like the allergens, only a menu or a search tells it. */
+  rating?: number;
   /** As the menu lists them. Missing when only a cart or an order named the dish. */
   allergens?: string[];
   restaurant: string;
@@ -64,12 +66,13 @@ export function remember(known: KnownDish[], found: KnownDish[]): KnownDish[] {
 type ListedDish = Omit<KnownDish, "restaurant">;
 
 const listed = (restaurant: string, dishes: ListedDish[]): KnownDish[] =>
-  dishes.map(({ dish_id, name, price, spice_level, eta_minutes, allergens }) => ({
+  dishes.map(({ dish_id, name, price, spice_level, eta_minutes, rating, allergens }) => ({
     dish_id,
     name,
     price,
     spice_level,
     eta_minutes,
+    ...(rating !== undefined && { rating }),
     ...(allergens && { allergens }),
     restaurant,
   }));
