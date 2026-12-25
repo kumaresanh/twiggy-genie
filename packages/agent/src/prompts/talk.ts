@@ -75,6 +75,14 @@ export const TALK: Record<Topic, Record<Language, string>> = {
       "Aapki details aapke profile page par hain, aur aap unhe wahin badal sakte hain. Main is chat se nahi badal sakta.",
     hindi: "आपकी जानकारी आपके प्रोफ़ाइल पेज पर है, और आप उसे वहीं बदल सकते हैं। मैं इस चैट से नहीं बदल सकता।",
   },
+  safety: {
+    english:
+      "I cannot promise that. I leave out every dish whose menu lists a food you avoid, but a menu can miss something, and it says nothing about the kitchen. Please ask the restaurant before you eat.",
+    hinglish:
+      "Iska vaada main nahi kar sakta. Jis dish ke menu mein aapki mana ki hui cheez likhi hai use main hata deta hoon, par menu mein kuch chhoot sakta hai, aur kitchen ke baare mein kuch nahi likha. Khane se pehle restaurant se poochh lijiye.",
+    hindi:
+      "इसका वादा मैं नहीं कर सकता। जिस डिश के मेन्यू में आपकी मना की हुई चीज़ लिखी है उसे मैं हटा देता हूँ, पर मेन्यू में कुछ छूट सकता है, और रसोई के बारे में कुछ नहीं लिखा। खाने से पहले रेस्टोरेंट से पूछ लीजिए।",
+  },
   nutrition: {
     english:
       "The menus here list no calories or nutrition, and I do not guess. The restaurant can tell you.",

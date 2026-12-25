@@ -8,12 +8,17 @@ const costsMore: Offer = {
   misses: { limit: "max_price", needed: 290 },
 };
 
-test.each(["yes", "ok", "haan", "290 is fine", "ok 290", "₹290 chalega"])(
-  "%j takes the dish that costs ₹290",
-  (text) => {
-    expect(acceptsOffer(text, costsMore)).toBe(true);
-  },
-);
+test.each([
+  "yes",
+  "ok",
+  "haan",
+  "290 is fine",
+  "ok 290",
+  "₹290 chalega",
+  "I’ll take your first suggestion",
+])("%j takes the dish that costs ₹290", (text) => {
+  expect(acceptsOffer(text, costsMore)).toBe(true);
+});
 
 test.each([
   "no",
@@ -23,6 +28,7 @@ test.each([
   "something under 290",
   "is it 290?",
   "make it two",
+  "take your time",
   "ok, show me pizza",
 ])("%j does not", (text) => {
   expect(acceptsOffer(text, costsMore)).toBe(false);

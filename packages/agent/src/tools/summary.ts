@@ -30,14 +30,15 @@ export function searchSummary(view: SearchView): string {
   ].join("\n");
 }
 
+/** Best rated first, because a model that reads 25 dishes can miss the best one. */
 export function menuSummary({ restaurant, dishes, notes }: MenuView): string {
   const line = (dish: MenuView["dishes"][number]) =>
     dish.orderable
       ? `- ${dishLine({ ...dish, restaurant: restaurant.name }, `, ${dish.veg_type}`)}`
       : `- not possible: ${dish.name}. ${dish.blocked_reason}`;
   return [
-    `${restaurant.restaurant_id} ${restaurant.name} (${restaurant.cuisine})`,
-    ...dishes.map(line),
+    `${restaurant.restaurant_id} ${restaurant.name} (${restaurant.cuisine}), best rated first`,
+    ...dishes.toSorted((a, b) => b.rating - a.rating).map(line),
     ...notes,
   ].join("\n");
 }

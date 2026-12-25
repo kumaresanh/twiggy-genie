@@ -121,7 +121,7 @@ export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes
 export type Language = "english" | "hinglish" | "hindi";
 
 const HINGLISH =
-  /\b(?:hai|hain|ho|kaise|kaun|tum|aap|namaste|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
+  /\b(?:hai|hain|ho|kaise|kaun|tum|tu|teri|tera|aap|yaar|bhai|aaj|gaya|namaste|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
 
 export function languageOf(text: string): Language {
   if (/[\u0900-\u097f]/.test(text)) return "hindi";

@@ -125,7 +125,16 @@ export async function answer(
   else if (!spoken.text || pickedDish(text, state)) {
     // No model answered, or it did nothing about "I'll take the first one".
     await answerWithoutModel(work, { rest: limits.rest, cart, orders, usual, isWaiting });
-  } else write(writer, asksSomething(text) ? replies.ONLY_FACTS : replies.QUESTION.vague[language]);
+  } else {
+    const known = parseAllergens([...customer.allergens, ...state.avoid.allergens]);
+    // "Add the peanut chikki" from someone who avoids peanut needs the reason, not a new question.
+    const namesIt = parseAllergens([text]).known.some((food) => known.known.includes(food));
+    if (namesIt) write(writer, replies.stillLeavingOut(known));
+    write(
+      writer,
+      asksSomething(text) && !namesIt ? replies.ONLY_FACTS : replies.QUESTION.vague[language],
+    );
+  }
 }
 
 /** Keeps what the message rules out, wishes for or takes back, and says it back. */

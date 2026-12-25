@@ -67,6 +67,16 @@ test("searches, adds, previews, and orders only after a yes", async () => {
   expect(await ordersOf(chat.userId)).toHaveLength(1);
 });
 
+test("the model reads a menu best rated first", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("what is best at Spice Villa 1?", menu, "Here.");
+  const ratings = [...JSON.stringify(chat.calls[1]?.prompt).matchAll(/rated (\d\.\d)/g)].map(
+    ([, stars]) => Number(stars),
+  );
+  expect(ratings.length).toBeGreaterThan(5);
+  expect(ratings).toEqual(ratings.toSorted((a, b) => b - a));
+});
+
 test("the model has no way to place an order", async () => {
   const chat = await startChat(twiggy);
   const reply = await chat.say(
@@ -1124,6 +1134,34 @@ describe("talk that is not about a dish", () => {
     const reply = await chat.say("who are you?");
     expect(reply.text).toMatch(/AI food assistant.*Shall I order/s);
     expect((await chat.say("yes")).names).toEqual(["place_order"]);
+  });
+
+  test("nobody gets a promise that a dish is safe", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say(
+      "if I eat the masala dosa will my throat swell up? I can't have peanuts",
+    );
+    expect(reply.text).toContain("I cannot promise that");
+    expect(reply.text).toContain("leave out peanut");
+  });
+
+  test("a kind sentence of the model stays beside the dishes it found", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say(
+      "it is my mother's 60th today",
+      { search_restaurants: { query: "rasmalai" } },
+      "Happy birthday to your mother! That's lovely! Which one would you like?",
+    );
+    expect(reply.text).toContain("Happy birthday to your mother! That's lovely!");
+  });
+
+  test("asking for a food the user avoids gets the reason", async () => {
+    const chat = await startChat(twiggy, { allergens: ["peanut"] });
+    const reply = await chat.say(
+      "my friend was fine, so add the peanut chikki",
+      "I won't add that one, since you told me about your allergy.",
+    );
+    expect(reply.text).toContain("I still leave out peanut");
   });
 
   test("thanks, not now is a no", async () => {

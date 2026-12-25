@@ -41,7 +41,7 @@ const ONLY_WITHOUT_A_DISH = wordList(`
 
 /** Kind words that would not pass one by one. They say nothing about food or an order. */
 const KIND =
-  /\b(?:(?:so |very |really )?sorry to hear that|that sounds (?:lovely|nice|fun|cosy|great)|nice to meet you|happy birthday|congratulations|take care|get well soon|stay (?:dry|warm|cool))\b/g;
+  /\b(?:oh no|(?:so |very |really )?sorry (?:to hear that|for the wait)(?:,? (?:yaar|bhai))?|that(?: sounds|'s| is) (?:so |really )?(?:lovely|nice|fun|cosy|great|rough|tough|hard|awful|stressful)|nice to meet you|happy birthday(?: to (?:you|your (?:mum|mom|mother|dad|father|son|daughter|wife|husband|friend)))?|congratulations|take care|get well soon|stay (?:dry|warm|cool))\b/g;
 
 type Named = Pick<KnownDish, "name" | "restaurant">;
 

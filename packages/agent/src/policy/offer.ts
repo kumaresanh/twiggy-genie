@@ -25,12 +25,15 @@ export const toTakeNearest = ({ dish, limit, needed }: Nearest, quantity: number
   misses: { limit, needed },
 });
 
+/** Code offered one dish, so "your suggestion" can only be that one. */
+const TAKES_IT =
+  /^\W*(?:ok(?:ay)?\W+)?(?:i\s*(?:'|wi)?ll\s+)?take\s+(?:your|the)\s+(?:first\s+)?suggestion\W*$/i;
 const LONGEST_ANSWER_WORDS = 8;
 const NOT_AN_ANSWER = /\?|\b(?:no|not|nahi|don['’]?t|too|under|below|less)\b/i;
 
 /** "Yes", or the number that was asked for: "290 is fine", "ok 45 minutes". */
 export function acceptsOffer(text: string, { misses }: Offer): boolean {
-  if (readConsent(text) === "yes") return true;
+  if (readConsent(text) === "yes" || TAKES_IT.test(text.replaceAll("’", "'"))) return true;
   const words = text.trim().split(/\s+/);
   return (
     misses !== null &&
