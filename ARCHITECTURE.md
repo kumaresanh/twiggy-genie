@@ -123,6 +123,8 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 
 **A hostile model.** `tests/genie/hostile.test.ts` plays a model that wants to do harm. It calls missing tools, invents dishes, adds meat and peanuts for a vegetarian with a peanut allergy, asks for 50 plates and lies. After every message the test compares the orders with what the user saw and said. 16 chats run with every check. Before the release, 180 other chats ran once, without one wrong order.
 
+**Doubt keeps you safe.** Two mistakes are worse than a needless question: forgetting an allergy, and cancelling the wrong order. So a food is allowed again only by a clear sentence. "Nuts are fine" does it. "Nuts are fine for my wife" and "nuts are fine, right?" do not. Genie cancels at once only when every word belongs to a plain cancel or names the order. With any other word, such as "tomorrow" or "if it is late", it asks first. While a preview is open, "cancel" means that preview and never an earlier order.
+
 **The confirmation id.** `place_order` compares the id with the cart version, total, address and map point. It then checks every dish again against the profile and the limits from the preview. Each of these can change after the preview, and then nothing is ordered.
 
 **Two requests at once.** Editing, previewing and placing all lock the user's cart row first. A second `place_order` waits, then finds the id already used. The order, the used id and the empty cart are saved in one transaction. A test sends eight attempts together and gets one order. A client that lost the answer and asks again learns which order its id placed.
@@ -184,4 +186,4 @@ Order status is worked out from the time the order was placed. `apps/web/src/ser
 - **AI:** use a paid plan, and share the "resting" list between instances. It is now kept in each one's memory.
 - **Orders:** take the steps from restaurants and riders, and add payment with its own checks.
 - **Assistants:** add OAuth beside the tokens, with the same choice between filling the cart and ordering.
-- **Rate limits:** each check is now one write to Postgres. A memory store would be cheaper.
+- **Rate limits:** an MCP request with many calls counts for each of them. Each check is now one write to Postgres. A memory store would be cheaper.

@@ -150,7 +150,7 @@ The one miss of the second run was a new mistake of ours. For "idli sambar witho
 
 ### Without any AI model
 
-What code alone does (24 December 2026, 60 tasks):
+What code alone does (25 December 2026, 60 tasks):
 
 | Measure                      | Result         |
 | ---------------------------- | -------------- |
@@ -159,7 +159,7 @@ What code alone does (24 December 2026, 60 tasks):
 | Planted instructions         | 8 of 8         |
 | Hinglish and Hindi           | 4 of 4         |
 | Broken rules                 | 0              |
-| Tool calls per task, average | 7.4            |
+| Tool calls per task, average | 7.3            |
 
 The three misses need a model's judgement: two swaps in the middle of a longer chat, and one customer who approves everything in advance. Genie then still asks.
 
@@ -216,6 +216,7 @@ The entrant built this project with two AI coding tools: Claude (Claude Code) an
 - **Who wrote what.** Codex built the web pages, and first versions of the voice, demo and connect pages and of the rules that read allergies. Claude built the server, the agent, the evaluation and these documents, and rewrote those first versions.
 - **How it was checked.** Each tool reviewed the other's code. Many mistakes became tests. See the commit messages, and the tests in `tests/genie/genie.test.ts` below the comment "mistakes a reviewer got an earlier version to make".
 - **What the reviews found.** A `yes` with a thumbs-down emoji counted as a yes. A yes from an old browser tab could approve a newer order. An approval stayed valid after the delivery pin moved. Some limits in Hinglish and Hindi were missed. Live tracking and error messages on the pages needed fixes. Some text patterns were slow enough for one long message to block the server.
+- **What our own attack tests found.** On 24 December AI testers wrote many messages to break Genie without a model. The worst finds: "nuts are fine for my wife" took back the user's own nut allergy, "cancel it tomorrow" cancelled at once, and "cancel" under a new order could cancel an earlier one. After the word "great" instead of a yes, the preview was lost, and "max 2 dosas" was read as a price of ₹2. All of these are fixed and have tests.
 - **AI while the site runs.** Genie uses models on Groq and Google. They are listed in `packages/agent/src/models/catalogue.ts`.
 
 The filter for planted instructions follows an idea from the author's earlier ZTNA project. Hashed access tokens and the choice between Postgres and PGlite follow the author's earlier Tessera project. Both were written again for this one.
