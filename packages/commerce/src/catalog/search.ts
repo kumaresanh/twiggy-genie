@@ -146,7 +146,7 @@ export async function searchRestaurants(
     if (!isInReach(restaurant, customer)) continue;
     const matchesBranch = !branch || restaurant.name.toLowerCase() === branch.toLowerCase();
     if (matchesBranch) branchFound = true;
-    if (restaurant.rating < (input.min_rating ?? 0)) continue;
+    const isRatedWell = restaurant.rating >= (input.min_rating ?? 0);
     const cuisineWords = new Set(wordsOf(restaurant.cuisine));
     const matchesPlace = matchesBranch && cuisine.every((word) => cuisineWords.has(word));
     const wordsFor = matcher(terms, restaurant, dishWords);
@@ -155,6 +155,7 @@ export async function searchRestaurants(
     for (const item of dishesByRestaurant.get(restaurant.id) ?? []) {
       const words = wordsFor(item);
       for (const word of words) offered.add(word);
+      if (!isRatedWell) continue;
       const isExact = matchesPlace && words.length === wordCount;
       if (!restaurant.is_open) {
         isClosedMatch ||= isExact && (!!branch || cuisine.length + wordCount > 0);

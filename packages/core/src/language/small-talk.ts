@@ -12,11 +12,11 @@ const SMALL_TALK = new Set(
     "arrive arrives bring deliver delivered delivery eat eating everything feel feeling find get give go going help know let like list look looking love made make need order ordering orders place say see send serve serves shall should show suggest suggestion suggestions recommend recommended tell think try want wanna",
     "budget cost fine forget limit matter matters money paisa paise price prices problem tension",
     "colleagues dozen family friend friends guests home husband kids more office party people person persons plate plates portion portions serving servings team tomorrow wife",
-    "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now ok okay please pls really right special starving sure surprise tasty thank thanks today tonight yummy",
-    "accha acha achha aur batao bhai bhi bhook bhookh bro chahiye dijiye dude genie hai ho hum humein ise isko ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se wala wali ya yaar yar yeh",
+    "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now cool correct done ok okay okk perfect please pls plz really right special starving sure surprise tasty thank thanks today tonight yep yeah yea yummy",
+    "accha acha achha aur batao bhai bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein ise isko jee ji ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
     "dikha dikhao garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",
   ].flatMap((line) => line.split(" ")),
 );
 
 export const isSmallTalk = (word: string) =>
-  SMALL_TALK.has(word) || numberWord(word) !== undefined || /^x?\d+$/.test(word);
+  SMALL_TALK.has(word) || numberWord(word) !== undefined || /^x?\d+x?$/.test(word);

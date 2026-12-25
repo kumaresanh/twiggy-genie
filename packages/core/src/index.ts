@@ -14,6 +14,7 @@ export {
   allergensIn,
   allowedAgain,
   LABELLED_ALLERGENS,
+  NO_LABEL,
   parseAllergens,
 } from "./dietary/allergens.ts";
 export { mentionsUnknownAllergy, takeAvoided } from "./dietary/avoided.ts";

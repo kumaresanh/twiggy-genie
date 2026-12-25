@@ -34,6 +34,19 @@ test("an unrecognised allergen is matched against the dish name", () => {
   expect(restrictionProblem(dish, { diet: "veg", allergens })?.code).toBe("ALLERGEN_BLOCKED");
 });
 
+test.each([
+  ["Rogan Josh", "mutton"],
+  ["Egg Biryani", "rice"],
+  ["Grilled Chicken Bowl", "chicken"],
+  ["Pav Bhaji", "constructor"],
+])("%s and a person who avoids %s", (name, food) => {
+  const allergens = parseAllergens([food]);
+  const problem = restrictionProblem({ ...dish, name }, { diet: "nonveg", allergens });
+  expect(problem?.message ?? null).toBe(
+    food === "constructor" ? null : `${name} contains ${food}.`,
+  );
+});
+
 test("no dish gets past any diet and allergen combination it breaks", () => {
   const unsafe: string[] = [];
   let allowed = 0;

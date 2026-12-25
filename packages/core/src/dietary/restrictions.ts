@@ -1,6 +1,6 @@
 import type { Dish } from "../catalog/schema.ts";
 import { DomainError } from "../errors.ts";
-import { type AllergenProfile, allergensIn } from "./allergens.ts";
+import { type AllergenProfile, allergensIn, nameHolds } from "./allergens.ts";
 import { type Diet, fitsDiet } from "./diet.ts";
 
 export interface Restrictions {
@@ -16,10 +16,9 @@ export function restrictionProblem(
   { diet, allergens }: Restrictions,
 ): DomainError | null {
   const present = allergensIn(dish);
-  const name = dish.name.toLowerCase();
   const matches = [
     ...allergens.known.filter((allergen) => present.has(allergen)),
-    ...allergens.unverified.filter((word) => name.includes(word)),
+    ...allergens.unverified.filter((word) => nameHolds(dish.name, word)),
   ];
   if (matches.length > 0) {
     const list = matches.join(", ").replaceAll("_", " ");

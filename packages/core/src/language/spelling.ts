@@ -2,7 +2,7 @@ import { isSmallTalk } from "./small-talk.ts";
 
 /** Everyday words that are one letter away from a food. "No beer" is not about beef. */
 const EVERYDAY = new Set(
-  "batter been beer beet better bitter came carb card chaat custard dish finger fork game heat madam mild money mutter pani panic pasta pita same silk soda wish work".split(
+  "batter been beer beet better bitter button came carb card chaat custard dish finger fork game heat madam mild money mutter pani panic pasta pita same silk soda wish work".split(
     " ",
   ),
 );

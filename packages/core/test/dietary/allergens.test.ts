@@ -3,7 +3,7 @@ import { allergensIn, parseAllergens } from "../../src/index.ts";
 import { dishes } from "../dataset.ts";
 
 test("labels and everyday words map to the same allergens", () => {
-  expect(parseAllergens(["Peanuts", "milk", "tree nuts", "tree_nut", "eggs"])).toEqual({
+  expect(parseAllergens(["Peanuts", "milk", "treenuts", "tree nuts", "tree_nut", "eggs"])).toEqual({
     known: ["peanut", "dairy", "tree_nut", "egg"],
     unverified: [],
   });

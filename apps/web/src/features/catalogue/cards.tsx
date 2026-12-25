@@ -1,5 +1,5 @@
 import type { Commerce } from "@twiggy/commerce";
-import type { Dish, SearchView } from "@twiggy/core";
+import { type Dish, NO_LABEL, type SearchView } from "@twiggy/core";
 import { ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { DishArt } from "@/components/ui/dish-art";
@@ -149,10 +149,10 @@ export function Results({ result, limit = 18 }: { result: SearchView; limit?: nu
 
 export function Notes({ notes }: { notes: string[] }) {
   return notes
-    .filter((note) => note.startsWith("Menus do not label"))
+    .filter((note) => note.startsWith(NO_LABEL))
     .map((note) => (
       <p className="notice" key={note}>
-        {note.replace("tell the user to ", "")}
+        {note}
       </p>
     ));
 }

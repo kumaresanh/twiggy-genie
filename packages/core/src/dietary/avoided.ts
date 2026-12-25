@@ -25,31 +25,50 @@ function covers(words: Words, start: number, list: ReturnType<typeof phrases>): 
 
 /** Words and punctuation. Without the hyphen, "nut-free" reads like "nut free". */
 const TOKEN = /[\p{L}\p{M}]+(?:['’]\p{L}+)?|\p{N}+|[^\s\p{L}\p{N}-]/gu;
-/** "Don’t" is read as "dont", and all spellings of allergic, allergy and intolerant as one word. */
+/** "Don’t" is read as "dont", and allergy, intolerant and hives in all spellings as "allergic". */
 function plain(token: string): string {
   const word = token.toLowerCase().replace(/['’]/, "");
-  return /^(?:(?:al+|el+)[ea]r[gj]\p{L}*|intoleran\p{L}*)$/u.test(word) ? "allergic" : word;
+  const isAllergy =
+    /^(?:(?:al+|el+)[ea]r[gj]\p{L}*|intoleran\p{L}*|anaphyla\p{L}*|hives|rash(?:es)?|itchy)$/u;
+  return isAllergy.test(word) ? "allergic" : word;
 }
 
 const CANNOT = ["cant", "cannot", "can not", "dont", "do not", "never"];
 const EAT = ["eat", "have", "take", "want", "add", "put", "tolerate", "give me"];
 const RULES_OUT = phrases(
-  "no, nothing, without, bina, avoid, avoiding, except, excluding, exclude, anything but",
+  "no, nothing, without, bina, avoid, avoiding, except, excluding, exclude, anything but, everything but",
   "skip, minus, hold, remove, leave, leave out, free of, free from, react to, react badly to",
-  "but to",
+  "but to, but not, not with, not contain, not containing, not include, dont contain, doesnt contain",
   "allergic, allergic to, allergic too, allergic 2, allergic from, allergic with, allergic :",
   "allergic =, allergic is, allergic are, allergic hai, allergic include, allergic includes",
   ...CANNOT.flatMap((no) => EAT.map((verb) => `${no} ${verb}`)),
+  ...["should not", "shouldnt", "must not", "mustnt"].flatMap((no) =>
+    ["have", "contain", "include"].map((verb) => `${no} ${verb}`),
+  ),
 );
 const IS_RULED_OUT = phrases(
   "free, allergic, problem, dikkat, parhez, nahi, nahin, mat, ke bina, suit nahi, hazam nahi",
   "make me sick, makes me sick, make me ill, makes me ill",
   "kill me, kills me, will kill me, can kill me, could kill me",
+  ...["give me", "gives me", "gave me", "make me", "makes me", "cause", "causes"].flatMap((verb) =>
+    ["", "a ", "an "].map((article) => `${verb} ${article}allergic`),
+  ),
   "is a no, are a no, is a no go, are a no go, is a problem, are a problem",
 );
 const IS_NO_RULE = phrases("free home, free delivery, problem solved, nahi mila, nahi mili");
 const ALLOWS = phrases("i can eat, i can have");
-const IS_ALLOWED = phrases("is fine, are fine, is ok, are ok, is okay, are okay");
+const IS_ALLOWED = phrases(
+  ...["is fine", "are fine", "is ok", "are ok", "is okay", "are okay"].flatMap((fine) =>
+    ["", " for me", " with me"].map((whose) => fine + whose),
+  ),
+);
+/** Only these may stand around "nuts are fine". */
+const BEFORE_ALLOWED = setOf("yes no ok okay haan actually sorry and but also now so then");
+const AFTER_ALLOWED = setOf(
+  "now again too and aur but so then please thanks order get give show find add",
+);
+/** Anywhere in the message, these can turn "nuts are fine" into something else. */
+const DOUBT = setOf("if when only unless until except not never dont cant right maybe");
 
 const NOT = setOf("not never isnt arent no");
 const LINK = setOf(", / & + and or aur ya nor");
@@ -63,6 +82,8 @@ const DISH_WORD = setOf(
   "bhurji biryani butter chaat chicken chikki chilli chutney curry custard dosa fried fry idli kebab khichdi korma lassi makhani manchurian masala naan noodles pakora paratha pasta pizza pulao rice roast roll salad sandwich shake soup tandoori thali tikka toast",
 );
 
+const MEAT = /^(?:eggs?|fish|prawns?|chicken|mutton)$/;
+
 /** "I am not allergic to peanuts but to cashews" goes on about an allergy. */
 function deniedAllergy(words: Words, until: number): boolean {
   const said = words.slice(0, until);
@@ -73,7 +94,7 @@ function deniedAllergy(words: Words, until: number): boolean {
 function ruleBefore(words: Words, index: number): number {
   const word = at(words, index);
   if (/^(allergic|react)$/.test(word) && NOT.has(at(words, index - 1))) return 0;
-  if (word === "but" && !deniedAllergy(words, index)) return 0;
+  if (word === "but" && at(words, index + 1) === "to" && !deniedAllergy(words, index)) return 0;
   return covers(words, index, RULES_OUT);
 }
 
@@ -86,12 +107,28 @@ function ruleAfter(words: Words, index: number): number {
   return length && link + length;
 }
 
-/** After "allergic to" any word can be the food, also one that no menu labels. */
-function isUnknownFood(words: Words, index: number): boolean {
-  const word = at(words, index);
+/**
+ * After "allergic to" any word can be the food, also one that no menu labels. Returns how many words
+ * it has: "lupin" or "star fruit". A dish later in the list is what the person wants to eat.
+ */
+function unknownFood(words: Words, index: number, isFirst: boolean): number {
+  const isName = (word: string) =>
+    /^\p{L}{3,19}$/u.test(word) && !isSmallTalk(word) && !/^(none|sure|once)$/.test(word);
+  const endsAt = (next: number) => !at(words, next) || ENDS_THOUGHT.has(at(words, next));
+  const [word, second] = [at(words, index), at(words, index + 1)];
+  if (!isName(word) || (DISH_WORD.has(word) && !isFirst)) return 0;
+  if (endsAt(index + 1)) return 1;
+  return isName(second) && !DISH_WORD.has(second) && endsAt(index + 2) ? 2 : 0;
+}
+
+/** "No nuts, chicken please" and "no butter chicken" go on with a dish, "no egg or chicken" does not. */
+function startsDish(words: Words, index: number, end: number): boolean {
+  if (!DISH_WORD.has(at(words, index))) return false;
+  if (index === end) return !MEAT.test(at(words, index - 1));
   const next = at(words, index + 1);
-  const isName = /^\p{L}{3,}$/u.test(word) && !isSmallTalk(word) && !DISH_WORD.has(word);
-  return isName && !/^(none|sure|once)$/.test(word) && (!next || ENDS_THOUGHT.has(next));
+  return (
+    words.slice(end, index).every((link) => link === ",") && /^\p{L}/u.test(next) && !LINK.has(next)
+  );
 }
 
 /** The list of foods that starts here: "egg, milk and nuts". */
@@ -102,15 +139,32 @@ function foodsFrom(words: Words, start: number, isAllergy: boolean, mayGuess: bo
     let index = end;
     while (foods.length > 0 && LINK.has(at(words, index))) index++;
     while (FILLER.has(at(words, index))) index++;
+    const isFirst = foods.length === 0;
     const food = foodAt(words, index, mayGuess);
-    const next = index + (food?.length ?? 1);
+    const length = food?.length ?? (isAllergy ? unknownFood(words, index, isFirst) : 0);
+    const next = index + length;
     // "No nuts, paneer tikka please" asks for the paneer tikka, and "no nuts, egg is fine" for egg.
-    const isWanted = DISH_WORD.has(at(words, next)) || covers(words, next, IS_ALLOWED) > 0;
-    if (!food && !(isAllergy && isUnknownFood(words, index))) return { foods, end };
-    if (foods.length > 0 && isWanted) return { foods, end };
+    const isWanted =
+      DISH_WORD.has(at(words, next)) ||
+      startsDish(words, index, end) ||
+      covers(words, next, IS_ALLOWED) > 0;
+    if (length === 0 || (!isFirst && isWanted)) return { foods, end };
     foods.push(words.slice(index, next).join(" "));
     end = next;
   }
+}
+
+/** Taking back an allergy needs a clear sentence. "Nuts are fine for my wife" leaves them out. */
+function isClearlyAllowed(words: Words, index: number, end: number): boolean {
+  const start = words.slice(0, index).findLastIndex((word) => /^[.,!?;]$/.test(word)) + 1;
+  const next = at(words, end);
+  const but = words.indexOf("but", end);
+  return (
+    words.slice(start, index).every((word) => BEFORE_ALLOWED.has(word)) &&
+    (!next || /^[.,!;]$/.test(next) || AFTER_ALLOWED.has(next)) &&
+    (but === -1 || covers(words, but + 1, RULES_OUT) > 0) &&
+    !words.some((word) => DOUBT.has(word))
+  );
 }
 
 /** Sentences that only look like a rule. */
@@ -120,7 +174,7 @@ function isNotMeant(words: Words, index: number, before: number, end: number): b
   const lastBefore = at(words, index + before - 1);
   // "Is it nut free?", "you don't have paneer?", "why no paneer dishes?"
   const asksFree = !before && next === "free" && words.slice(end + 1, end + 3).includes("?");
-  const asksHave = lastBefore === "have" && next === "?";
+  const asksHave = (lastBefore === "have" || at(words, index - 1) === "have") && next === "?";
   if (asksFree || asksHave || at(words, index - 1) === "why") return true;
   // "No peanut allergy", "I don't have a peanut allergy"
   const isAllergyName = next === "allergic" && ruleAfter(words, end) > 0;
@@ -139,16 +193,20 @@ function readFoods(words: Words, index: number) {
   const allows = covers(words, index, ALLOWS);
   const before = allows || ruleBefore(words, index);
   // "Shahi paneer, nut free": the comma ends the dish.
-  const endsDish = word === "paneer" && at(words, index + 1) === ",";
+  const endsDish = /^(paneer|chicken|mutton|rice)$/.test(word) && at(words, index + 1) === ",";
   const isName = at(words, index + 1) === "allergic";
   if (!before && (endsDish || !foodAt(words, index, isName))) return null;
-  const isAllergy = before > 1 && /^(allergic|react|but)$/.test(word);
+  const isAllergy =
+    before > 1 && (/^(allergic|react)$/.test(word) || at(words, index + 1) === "to");
   const mayGuess = isAllergy || isName || word === "no" || word === "without";
   const { foods, end } = foodsFrom(words, index + before, isAllergy, mayGuess);
   if (foods.length === 0) return null;
 
   const isFine = covers(words, end, IS_ALLOWED);
-  if (allows || (isFine && !before)) return { foods, end: end + isFine, says: "allowed" };
+  if (allows || (isFine && !before)) {
+    const says = isClearlyAllowed(words, index, end + isFine) ? "allowed" : "nothing";
+    return { foods, end: end + isFine, says };
+  }
   const after = ruleAfter(words, end);
   const isCondition = /^(coeliac|celiac)$/.test(word) && !NOT.has(at(words, index - 1));
   if (!(before || after || isCondition) || isNotMeant(words, index, before, end)) {
@@ -181,7 +239,7 @@ export function takeAvoided(text: string) {
 }
 
 const SAYS_ALLERGY =
-  /\b(?:(?:al+|el+)[ea]r[gj]\w*|intoleran\w*|react|kills?\s+me|makes?\s+me\s+(?:sick|ill)|suit\s+nahi)\b/i;
+  /\b(?:(?:al+|el+)[ea]r[gj]\w*|intoleran\w*|anaphyla\w*|react|kills?\s+me|makes?\s+me\s+(?:sick|ill|itchy)|(?:get|got|gives?\s+me|gave\s+me)\s+(?:an?\s+)?(?:hives|rash(?:es)?)|suit\s+nahi)\b/i;
 const DENIED =
   /\b(?:no|not|never|any|without|koi|don['’]?t\s+have\s+a|do\s+not\s+have\s+a)\s+(?:\w+\s+)?(?:al+|el+)[ea]r[gj]\w*|\b(?:al+|el+)[ea]r[gj]\w*\s+(?:nahi|none|once)\b|\bspicy(?:\s+food)?\s+makes?\s+me\s+sick\b/gi;
 const ASKS_IN_GENERAL = /^(?!.*\b(?:i|i['’]m|i['’]ve|my|me|we|our|mujhe|mere|meri)\b).*\?\s*$/is;

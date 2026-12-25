@@ -52,8 +52,11 @@ const TIME_LIMITS = [
   new RegExp(String.raw`\b${MINUTES}\s+(?:mein\b|me\b|${OR_LESS})`, "gi"),
   new RegExp(String.raw`\b(?:ok|okay|fine)\s+if\s+it\s+takes\s+${MINUTES}`, "gi"),
 ];
+/** "Max 2 dosas" counts plates. A smaller number than this is a price only with ₹ or rupees. */
+const LEAST_PRICE = 20;
 /** A bare "290 is fine" or "ok 290" answers a question about the price. */
 const PRICE_LIMITS = [
+  new RegExp(String.raw`\bbetween\s+(?:₹|rs\.?|inr)?\s*[\d,]+\s*(?:and|to|aur|-)\s*${MONEY}`, "gi"),
   new RegExp(String.raw`\bi\s+have\s+(?:only\s+)?${MONEY}(?=\s*$|[.!?])`, "gi"),
   /^\s*(?:ok(?:ay)?\s+(\d{3,})|(\d{3,})\s+(?:is\s+(?:fine|ok(?:ay)?)|chalega))\s*[.!]?$/i,
   new RegExp(String.raw`${UNDER}\s*${MONEY}`, "gi"),
@@ -72,15 +75,21 @@ const HOT = "(?:spicy|teekh?[aei]|tikh?[aei])";
 const HEAT = `(?:${HOT}|spic(?:e|es)|mirchi?)`;
 const FILLER =
   "(?:(?:too|very|so|that|much|make|made|want|like|eat|handle|take|it|be|anything|any|zyada)\\s+)*";
-/** Tried in this order, because "not mild" asks for heat and "not too mild" for nothing special. */
+const MILD_WORD = "(?:mild|bland|(?:ph|f)eek[aei])";
+/**
+ * Tried in this order, because "not mild" asks for heat and "not too mild" for nothing special. "It
+ * was spicy" is about another day, and only "it was too spicy" says what to do now.
+ */
 const SPICE = new RegExp(
   String.raw`\b(?:${[
-    String.raw`not\s+too\s+mild|medium\s+${HOT}`,
-    String.raw`(?<hotter>not\s+${HOT}\s+enough|not\s+less\s+${HOT}|(?:not?|nothing)\s+mild)`,
+    String.raw`not\s+too\s+${MILD_WORD}|medium\s+${HOT}`,
+    String.raw`(?:was|were)\s+(?:(?:not|very|so|really|quite)\s+)*${HOT}(?!\s+enough)`,
+    String.raw`(?<hotter>(?:not|(?:is|was)n['’]?t)\s+${HOT}\s+enough|not\s+less\s+${HOT}|(?:not?|nothing)\s+${MILD_WORD})`,
     `(?<milder>${[
-      String.raw`(?:no|not(?:\s+a\s+fan\s+of)?|nothing|don['’]?t|do\s+not|can['’]?t|cannot|never|without|less|hate|avoid|non|kam|bina)[\s-]+${FILLER}${HEAT}`,
+      String.raw`(?:no|not(?:\s+a\s+fan\s+of)?|nothing|(?:do|does|ca|is|should|must|wo)n['’]?t|cannot|never|without|less|low|zero|hate|avoid|skip|non|kam|bina|(?:any|every)thing\s+but)[\s-]+${FILLER}${HEAT}`,
       String.raw`${HEAT}\s+(?:nahi|mat|na|kam|(?:food\s+)?makes?\s+me\s+sick)`,
-      String.raw`spice\s+level\s+2\s+or\s+less|mild`,
+      String.raw`(?:last\s+time\s+)?(?:it\s+)?(?:was|were|is|['’]s)\s+(?:way\s+|a\s+bit\s+)?too\s+${HOT}(?:\s+last\s+time)?|too\s+${HOT}\s+(?:for\s+(?:me|us)|last\s+time)`,
+      String.raw`spice\s+level\s+2\s+or\s+less|${MILD_WORD}`,
     ].join("|")})`,
     `(?<hot>${HOT})`,
   ].join("|")})\b`,
@@ -151,9 +160,11 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
     else atMost("max_spice", MILD);
   }
   for (const pattern of PRICE_LIMITS) {
-    query = query.replace(pattern, (_, ...found: unknown[]) => {
-      const amount = found.find((group) => typeof group === "string") as string;
-      return atMost("max_price", Number(amount.replaceAll(",", "")));
+    query = query.replace(pattern, (words: string, ...found: unknown[]) => {
+      const digits = found.find((group) => typeof group === "string") as string;
+      const amount = Number(digits.replaceAll(",", ""));
+      const isPrice = amount >= LEAST_PRICE || /₹|\brs|inr|rupee|rupaye/i.test(words);
+      return isPrice ? atMost("max_price", amount) : ` ${amount} `;
     });
   }
   for (const sort of ["cheapest", "fastest", "top_rated"] as const) {

@@ -30,10 +30,13 @@ const digits = (value: unknown) =>
 const booleanText = (value: unknown) =>
   value === "true" ? true : value === "false" ? false : given(value);
 
+/** Foods add up over a long chat with Genie, so this is far above what one person avoids. */
+const MOST_AVOIDED = 100;
+
 /** Extra limits for one request. They are added to the saved profile and can only tighten it. */
 const tighterRestrictions = {
   diet: optional(z.enum(DIETS)).describe("Stricter diet for this request only"),
-  exclude_allergens: optional(z.array(z.string().max(40)).max(20)).describe(
+  exclude_allergens: optional(z.array(z.string().max(40)).max(MOST_AVOIDED)).describe(
     "More allergens to avoid, on top of the user's profile",
   ),
 };

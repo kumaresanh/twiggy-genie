@@ -54,6 +54,21 @@ test.each([
   ["mujhe doodh hazam nahi hota", ["dairy"]],
   ["bina pyaz lahsun ke sabzi", ["garlic", "onion"]],
   ["no paneer, chicken is ok", ["dairy"]],
+  ["last time I got hives from prawns", ["shellfish"]],
+  ["peanuts give me hives", ["peanut"]],
+  ["cashews gave me a rash", ["tree_nut"]],
+  ["it should not contain egg", ["egg"]],
+  ["must not have nuts", ["peanut", "tree_nut"]],
+  ["I can eat egg but not nuts", ["peanut", "tree_nut"]],
+  ["I eat everything but nuts", ["peanut", "tree_nut"]],
+  ["biryani without chicken", ["chicken"]],
+  ["I don't eat chicken or mutton", ["chicken", "mutton"]],
+  ["no egg, chicken or mutton", ["chicken", "egg", "mutton"]],
+  ["no egg chicken", ["chicken", "egg"]],
+  ["allergic to rice", ["rice"]],
+  ["allergic to noodles", ["noodle"]],
+  ["allergic to macadamia nuts", ["tree_nut"]],
+  ["allergic to egg and star fruit", ["egg", "star fruit"]],
 ])("%j rules out %j", (text, foods) => {
   expect(avoidedIn(text)).toEqual(foods);
 });
@@ -96,6 +111,11 @@ test.each([
   "no beer",
   "no pasta",
   "no fork please",
+  "no button",
+  "dosa but not greasy",
+  "do you have no paneer?",
+  "chicken biryani please",
+  "peanuts don't give me hives",
   "I am sick, get me something light",
 ])("%j rules out nothing", (text) => {
   expect(avoidedIn(text)).toEqual([]);
@@ -107,8 +127,18 @@ test.each([
   ["I can eat egg", ["egg"]],
   ["no nuts, egg is fine", ["egg"]],
   ["onion is fine", ["onion"]],
+  ["nuts are fine for me, order a dosa", ["peanut", "tree_nut"]],
   // Paneer is not all dairy
   ["paneer is fine", []],
+  // When it is not clear, the food stays out.
+  ["I don't think nuts are ok", []],
+  ["who says peanuts are fine?", []],
+  ["i can eat nuts?", []],
+  ["nuts are ok for my wife", []],
+  ["nuts are fine, but not for me", []],
+  ["nuts are okay only if roasted", []],
+  ["I wish I can eat nuts", []],
+  ["I can eat egg biryani", []],
 ])("%j allows %j again", (text, foods) => {
   expect(allowedAgain(takeAvoided(text).allowed)).toEqual(foods);
 });
@@ -119,6 +149,9 @@ test.each([
   ["no nuts, egg fried rice", ["peanut", "tree_nut"], ", egg fried rice"],
   ["no nuts, milk shake", ["peanut", "tree_nut"], ", milk shake"],
   ["shahi paneer, nut free", ["peanut", "tree_nut"], "shahi paneer,"],
+  ["chicken, onion nahi", ["onion"], "chicken,"],
+  ["no nuts, chicken please", ["peanut", "tree_nut"], ", chicken please"],
+  ["no onion chicken biryani", ["onion"], "chicken biryani"],
   ["allergic to soy, order me paneer tikka", ["soy"], ", order me paneer tikka"],
   ["allergic to soy, dosa please", ["soy"], ", dosa please"],
 ])("%j keeps the dish that is wanted", (text, foods, wanted) => {
@@ -142,6 +175,7 @@ test.each([
   "I have an allergy, can you help?",
   "I am allergic to lupin show me dosas",
   "not allergic to peanuts but I have another allergy",
+  "last time I got hives",
 ])("%j must be asked about", (text) => {
   expect(mentionsUnknownAllergy(text)).toBe(true);
 });
@@ -149,6 +183,8 @@ test.each([
 test.each([
   "I have an allergy, no peanuts please",
   "I am allergic to mustard",
+  "I am allergic to chicken, order a biryani",
+  "I am allergic to treenuts",
   "no allergies",
   "allergy nahi hai",
   "do you know about allergies?",

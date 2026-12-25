@@ -4,6 +4,7 @@ import {
   type Coordinates,
   type Diet,
   DomainError,
+  NO_LABEL,
   parseAllergens,
   type Restrictions,
   stricterDiet,
@@ -71,6 +72,6 @@ export function verificationNotes({ allergens }: Restrictions): string[] {
   ];
   if (unlabelled.length === 0) return [];
   return [
-    `Menus have no label for ${unlabelled.join(", ")}. Only dish names were checked, so tell the user to confirm with the restaurant.`,
+    `${NO_LABEL} ${unlabelled.join(", ")}. Only dish names were checked, so please confirm with the restaurant.`,
   ];
 }

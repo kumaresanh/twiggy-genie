@@ -13,8 +13,11 @@ const VALUES = new Map<string, number>([
   ["a", 1],
   ["dedh", 1.5],
   ["dhai", 2.5],
+  ["panch", 5],
   ["pachees", 25],
+  ["pachis", 25],
   ["chaalis", 40],
+  ["chalees", 40],
   ["pachas", 50],
 ]);
 const SCALES = new Map([
@@ -81,9 +84,13 @@ function amountOf(words: string[], isLimit: boolean): number | undefined {
  * Writes amounts as digits: "under two hundred and fifty" becomes "under 250". A number that does
  * not add up becomes "?", because half a number would be a wrong limit.
  */
-export function wordsToDigits(text: string): string {
+export function wordsToDigits(spoken: string): string {
+  const text = spoken.replace(/\bhalf\s+(?:a\s+)?dozen\b/gi, "6");
   const tokens = [...text.toLowerCase().matchAll(/\d+(?:[.,]\d+)*|[a-z]+|[^\s-]/g)];
   const word = (index: number) => tokens[index]?.[0] ?? "";
+  /** "K" alone is an okay, and "1 k" a thousand. */
+  const isScale = (index: number, words: string[]) =>
+    SCALES.has(word(index)) && (word(index) !== "k" || words.length > 0);
   const isNumber = (index: number) =>
     word(index) === "a"
       ? SCALES.has(word(index + 1))
@@ -99,7 +106,7 @@ export function wordsToDigits(text: string): string {
     for (; next < tokens.length; next++) {
       const joins = /^(and|aur)$/.test(word(next)) && SCALES.has(word(next - 1));
       if (joins && words.length > 0 && isNumber(next + 1)) continue;
-      if (!isNumber(next) && !SCALES.has(word(next))) break;
+      if (!isNumber(next) && !isScale(next, words)) break;
       words.push(word(next));
     }
     const first = tokens[index];

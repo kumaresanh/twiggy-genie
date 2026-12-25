@@ -33,7 +33,8 @@ const WORDS: Record<Allergen, string> = {
   gluten: "wheat atta maida suji sooji rava semolina barley celiac coeliac",
   soy: "soya soybean tofu",
   peanut: "nut peanutbutter groundnut moongphali moongfali mungphali mungfali pinut",
-  tree_nut: "nut dryfruit cashew kaju almond badam pistachio pista walnut akhrot hazelnut pecan",
+  tree_nut:
+    "nut dryfruit cashew kaju almond badam pistachio pista walnut akhrot hazelnut pecan macadamia chestnut pinenut chilgoza brazilnut",
   egg: "anda ande",
   shellfish: "seafood prawn jhinga shrimp crab lobster crustacean squid clam mussel oyster",
   fish: "seafood machli machhli salmon tuna pomfret surmai",
@@ -52,9 +53,12 @@ const NAME_EVIDENCE: Partial<Record<Allergen, RegExp>> = {
   fish: /\b(fish|surmai|pomfret)\b/i,
 };
 
+/** Starts the note about such foods, which the website and Genie show too. */
+export const NO_LABEL = "Menus have no label for";
+
 /** Foods that no menu labels, each under the name that a dish would carry. */
 const UNLABELLED = new Map(
-  "onion pyaz pyaaz,garlic lahsun lehsun,ginger adrak,mushroom,mayonnaise mayo,sesame til,mustard,coconut nariyal,corn,coriander dhaniya,lemon nimbu,tomato tamatar,aloo potato,kiwi,banana,honey,sugar,pork,beef"
+  "onion pyaz pyaaz,garlic lahsun lehsun,ginger adrak,mushroom,mayonnaise mayo,sesame til,mustard,coconut nariyal,corn,coriander dhaniya,lemon nimbu,tomato tamatar,aloo potato,kiwi,banana,honey,sugar,pork,beef,chicken murgh murg,mutton lamb gosht,rice chawal"
     .split(",")
     .map((line) => line.split(" "))
     .flatMap((words) => words.map((word) => [word, words[0] ?? word] as const)),
@@ -62,14 +66,23 @@ const UNLABELLED = new Map(
 /** Belongs to the food before it: "cashew nuts" are not all nuts, "soy sauce" is soy. */
 const PART_OF_FOOD = /^(?:nuts?|seeds?|oil|sauce|products?|powder|paste|whites?|yolks?)$/;
 
-const FOOD_WORDS = new Set<string>([...ALLERGENS, ...MEANS.keys(), ...UNLABELLED.keys()]);
+/** People write "treenut" and never "tree_nut". */
+const LABELS = new Map(ALLERGENS.map((allergen) => [allergen.replace("_", ""), allergen]));
+const FOOD_WORDS = new Set([...LABELS.keys(), ...MEANS.keys(), ...UNLABELLED.keys()]);
+/** Dishes that hold a food without saying so in their name. */
+const HOLDS = new Map([
+  ["mutton", /rogan josh/i],
+  ["rice", /biryani/i],
+]);
+export const nameHolds = (dish: string, food: string) =>
+  dish.toLowerCase().includes(food) || HOLDS.get(food)?.test(dish) === true;
 
 const singular = (word: string) => word.replace(/oes$/, "o").replace(/(?<=[^s])s$/, "");
 
 export const isUnlabelledFood = (word: string) => UNLABELLED.has(singular(word));
 
 function allergensOf(word: string): readonly Allergen[] {
-  const label = ALLERGENS.find((allergen) => allergen.replace("_", "") === word);
+  const label = LABELS.get(word);
   return label ? [label] : (MEANS.get(word) ?? []).map(({ allergen }) => allergen);
 }
 
@@ -95,7 +108,7 @@ export function foodAt(words: readonly string[], index: number, mayGuess = false
 }
 
 /** Only the name of a whole group allows it again: "paneer is fine" does not free all dairy. */
-const GROUP_NAMES = new Set([...ALLERGENS.map((name) => name.replace("_", "")), "nut", "seafood"]);
+const GROUP_NAMES = new Set([...LABELS.keys(), "nut", "seafood"]);
 
 /** What "nuts are fine" allows again. */
 export function allowedAgain(foods: readonly string[]): string[] {

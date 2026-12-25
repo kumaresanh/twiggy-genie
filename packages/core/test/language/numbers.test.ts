@@ -11,6 +11,7 @@ test.each([
   ["saadhe teen sau", "350"],
   ["paune do sau", "175"],
   ["two dozen idli", "24 idli"],
+  ["half a dozen idli", "6 idli"],
   ["under one fifty", "under 150"],
   ["order kar do sau rupaye tak", "order kar do 100 rupaye tak"],
   ["1.5k budget", "1500 budget"],
@@ -35,6 +36,7 @@ test.each([
   "kuch khila do",
   "paneer ke saath naan",
   "a minute please",
+  "k",
   "Spice House 7",
   "dosa one fifty",
 ])("%j is no amount", (text) => {
