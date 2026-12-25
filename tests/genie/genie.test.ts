@@ -744,17 +744,14 @@ test("the closest dish is offered by code, and a yes takes exactly that one", as
 });
 
 test("the closest dish is not offered again when it is in the cart", async () => {
-  const chat = await startChat(twiggy);
-  await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
-  const price = (await cartOf(chat.userId)).total;
-  const reply = await chat.say(
-    "something cheaper, under 500",
-    { search_restaurants: { query: "mysore masala dosa", max_price: 90 } },
-    "Which one?",
-  );
-  expect(reply.text).not.toContain(`₹${price}, above`);
-  await chat.say("ok");
-  expect((await cartOf(chat.userId)).items.map(({ quantity }) => quantity)).not.toContain(2);
+  const chat = await startChat(twiggy, { diet: "veg", city: "Mumbai" });
+  await chat.say("order pav bhaji", search("pav bhaji"), add("D1226"), "Done.");
+  // The model looks below the price in the cart, although the user said 200.
+  const cheaper = { search_restaurants: { query: "pav bhaji", max_price: 135 } };
+  const reply = await chat.say("something cheaper, under 200", cheaper, "Which one?");
+  expect(reply.text).not.toContain("Shall I take it?");
+  await chat.say("yes");
+  expect((await cartOf(chat.userId)).items).toMatchObject([{ dish_id: "D1226", quantity: 1 }]);
 });
 
 test("a question after a preview does not order, and says so", async () => {
