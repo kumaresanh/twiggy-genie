@@ -1,8 +1,18 @@
 import type { GenieMessage } from "@twiggy/agent/messages";
-import type { CartView, MenuView, OrderView, SearchView } from "@twiggy/core";
+import {
+  type CartView,
+  type MenuView,
+  NO_LABEL,
+  type OrderView,
+  type SearchView,
+} from "@twiggy/core";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { checked, failure } from "../src/components/ui/request.ts";
+import { AuthForm } from "../src/features/account/auth.tsx";
 import { addDish, setQuantity } from "../src/features/cart/items.ts";
+import { Notes } from "../src/features/catalogue/cards.tsx";
 import { distinctMeals, groupMenu } from "../src/features/catalogue/groups.ts";
 import { takeQuestion } from "../src/features/chat/ask.tsx";
 import { examples } from "../src/features/chat/examples.ts";
@@ -52,6 +62,19 @@ test("a rule refusal from another bundle keeps its code, unrelated errors stay p
     isDomainError(Object.assign(new Error("Database unavailable"), { code: refusal.code })),
   ).toBe(false);
   expect(isDomainError(Object.assign(refusal, { code: "UNKNOWN" }))).toBe(false);
+});
+
+test.each([true, false])("a form with a password never puts it in the address (%j)", (signup) => {
+  expect(renderToStaticMarkup(createElement(AuthForm, { signup, next: "/" }))).toContain(
+    'method="post"',
+  );
+});
+
+test("the page says which food no menu labels, and leaves other notes out", () => {
+  const note = `${NO_LABEL} mustard. Only dish names were checked.`;
+  expect(renderToStaticMarkup(Notes({ notes: [note, "Nothing available."] }))).toBe(
+    `<p class="notice">${note}</p>`,
+  );
 });
 
 test("groups matching versions by price and keeps blocked dishes separate", () => {

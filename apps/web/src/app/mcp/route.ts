@@ -5,7 +5,9 @@ import { services } from "@/server/services";
 const handle = (request: Request) =>
   respond(async () => {
     const { db, mcp } = await services();
-    return mcp.handle(request, (userId) => withinLimit(db, `changes:${userId}`, CHANGES));
+    return mcp.handle(request, (userId, messages) =>
+      withinLimit(db, `changes:${userId}`, CHANGES, messages),
+    );
   });
 
 export { handle as DELETE, handle as GET, handle as POST };

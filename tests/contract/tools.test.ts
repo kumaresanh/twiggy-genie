@@ -72,6 +72,38 @@ test("an evaluation token stops working after a day", async () => {
   twiggy.clock.offsetMs = 0;
 });
 
+test("every call in a batch counts towards the limit of the user", async () => {
+  const { token } = await newUser(twiggy.commerce);
+  const ask = async (body: unknown) => {
+    let counted = 0;
+    const request = new Request("http://twiggy.test/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    await twiggy.endpoint.handle(request, async (_user, messages) => {
+      counted += messages;
+      return true;
+    });
+    return counted;
+  };
+  const call = { jsonrpc: "2.0", id: 1, method: "tools/list" };
+  expect(await ask(call)).toBe(1);
+  expect(await ask([call, { ...call, id: 2 }, { ...call, id: 3 }])).toBe(3);
+});
+
+test("a rating nobody has does not mean that nobody has the dish", async () => {
+  const { call } = await signedIn({ city: "Mumbai" });
+  const rated = { min_rating: 5 };
+  for (const wish of [{ query: "biryani" }, { cuisine: "Chinese" }]) {
+    const { body } = await call("search_restaurants", { ...wish, ...rated });
+    expect(body).toMatchObject({ match: "none", restaurants: [], closed_matches: [] });
+    expect(body.notes).toEqual(["Nothing available matches the whole request."]);
+  }
+  const { body } = await call("search_restaurants", { query: "pizza", ...rated });
+  expect(body.notes).toEqual(["No menu here mentions “pizza”."]);
+});
+
 test("answers the request from the brief", async () => {
   const { call } = await signedIn({ diet: "veg", allergens: ["peanut"] });
   const limits = { min_spice: 4, max_price: 300, max_eta_minutes: 30 };

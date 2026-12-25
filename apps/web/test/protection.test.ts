@@ -3,6 +3,7 @@ import { schema } from "@twiggy/database";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { startTwiggy, type Twiggy } from "../../../tests/contract/harness.ts";
+import { withinLimit } from "../src/server/rate-limit.ts";
 
 const SITE = "https://twiggy.test";
 
@@ -85,6 +86,13 @@ test("a demo signs in a fresh customer with a usual and no pending cart", async 
   expect(limit?.resetsAt.getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
   await db.update(schema.rateLimits).set({ count: 200 }).where(eq(schema.rateLimits.key, key));
   expect((await start(SITE)).status).toBe(429);
+});
+
+test("a batch uses up the limit as fast as single requests", async () => {
+  const limit = { limit: 5, windowMs: 60_000 };
+  const send = (messages: number) => withinLimit(twiggy.db, "changes:batch", limit, messages);
+  expect([await send(3), await send(2), await send(1)]).toEqual([true, true, false]);
+  expect(await withinLimit(twiggy.db, "changes:big-batch", limit, 100)).toBe(false);
 });
 
 test("a huge name is cut before it reaches the database", async () => {

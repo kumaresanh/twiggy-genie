@@ -17,6 +17,8 @@ export async function withinLimit(
   db: Database,
   key: string,
   { limit, windowMs }: { limit: number; windowMs: number },
+  /** How many this request counts for. */
+  cost = 1,
 ): Promise<boolean> {
   const { rateLimits } = schema;
   const now = new Date();
@@ -24,16 +26,16 @@ export async function withinLimit(
   const expired = sql`${rateLimits.resetsAt} <= ${now.toISOString()}::timestamptz`;
   const [row] = await db
     .insert(rateLimits)
-    .values({ key, count: 1, resetsAt })
+    .values({ key, count: cost, resetsAt })
     .onConflictDoUpdate({
       target: rateLimits.key,
       set: {
-        count: sql`case when ${expired} then 1 else ${rateLimits.count} + 1 end`,
+        count: sql`case when ${expired} then ${cost}::int else ${rateLimits.count} + ${cost}::int end`,
         resetsAt: sql`case when ${expired} then ${resetsAt.toISOString()}::timestamptz else ${rateLimits.resetsAt} end`,
       },
     })
     .returning({ count: rateLimits.count });
-  return (row?.count ?? 1) <= limit;
+  return (row?.count ?? cost) <= limit;
 }
 
 export const mayCreateTestUser = (db: Database, request: Request) =>

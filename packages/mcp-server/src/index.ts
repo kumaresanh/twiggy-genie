@@ -17,6 +17,15 @@ const ORDERING = `
 Order of work: search_restaurants or get_menu, add_to_cart, preview_order, ask the user, place_order.
 Never call place_order until the user has seen the preview and said yes.`;
 
+/** One request can hold many calls, and each of them counts towards the user's limit. */
+async function messagesIn(request: Request): Promise<number> {
+  const body: unknown = await request
+    .clone()
+    .json()
+    .catch(() => null);
+  return Array.isArray(body) ? Math.max(1, body.length) : 1;
+}
+
 /**
  * A stateless MCP endpoint. Each request gets its own server, bound to one user, so no tool ever
  * accepts a user id.
@@ -85,11 +94,11 @@ export function createMcpEndpoint(commerce: Commerce) {
      */
     async handle(
       request: Request,
-      admit: (userId: string) => Promise<boolean> = async () => true,
+      admit: (userId: string, messages: number) => Promise<boolean> = async () => true,
     ): Promise<Response> {
       const auth = await authenticate(request);
       if (auth instanceof Response) return auth;
-      if (await admit(auth.clientId)) return answer(request, auth);
+      if (await admit(auth.clientId, await messagesIn(request))) return answer(request, auth);
       return new Response("Too many requests. Wait a minute.", {
         status: 429,
         headers: { "Retry-After": "60" },

@@ -20,6 +20,7 @@ export function Profile({
     <div className="wrap narrow">
       <h1>Your profile</h1>
       <form
+        method="post"
         className="panel form"
         onSubmit={(e) => {
           e.preventDefault();

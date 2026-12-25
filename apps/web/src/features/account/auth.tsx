@@ -6,7 +6,9 @@ export function AuthForm({ signup, next }: { signup: boolean; next: string }) {
   const { run, busy, error } = useAction();
   const suffix = `?next=${encodeURIComponent(next)}`;
   return (
+    // "post": sent before the script has loaded, a password must not end up in the address.
     <form
+      method="post"
       className="wrap narrow panel form"
       onSubmit={(e) => {
         e.preventDefault();
