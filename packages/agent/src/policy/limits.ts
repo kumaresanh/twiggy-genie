@@ -42,6 +42,8 @@ export interface Limits {
 export interface MessageLimits extends Limits {
   allows: string[] | "all";
   forgetsPrice: boolean;
+  /** "Don't forget my allergies" is about limits that Genie already has. */
+  isReminder: boolean;
   /** The message without these parts: "no peanuts, place the order" asks to place the order. */
   rest: string;
 }
@@ -55,10 +57,14 @@ const ABOUT_THE_PERSON =
 export const ASKS_ABOUT_A_DISH =
   /^\s*(?:(?:is|are|was)\s+(?:it|this|that|they|these|the)\b|(?:does|how)\b|kya\s+(?:yeh|ye|it)\b).*\?\s*$/i;
 
+/** Takes back every limit. It must be the whole thought: "don't forget my allergies" keeps them. */
 const ALLOWS_ALL =
-  /\b(?:remove|forget|drop|lift|clear)\s+(?:(?:that|this|the|these|those|my|all)\s+)*(?:food\s+|dietary\s+)?(?:restrictions?|allerg(?:y|ies))\b|\bi(?:\s+am|['’]?m)\s+not\s+allergic\s+to\s+any|\bi\s+(?:can\s+)?eat\s+(?:any|every)thing\b/i;
+  /(?:^|[.,!;])\s*(?:(?:please|pls|ok|okay|no|now|actually|sorry|genie)\s+)*(?:(?:remove|forget|drop|lift|clear)\s+(?:(?:that|this|the|these|those|my|all)\s+)*(?:food\s+|dietary\s+)?(?:restrictions?|allerg(?:y|ies))|i(?:\s+am|['’]?m)\s+not\s+allergic\s+to\s+anything|i\s+can\s+eat\s+(?:any|every)thing)(?:\s+(?:now|again|at\s+all|please))*\s*(?:[.,!;]|$)/i;
+const MAY_KEEP_SOME = /\?|\b(?:but|except|if|when|only|unless|else|other|besides)\b/i;
+const REMINDER =
+  /\b(?:forget|remember|remove|drop|clear|lift|keep|know)\b[^.,!?;]*\b(?:allerg(?:y|ies)|restrictions?)\b[^.,!?;]*/i;
 const FORGETS_PRICE =
-  /\b(?:forget|ignore|drop|remove|no)\s+(?:(?:the|that|my|any)\s+)*(?:price|budget|limit)\b|\b(?:price|money|budget|cost)\s+(?:does\s*n['’]?t|does\s+not|is\s+not|isn['’]?t|is\s+no)\s+(?:matter|an?\s+(?:issue|problem))|\bany\s+price\b|\bpais[ae]\s+ki\s+(?:koi\s+)?(?:tension|chinta)\b/i;
+  /\b(?:forget|ignore|drop|remove|cancel|no)\s+(?:(?:the|that|my|any)\s+)*(?:price|budget|limit)\b|\b(?:price|money|budget|cost)\s+(?:does\s*n['’]?t|does\s+not|is\s+not|isn['’]?t|is\s+no)\s+(?:matter|an?\s+(?:issue|problem))|\bany\s+price\b|\bpais[ae]\s+ki\s+(?:koi\s+)?(?:tension|chinta)\b/i;
 
 /** Reads the limits a person states in a message. The model can add to them but not drop them. */
 export function readLimits(text: string): MessageLimits {
@@ -81,9 +87,10 @@ export function readLimits(text: string): MessageLimits {
           ...(max_spice !== undefined && { max_spice }),
           ...(sort && { sort }),
         },
-    allows: ALLOWS_ALL.test(latin) ? "all" : allowedAgain(allowed),
+    allows: ALLOWS_ALL.test(latin) && !MAY_KEEP_SOME.test(latin) ? "all" : allowedAgain(allowed),
     forgetsPrice: FORGETS_PRICE.test(latin),
-    rest: rest.replace(FORGETS_PRICE, " "),
+    isReminder: REMINDER.test(rest),
+    rest: rest.replace(FORGETS_PRICE, " ").replace(REMINDER, " "),
   };
 }
 

@@ -51,10 +51,10 @@ export async function answer(
   if (open?.about === "offer" && acceptsOffer(text, open.offer)) {
     return takeOffer(work, cart, open.offer);
   }
-  if (cart.items.length > 0 && asksToOrder(limits.rest)) {
-    await preview(work);
-    return;
-  }
+  const lastReply = request.history.findLast(({ role }) => role === "assistant");
+  // A "yes" that answers no question means the cart, and must not end in "Enjoy your meal!".
+  const agrees = readConsent(text) === "yes" && !(lastReply && /\?\s*$/.test(textOf(lastReply)));
+  if (cart.items.length > 0 && (asksToOrder(limits.rest) || agrees)) return preview(work);
   if (await changeQuantity(work, cart)) return;
 
   const { history, customer } = request;
@@ -106,7 +106,7 @@ export async function answer(
   else if (turn.outcome) write(writer, turn.outcome);
   else if (!said.text || pickedDish(text, state)) {
     // No model answered, or it did nothing about "I'll take the first one".
-    await answerWithoutModel(work, { cart, orders, usual });
+    await answerWithoutModel(work, { rest: limits.rest, cart, orders, usual, isWaiting });
   } else write(writer, asksSomething(text) ? replies.ONLY_FACTS : replies.QUESTION.vague[language]);
 }
 
@@ -134,9 +134,14 @@ function noteLimits(
   if (takenBack.length + saved.length > 0) write(writer, replies.allowedAgain(takenBack, saved));
   if (limits.forgetsPrice && wishes.max_price) write(writer, replies.NO_PRICE_LIMIT);
 
+  const known = parseAllergens([...customer.allergens, ...state.avoid.allergens]);
+  const knowsSome = known.known.length + known.unverified.length > 0;
+  const isReminder = limits.isReminder && news.length === 0 && limits.allows !== "all" && knowsSome;
+  if (isReminder) write(writer, replies.stillLeavingOut(known));
+
   const allergyIsUnknown = wasAsked
     ? limits.avoid.allergens.length === 0 && !hasNothingToAvoid(text)
-    : mentionsUnknownAllergy(text);
+    : mentionsUnknownAllergy(isReminder ? limits.rest : text);
   return { limits, allergyIsUnknown };
 }
 

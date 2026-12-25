@@ -31,8 +31,17 @@ test.each([
   ["egg is ok, but no nuts", ["peanut", "tree_nut", "onion"]],
   ["Remove that restriction", []],
   ["I am not allergic to anything", []],
-  ["I can eat anything except egg", ["egg"]],
-  ["no, that is wrong", ["peanut", "tree_nut", "egg", "onion"]],
+  ["please remove my allergies", []],
+  ...[
+    "no, that is wrong",
+    "I can eat anything except egg",
+    "I'm not allergic to anything else",
+    "I am not allergic to any fruit",
+    "please don't forget my allergies",
+    "did you forget my allergy?",
+    "can you remove allergies from my profile?",
+    "i think i can eat anything",
+  ].map((text): [string, string[]] => [text, ["peanut", "tree_nut", "egg", "onion"]]),
 ])("%j takes back a limit of this chat", (text, kept) => {
   const before = { diet: null, allergens: ["peanut", "tree_nut", "egg", "onion"] };
   expect(addAvoid(before, readLimits(text)).allergens.toSorted()).toEqual(kept.toSorted());

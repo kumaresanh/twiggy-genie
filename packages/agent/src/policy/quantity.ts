@@ -7,7 +7,10 @@ const MAKE_IT = new RegExp(
 );
 const KAR_DO = new RegExp(`^(?:${POLITE} )*(?:(?:ise|isko|ye|yeh) )?(\\w+) kar (?:do|dijiye)$`);
 
-const amountOf = (word = "") => (/^\d{1,2}$/.test(word) ? Number(word) : numberWord(word));
+/** Also "2x idli" and "idli x2". */
+const TIMES = /^(?:x\d{1,2}|\d{1,2}x)$/;
+const amountOf = (word = "") =>
+  /^\d{1,2}$/.test(word) || TIMES.test(word) ? Number(word.replace("x", "")) : numberWord(word);
 
 /** "Make it two" needs no judgement when the cart has one dish. Null for anything less clear. */
 export function readNewQuantity(text: string): number | null {
@@ -29,7 +32,8 @@ export function readPlates(text: string, place: string): number {
   const plates = words.find((word, index) => {
     const next = words[index + 1];
     const countsFood = next !== undefined && (/^plates?$/.test(next) || !isSmallTalk(next));
-    return Number.isInteger(amountOf(word)) && (countsFood || words[index - 1] === "for");
+    const isCount = countsFood || words[index - 1] === "for" || TIMES.test(word);
+    return isCount && Number.isInteger(amountOf(word));
   });
   return amountOf(plates) || 1;
 }

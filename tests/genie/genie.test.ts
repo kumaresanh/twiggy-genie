@@ -104,6 +104,50 @@ test("any other message withdraws the offer, so a later yes cannot order by surp
   expect(await ordersOf(chat.userId)).toHaveLength(1);
 });
 
+test.each(["done", "great", "yes order", "k", "lets go"])(
+  "%j is no clear yes, so the preview comes again and a yes still orders",
+  async (text) => {
+    const chat = await startChat(twiggy);
+    await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+    const again = await chat.say(text);
+    expect(again.names.at(-1)).toBe("preview_order");
+    expect(await ordersOf(chat.userId)).toHaveLength(0);
+    await chat.say("yes");
+    expect(await ordersOf(chat.userId)).toHaveLength(1);
+  },
+);
+
+test("a yes that no question waits for shows the cart, whatever the model says", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+  expect((await chat.say("done", "Enjoy your meal!")).text).toContain("Nothing is ordered yet");
+  expect((await chat.say("yes", "Enjoy your meal!")).names).toEqual(["preview_order"]);
+  expect(await ordersOf(chat.userId)).toHaveLength(0);
+});
+
+test("choosing the dish that is already in the cart adds no second plate", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("mysore masala dosa");
+  expect((await chat.say("the first one")).names).toEqual(["preview_order"]);
+  expect((await cartOf(chat.userId)).items).toMatchObject([{ quantity: 1 }]);
+});
+
+test("a preview does not hide that the last dish was refused", async () => {
+  const chat = await startChat(twiggy);
+  const request = "two dosas under 400 in total";
+  const reply = await chat.say(request, menu, add(MYSORE_DOSA), add(PLAIN_DOSA), "Both are in.");
+  expect(statesOf(reply)).toContain("output-error");
+  expect(reply.text).toMatch(/₹400.*Shall I order 1 × Mysore Masala Dosa/s);
+});
+
+test("a search after the preview does not take the preview away", async () => {
+  const chat = await startChat(twiggy);
+  const preview = { preview_order: {} };
+  await chat.say("mysore dosa", menu, add(MYSORE_DOSA), preview, search("idli"), "Done.");
+  await chat.say("yes");
+  expect(await ordersOf(chat.userId)).toHaveLength(1);
+});
+
 test("no keeps the cart and orders nothing", async () => {
   const chat = await startChat(twiggy);
   await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
@@ -610,12 +654,36 @@ test("cancel my latest order never moves on to an older order", async () => {
 
 test("cancel at a preview leaves an earlier order alone and says how to cancel it", async () => {
   const chat = await chatWithOrder();
-  await chat.say("plain dosa", menu, add(PLAIN_DOSA), "Done.");
-  const reply = await chat.say("cancel it");
-  expect(reply.text).toMatch(/Nothing new was ordered.*say: cancel my order from Chaat Hub 1/);
+  const cancels = [
+    "cancel it",
+    "cancel kar do",
+    "nahi, कैंसल कर दो",
+    "cancel my order",
+    "cancel all",
+  ];
+  for (const text of cancels) {
+    await chat.say("place the order");
+    await chat.say("plain dosa", menu, add(PLAIN_DOSA), "Done.");
+    const reply = await chat.say(text);
+    expect(reply.text).toMatch(/Nothing new was ordered.*say: cancel my order from Chaat Hub 1/);
+  }
+  // The preview is gone after these two, but the cart is still what the chat is about.
+  await chat.say("make it 60");
+  await chat.say("cancel it");
+  await chat.say("is it a big one?", "It is a nice one.");
+  await chat.say("cancel it");
   expect(await ordersOf(chat.userId)).toMatchObject([{ status: "PLACED" }]);
   await chat.say("cancel my order from Chaat Hub 1");
   expect(await ordersOf(chat.userId)).toMatchObject([{ status: "CANCELLED" }]);
+});
+
+test("a question about cancelling is answered, and cancels nothing", async () => {
+  const chat = await chatWithOrder();
+  for (const text of ["can i cancel my order?", "how to cancel"]) {
+    expect((await chat.say(text)).text).toContain("say: cancel my order");
+  }
+  expect((await chat.say("can I cancel it?", "Yes, you can.")).text).toContain("until cooking");
+  expect(await ordersOf(chat.userId)).toMatchObject([{ status: "PLACED" }]);
 });
 
 test("the food someone wants next never decides which order is cancelled", async () => {
@@ -625,7 +693,7 @@ test("the food someone wants next never decides which order is cancelled", async
   const next = await chat.say("get me one mysore masala dosa", menu, add(MYSORE_DOSA), "Done.");
   expect(next.names).toContain("preview_order");
   expect(await statuses()).toEqual(["PLACED", "PLACED"]);
-  await chat.say("cancel both");
+  await chat.say("cancel both orders");
   expect(await statuses()).toEqual(["CANCELLED", "CANCELLED"]);
 });
 
@@ -692,6 +760,7 @@ test("a number that is refused leaves no preview to say yes to", async () => {
 test.each([
   ["10 mysore masala dosas for the office", 10],
   ["mysore masala dosa for two", 2],
+  ["order an idli sambar, it was too spicy last time", 1],
 ])("without a model %j goes into the cart, %i plates", async (text, quantity) => {
   const chat = await startChat(twiggy);
   const reply = await chat.say(text);
@@ -745,6 +814,36 @@ test("an order is cancelled in time, and the allergy question comes back", async
   expect(await ordersOf(chat.userId)).toMatchObject([{ status: "CANCELLED" }]);
   expect(reply.text).toMatch(/is cancelled.*Which food/s);
   expect(reply.state.open).toEqual({ about: "allergy" });
+});
+
+test("a reminder of the allergies is answered with them, and adds no dish", async () => {
+  const chat = await startChat(twiggy);
+  const noted = await chat.say("I am allergic to peanuts");
+  expect(noted.names).toEqual([]);
+  const reminded = await chat.say("please don't forget my allergies");
+  expect(reminded.text).toContain("I still leave out peanut.");
+  expect(reminded.state).toMatchObject({ avoid: { allergens: ["peanut"] }, open: null });
+  const another = await chat.say("don't forget my allergies, I also have another allergy");
+  expect(another.text).toContain("Which food should I leave out?");
+});
+
+test("many foods to avoid never stop the chat", async () => {
+  const chat = await startChat(twiggy);
+  const foods = Array.from("abcdefghijklmnopqrstuvwxyz", (letter) => `fruit${letter}`);
+  await chat.say(`I am allergic to ${foods.join(", ")}`);
+  await chat.say(foods.join(", "));
+  expect((await chat.say("masala dosa")).names).toContain("preview_order");
+});
+
+test("asking for the same dish again adds no second plate, asking for one more does", async () => {
+  const chat = await startChat(twiggy);
+  const plates = async (text: string) => {
+    await chat.say(text);
+    return (await cartOf(chat.userId)).items[0]?.quantity;
+  };
+  expect(await plates("mysore masala dosa")).toBe(1);
+  expect(await plates("order a mysore masala dosa")).toBe(1);
+  expect(await plates("one more mysore masala dosa")).toBe(2);
 });
 
 test("a food can be allowed again in the chat, but not over the saved profile", async () => {

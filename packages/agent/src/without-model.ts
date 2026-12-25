@@ -1,5 +1,6 @@
 import { type CartView, isSmallTalk, type OrderView, wordsIn } from "@twiggy/core";
 import { addDishes } from "./actions/cart.ts";
+import { preview } from "./actions/checkout.ts";
 import { step, type Work, write, writeRefusal } from "./actions/step.ts";
 import { type ConversationState, dishesInSearch, dishesNearby, remember } from "./memory/state.ts";
 import type { Usual } from "./memory/usual.ts";
@@ -22,14 +23,19 @@ const ONLY_LOOKS =
   /\?|\b(?:show|find|search|list|see|browse|which|what|options?|menu|dikha\w*|batao)\b/i;
 
 interface Known {
+  /** The message without the limits that are already noted. */
+  rest: string;
   cart: CartView;
   /** Newest first. */
   orders: OrderView[];
   usual: Usual | null;
+  /** The message came at a preview, and the cart is still there. */
+  isWaiting: boolean;
 }
 
-/** The cart or the latest order, when the message asks for one of them. */
+/** The cart, the latest order or how to cancel, when the message asks for one of them. */
 export function cartOrOrder(text: string, cart: CartView, orders: OrderView[]): string | null {
+  if (/\bcancel\b/i.test(text)) return replies.HOW_TO_CANCEL;
   if (ASKS_FOR_CART.test(text)) return replies.cart(cart);
   if (!ASKS_FOR_ORDER.test(text)) return null;
   const [latest] = orders;
@@ -40,29 +46,34 @@ export function cartOrOrder(text: string, cart: CartView, orders: OrderView[]): 
 export const pickedDish = (text: string, { shown }: Pick<ConversationState, "shown">) =>
   shown[readChoice(text) ?? -1];
 
-export async function answerWithoutModel(
-  work: Work,
-  { cart, orders, usual }: Known,
-): Promise<void> {
+export async function answerWithoutModel(work: Work, known: Known): Promise<void> {
   const { text, state, writer } = work;
-  const line = cartOrOrder(text, cart, orders);
+  const { rest, cart, orders, usual } = known;
+  const line = cartOrOrder(rest, cart, orders);
   if (line) return write(writer, line);
   if (usual && cart.items.length === 0 && ASKS_FOR_USUAL.test(text)) {
     const { restaurant, items } = usual.order;
     return addDishes(work, cart, items, { done: replies.usual(restaurant.name) });
   }
   const dish_id = pickedDish(text, state);
+  if (dish_id && isInCart(cart, dish_id, text)) return preview(work);
   if (dish_id) return addDishes(work, cart, [{ dish_id, quantity: 1 }], { done: replies.ADDED });
-  if (wordsIn(text).every(isSmallTalk)) {
+  if (wordsIn(rest).every(isSmallTalk)) {
+    if (cart.items.length > 0) return preview(work);
     return write(writer, replies.QUESTION.vague[replies.languageOf(text)]);
   }
-  return search(work, cart);
+  return search(work, known);
 }
 
+const ONE_MORE = /\b(?:another|more|again|extra|also|aur|too)\b/i;
+/** Naming a dish that is in the cart means that dish, and not one more plate. */
+const isInCart = (cart: CartView, dishId: string, text: string) =>
+  !ONE_MORE.test(text) && cart.items.some(({ dish_id }) => dish_id === dishId);
+
 /** Twiggy's search reads the limits in the sentence. What fits exactly goes into the cart. */
-async function search(work: Work, cart: CartView): Promise<void> {
+async function search(work: Work, { rest, cart, isWaiting }: Known): Promise<void> {
   const { text, state, writer } = work;
-  const query = text.slice(0, LONGEST_QUERY);
+  const query = rest.slice(0, LONGEST_QUERY);
   try {
     const input = limitSearch({ query, limit: replies.ON_SCREEN }, state);
     const view = await step(work, "search_restaurants", input);
@@ -73,10 +84,16 @@ async function search(work: Work, cart: CartView): Promise<void> {
     if (best && view.match === "exact" && !ONLY_LOOKS.test(text)) {
       const quantity = readPlates(query, best.restaurant);
       const { dish_id } = best;
+      if (quantity === 1 && isInCart(cart, dish_id, text)) return await preview(work);
       const done = replies.chosen(best, replies.languageOf(text));
       return await addDishes(work, cart, [{ dish_id, quantity }], { done });
     }
     const [nearest] = view.nearest;
+    if (!nearest && isWaiting && view.match !== "exact") {
+      // "Done" and "great" name no dish. They must not lose the preview.
+      write(writer, replies.found(view));
+      return await preview(work);
+    }
     if (!nearest) {
       const result = view.match === "exact" ? replies.SEE_ABOVE : replies.found(view);
       return write(writer, `${result} ${replies.nextStep(view)}`);

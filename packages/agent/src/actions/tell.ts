@@ -23,11 +23,10 @@ export function tellFacts(
   { cart, orders }: { cart: CartView; orders: OrderView[] },
 ): boolean {
   const isPreview = hasPreview(turn);
-  if (turn.question || (turn.state.open && !isPreview)) return false;
-  if (turn.tell && !isPreview) {
-    write(writer, turn.tell);
-    return true;
-  }
+  if (!isPreview && (turn.question || turn.state.open)) return false;
+  // A preview does not show what was refused after its last dish.
+  if (turn.tell) write(writer, turn.tell);
+  if (turn.tell && !isPreview) return true;
   const asked = said.leftOut.length > 0 || asksSomething(text);
   const line = asked && !isPreview ? cartOrOrder(text, turn.cart, orders) : null;
   const language = replies.languageOf(text);

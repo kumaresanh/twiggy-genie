@@ -24,13 +24,20 @@ test.each([
   expect(readConsent(text)).toBe("yes");
 });
 
-test.each(["order karo", "haan, order karo", "हाँ, ऑर्डर कर दो", "ऑर्डर कर दो", "ok do it!!!"])(
-  "%j is a yes and asks to order",
-  (text) => {
-    expect(readConsent(text)).toBe("yes");
-    expect(asksToOrder(text)).toBe(true);
-  },
-);
+test.each([
+  "order karo",
+  "haan, order karo",
+  "haan order krdo",
+  "हाँ, ऑर्डर कर दो",
+  "ऑर्डर कर दो",
+  "bhej do",
+  "haan bhej do",
+  "भेज दो",
+  "ok do it!!!",
+])("%j is a yes and asks to order", (text) => {
+  expect(readConsent(text)).toBe("yes");
+  expect(asksToOrder(text)).toBe(true);
+});
 
 test.each([
   "no",
@@ -86,6 +93,8 @@ test.each([
   "confirm nahi",
   "kar do cancel",
   "order karo mat",
+  "bhej do kal",
+  "chalega kya?",
   "mat kar do",
   "place it, not now",
   "place it tomorrow",

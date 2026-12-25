@@ -114,6 +114,8 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
   }
 
   function ask(offer: Offer | null, question: string | null) {
+    // A preview from earlier in this message is still on the screen, so it comes again at the end.
+    if (state.open?.about === "preview") turn.needsPreview = true;
     state.open = offer && { about: "offer", offer };
     turn.question = question;
   }

@@ -3,6 +3,7 @@ import {
   type CartView,
   explainReconfirmation,
   type Nearest,
+  NO_LABEL,
   nearestSentence,
   type OrderView,
   type PlaceOrderView,
@@ -62,11 +63,14 @@ const listOf = (foods: string[]) => foods.join(", ").replaceAll("_", " ");
 export function leavingOut({ known, unverified }: AllergenProfile): string {
   const foods = [...known, ...unverified];
   const limit = unverified.length
-    ? ` Menus have no label for ${unverified.join(", ")}, so I can only check dish names. Please ask the restaurant too.`
+    ? ` ${NO_LABEL} ${unverified.join(", ")}, so I can only check dish names. Please ask the restaurant too.`
     : "";
   const undo = ` If that is wrong, say "${listOf(foods.slice(0, 1))} is fine".`;
   return `Got it, I will leave out ${listOf(foods)}.${limit}${undo}`;
 }
+
+export const stillLeavingOut = ({ known, unverified }: AllergenProfile) =>
+  `I still leave out ${listOf([...known, ...unverified])}.`;
 
 /** `saved` foods are also in the profile, and a chat never changes that. */
 export function allowedAgain(foods: string[], saved: string[]): string {
@@ -185,11 +189,12 @@ export function statusOf({ restaurant, status, minutes_left }: OrderView): strin
 
 export const NO_ORDERS = "You have no orders yet. Tell me what you would like to eat.";
 
+const CANCEL_RULE = "An order can be cancelled until cooking starts.";
+export const HOW_TO_CANCEL = `${CANCEL_RULE} To cancel yours, say: cancel my order.`;
 export const NO_ORDER_TO_CANCEL = "There is no order that can be cancelled.";
 export const NOTHING_CANCELLED = "Okay, I cancelled nothing.";
 export function tooLate(order: OrderView): string {
-  const rule = " An order can be cancelled until cooking starts.";
-  return `${statusOf(order)}${order.status === "CANCELLED" ? "" : rule}`;
+  return `${statusOf(order)}${order.status === "CANCELLED" ? "" : ` ${CANCEL_RULE}`}`;
 }
 export const earlierOrderStays = ({ restaurant }: OrderView) =>
   `Nothing new was ordered. Your earlier order from ${restaurant.name} stays. To cancel that one, say: cancel my order from ${restaurant.name}.`;

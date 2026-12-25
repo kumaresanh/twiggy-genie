@@ -16,8 +16,13 @@ test.each([
   "order cancel kardo",
   "ऑर्डर कैंसल कर दो",
   "call it off",
+  "call off my order",
   "no, cancel it",
   "I don't want it, cancel my order",
+  "cancel my order i dont want it",
+  "please cancle my order",
+  "stop my order",
+  "ऑर्डर कैंसिल करना है",
 ])("%j asks to cancel", (text) => {
   expect(readCancel(text)).not.toBeNull();
 });
@@ -41,6 +46,11 @@ test.each([
   "should I cancel?",
   "how to cancel",
   "tell me how to order and cancel",
+  "nothing to cancel",
+  "call it a day",
+  "call off",
+  "cancel the budget",
+  "cancel my price limit",
   "cancel the coke from my cart",
 ])("%j does not", (text) => {
   expect(readCancel(text)).toBeNull();
@@ -96,8 +106,30 @@ test.each<[string, OrderView[], unknown[]]>([
   ["cancel the rice order", [cancelled(rice), dosa], ["tell", "Rice Bowl 2"]],
   ["cancel my order", [delivered(dosa)], ["tell", "Chaat Hub 1"]],
   ["cancel my order", [], ["tell", undefined]],
+  ["cancel all my orders", [rice, dosa], ["cancel", "Rice Bowl 2", "Chaat Hub 1"]],
+  // More than a plain cancel, so Genie asks first.
+  ["cancel it tomorrow", [dosa], ["ask", "Chaat Hub 1"]],
+  ["can you cancel orders", [dosa], ["ask", "Chaat Hub 1"]],
+  ["order cancel ho sakta hai kya", [dosa], ["ask", "Chaat Hub 1"]],
+  ["hey cancel my order asap", [dosa], ["cancel", "Chaat Hub 1"]],
+  ["mujhe order cancel karna hai", [dosa], ["cancel", "Chaat Hub 1"]],
+  ["stop my order", [dosa], ["ask", "Chaat Hub 1"]],
+  ["last time i had to cancel it", [dosa], ["ask", "Chaat Hub 1"]],
+  ["cancel my last two orders", [rice, dosa], ["ask", "Rice Bowl 2", "Chaat Hub 1"]],
 ])("%j, orders %#", (text, orders, expected) => {
   expect(told(ordersToCancel(text, orders))).toEqual(expected);
+});
+
+test("one dish of a bigger order is never cancelled alone", () => {
+  const two = { ...dosa, items: [...dosa.items, ...idli.items] };
+  expect(told(ordersToCancel("cancel the idli", [two]))).toEqual(["ask", "Chaat Hub 1"]);
+  expect(told(ordersToCancel("cancel the idli", [idli]))).toEqual(["cancel", "Chaat Hub 2"]);
+});
+
+test("a condition or a reason is not a plain cancel, or not part of it", () => {
+  const later = readCancel("when the rider comes, cancel it");
+  expect(told(ordersToCancel(later?.order ?? "", [dosa]))).toEqual(["ask", "Chaat Hub 1"]);
+  expect(readCancel("cancel it because I ordered by mistake")?.order).toBe("cancel it ");
 });
 
 test("cancel it, after a question about one order, means that order", () => {
@@ -124,6 +156,11 @@ test.each<[string, unknown]>([
   ["where is my order?", null],
   ["hello", null],
   ["show me some good biryani places near my office please", null],
+  // "Keep the dosa"
+  ["dosa rakho", ["ask", "Rice Bowl 2", "Chaat Hub 1"]],
+  ["dosa, no wait", ["ask", "Rice Bowl 2", "Chaat Hub 1"]],
+  ["everything ok", "keep"],
+  ["i need both", null],
 ])("%j after Genie asked which of two orders", (text, expected) => {
   expect(told(ordersChosen(text, [rice, dosa]))).toEqual(expected);
 });

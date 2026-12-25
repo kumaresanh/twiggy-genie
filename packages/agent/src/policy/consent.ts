@@ -4,9 +4,9 @@ import { wordsIn } from "@twiggy/core";
 type Consent = "yes" | "no" | "neither";
 
 const YES =
-  "(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|haan? ?ji|haa?n|ji|theek hai|thik hai|bilkul|pakka)";
+  "(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|haan? ?ji|haa?n|ji|theek hai|thik hai|chalega|bilkul|pakka)";
 const PLACE =
-  "(?:go ahead|go for it|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|kar(?: ?do| ?dijiye)?|now)(?: na)?|kar ?do(?: na)?|kar ?dijiye|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
+  "(?:go ahead|go for it|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|ka?r(?: ?do| ?dijiye)?|now)(?: na)?|ka?r ?do(?: na)?|ka?r ?dijiye|bhej ?(?:do|dijiye)|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
 /** These can start an answer. At the end they mean that more is coming: "ok so". */
 const LINK = "(?:and|then|so)";
 const POLITE =

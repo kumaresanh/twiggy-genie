@@ -1,7 +1,14 @@
 import type { CartView, OrderView } from "@twiggy/core";
 import type { OpenQuestion } from "../memory/state.ts";
-import { namesDish, ordersChosen, ordersToCancel, readCancel } from "../policy/cancel.ts";
+import {
+  meansEarlierOrder,
+  namesDish,
+  ordersChosen,
+  ordersToCancel,
+  readCancel,
+} from "../policy/cancel.ts";
 import * as replies from "../prompts/replies.ts";
+import { declinePreview } from "./checkout.ts";
 import { step, type Work, write, writeRefusal } from "./step.ts";
 
 /** "Cancel it and order a dosa instead" goes on. "Cancel it, I ordered by mistake" does not. */
@@ -20,14 +27,17 @@ export async function cancelOrders(
   const asked = open?.about === "cancel" ? open.order_ids : [];
   const listed = orders.filter(({ order_id }) => asked.includes(order_id));
   const request = readCancel(text);
-  if (
-    request &&
-    namesDish(
-      request,
-      cart.items.map(({ name }) => name),
-    )
-  )
-    return text;
+  const rest = request && GOES_ON.test(request.next) ? request.next : "";
+  if (request) {
+    const inCart = cart.items.map(({ name }) => name);
+    if (namesDish(request, inCart)) return text;
+    const isOrdering = open?.about === "preview" || open?.about === "offer";
+    const isBusy = isOrdering || open?.about === "allergy" || inCart.length > 0;
+    if (isBusy && !meansEarlierOrder(request, orders, isOrdering)) {
+      await declinePreview(work);
+      return rest;
+    }
+  }
   const found = request
     ? ordersToCancel(request.order, orders, listed)
     : listed.length > 0 && ordersChosen(text, listed);
@@ -52,5 +62,5 @@ export async function cancelOrders(
       writeRefusal(writer, error);
     }
   }
-  return request && GOES_ON.test(request.next) ? request.next : "";
+  return rest;
 }
