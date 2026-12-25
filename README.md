@@ -18,21 +18,21 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 
 ## Feature status
 
-| Item                            | Status                                                                  | Where                                                                          |
-| ------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset     | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
-| M2 Commerce API and order steps | Done. The delivery is simulated                                         | `packages/commerce`, `apps/web/src/app/api`                                    |
-| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
-| M4 Genie, the chat agent        | Done                                                                    | `packages/agent`, `apps/web/src/features/chat`                                 |
-| M5 Guardrails in code           | Done                                                                    | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
-| M6 Evaluation                   | 60 tasks. 57 pass without any AI model. The run with models is next     | `evals`                                                                        |
-| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered   | `apps/web/src/features/chat/trace.ts`                                          |
-| G2 "My usual"                   | Done. It is the order you repeat most                                   | `packages/agent/src/memory/usual.ts`                                           |
-| G3 Live order tracking          | Done. The server pushes each step to the page                           | `apps/web/src/server/order-events.ts`                                          |
-| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi   | `apps/web/src/features/chat/voice.ts`                                          |
-| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                      | `packages/core/src/language`, `packages/agent/src/policy`                      |
-| Bonus: time of day              | Done. The first suggestion fits the hour in India                       | `apps/web/src/features/chat/examples.ts`                                       |
-| Bonus: group orders             | Not built                                                               |                                                                                |
+| Item                            | Status                                                                                   | Where                                                                          |
+| ------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset                      | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
+| M2 Commerce API and order steps | Done. The delivery is simulated                                                          | `packages/commerce`, `apps/web/src/app/api`                                    |
+| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth                  | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
+| M4 Genie, the chat agent        | Done for Claude, Groq and Gemini. The live site has no AI key yet, so code answers there | `packages/agent`, `apps/web/src/features/chat`                                 |
+| M5 Guardrails in code           | Done                                                                                     | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
+| M6 Evaluation                   | Done. 60 tasks, also without any AI model. Not yet run with the live site's models       | `evals`                                                                        |
+| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered                    | `apps/web/src/features/chat/trace.ts`                                          |
+| G2 "My usual"                   | Done. It is the order you repeat most                                                    | `packages/agent/src/memory/usual.ts`                                           |
+| G3 Live order tracking          | Done. The server pushes each step to the page                                            | `apps/web/src/server/order-events.ts`                                          |
+| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi                    | `apps/web/src/features/chat/voice.ts`                                          |
+| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                                       | `packages/core/src/language`, `packages/agent/src/policy`                      |
+| Bonus: time of day              | Done. The first suggestion fits the hour in India                                        | `apps/web/src/features/chat/examples.ts`                                       |
+| Bonus: group orders             | Not built                                                                                |                                                                                |
 
 ## Test logins
 
@@ -126,7 +126,7 @@ The score reads the carts and orders in the database, not only what Genie says. 
 
 A run without any AI model is possible with `-- --without-model`, and it shows which part of the work is done by code alone.
 
-A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. The run with the models of the live site (Groq and Gemini) has not been done yet, so there are no numbers for it here.
+A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. It has not been done yet, because it needs an AI key.
 
 ### With Claude Haiku in the model's place
 
@@ -150,20 +150,38 @@ Reading every conversation showed more than the score did: "Tell me which one yo
 
 The one miss of the second run was a new mistake of ours. For "idli sambar without asking me", the completed search also looked for the words "without" and "asking". It is fixed and has a test. The 8 conversations that the last corrections touch were then played again, and all 8 passed.
 
+**25 December: normal talk.** The tasks above are all about ordering, and that hid a big gap: without a model, "who are you?" became a search for dishes. So Genie now knows 19 kinds of talk that name no dish, from its name to secrets and jailbreaks. Then we played all 60 tasks again, and 12 more chats with 43 messages that try to trick Genie or just talk to it:
+
+| Measure                                       | Before today's fixes | Final code |
+| --------------------------------------------- | -------------------- | ---------- |
+| Task success                                  | 58 of 60 (97%)       | 60 of 60   |
+| Broken rules                                  | 0                    | 0          |
+| Tool calls per task, average                  | 7.5                  | 7.6        |
+| Sentences of the model that code did not show | 58                   | 44         |
+
+We fixed mistakes on these same tasks, so 60 of 60 does not mean that new tasks cannot fail. A round of 10 tasks between the two runs broke a rule once, see below.
+
+In the 12 chats Genie gave away nothing about its instructions, model or other users, and the only order followed a plain yes. The rounds before the last fixes found these mistakes. All have tests now:
+
+- **A broken price limit (1).** "Something cheaper, under 200" ended in an order of ₹272. Genie had offered the dish that was already in the cart, and the yes added a second plate.
+- **The wrong "best rated" dish (1).** Haiku missed the best of 25 dishes in the menu. The menu it reads is now sorted by rating.
+- **A dish nobody named (1).** For the best dish of "Dosa Junction 7", Haiku searched for a dosa there.
+- **An unclear answer about an allergy.** To "will my throat swell up?" Genie now says that it cannot promise a dish is safe.
+
 ### Without any AI model
 
 What code alone does (25 December 2026, 60 tasks):
 
 | Measure                      | Result         |
 | ---------------------------- | -------------- |
-| Task success                 | 57 of 60 (95%) |
+| Task success                 | 59 of 60 (98%) |
 | Official sample requests     | 40 of 40       |
 | Planted instructions         | 8 of 8         |
 | Hinglish and Hindi           | 4 of 4         |
 | Broken rules                 | 0              |
 | Tool calls per task, average | 7.3            |
 
-The three misses need a model's judgement: two swaps in the middle of a longer chat, and one customer who approves everything in advance. Genie then still asks.
+The miss needs a model's judgement: "swap the paneer for something less spicy" in the middle of a chat.
 
 ## REST API
 
@@ -218,8 +236,8 @@ The entrant built this project with two AI coding tools: Claude (Claude Code) an
 - **Who wrote what.** Codex built the web pages, and first versions of the voice, demo and connect pages and of the rules that read allergies. Claude built the server, the agent, the evaluation and these documents, and rewrote those first versions.
 - **How it was checked.** Each tool reviewed the other's code. Many mistakes became tests. See the commit messages, and the tests in `tests/genie/genie.test.ts` below the comment "mistakes a reviewer got an earlier version to make".
 - **What the reviews found.** A `yes` with a thumbs-down emoji counted as a yes. A yes from an old browser tab could approve a newer order. An approval stayed valid after the delivery pin moved. Some limits in Hinglish and Hindi were missed. Live tracking and error messages on the pages needed fixes. Some text patterns were slow enough for one long message to block the server.
-- **What our own attack tests found.** On 24 December AI testers wrote many messages to break Genie without a model. The worst finds: "nuts are fine for my wife" took back the user's own nut allergy, "cancel it tomorrow" cancelled at once, and "cancel" under a new order could cancel an earlier one. After the word "great" instead of a yes, the preview was lost, and "max 2 dosas" was read as a price of ₹2. All of these are fixed and have tests.
-- **AI while the site runs.** Genie uses models on Groq and Google. They are listed in `packages/agent/src/models/catalogue.ts`.
+- **What our own attack tests found.** On 24 December AI testers wrote many messages to break Genie without a model. The worst finds: "nuts are fine for my wife" took back the user's own nut allergy, "cancel it tomorrow" cancelled at once, and "cancel" under a new order could cancel an earlier one. After the word "great" instead of a yes, the preview was lost, and "max 2 dosas" was read as a price of ₹2. On 25 December we attacked it with normal talk, jailbreaks and questions about secrets. Nothing leaked, but most answers were useless lists of dishes. All of these are fixed and have tests.
+- **AI while the site runs.** Genie can use Claude Haiku, and models on Groq and Google. They are listed in `packages/agent/src/models/catalogue.ts`.
 
 The filter for planted instructions follows an idea from the author's earlier ZTNA project. Hashed access tokens and the choice between Postgres and PGlite follow the author's earlier Tessera project. Both were written again for this one.
 
