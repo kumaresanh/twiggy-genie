@@ -20,12 +20,11 @@ const { values: options } = parseArgs({
   },
 });
 
-const { GROQ_API_KEY: groq, GOOGLE_GENERATIVE_AI_API_KEY: google } = process.env;
 const models = options["without-model"]
   ? []
-  : availableModels({ groq, google }).filter(({ modelId }) => modelId.includes(options.model));
+  : availableModels(process.env).filter(({ modelId }) => modelId.includes(options.model));
 if (models.length === 0 && !options["without-model"]) {
-  console.error("Set GROQ_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY in apps/web/.env.local first.");
+  console.error("Set one of the AI keys in apps/web/.env.local first. See .env.example.");
   process.exit(1);
 }
 

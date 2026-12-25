@@ -19,13 +19,12 @@ async function start(): Promise<Services> {
   if (!url) throw new Error("DATABASE_URL is not set. See apps/web/.env.example.");
   const { db } = await connectDatabase(url);
   const commerce = createCommerce(db);
-  const { GROQ_API_KEY: groq, GOOGLE_GENERATIVE_AI_API_KEY: google } = process.env;
   return {
     db,
     commerce,
     mcp: createMcpEndpoint(commerce),
     auth: createAuth(db),
-    genie: createGenie(withFallback(availableModels({ groq, google }))),
+    genie: createGenie(withFallback(availableModels(process.env))),
     genieWithoutAi: createGenie(withFallback([])),
   };
 }

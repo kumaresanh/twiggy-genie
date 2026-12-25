@@ -76,7 +76,8 @@ export async function askModel(
     experimental_refineToolInput: applyLimits,
     stopWhen: isStepCount(MAX_STEPS),
     reasoning: "low",
-    maxOutputTokens: 1_500,
+    // Thinking counts too.
+    maxOutputTokens: 4_000,
     maxRetries: 0,
     abortSignal: giveUp,
     onError: ({ error }) => console.error("Genie's model stopped:", error),

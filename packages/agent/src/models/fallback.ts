@@ -19,13 +19,15 @@ class NoModelAvailable extends Error {
 
 /** How long to leave a model alone after this error. A refused prompt says nothing about the next. */
 function restAfter(error: unknown): number {
-  if (!APICallError.isInstance(error)) return MINUTE_MS / 2;
-  const { statusCode, responseHeaders } = error;
+  // Vercel's gateway has its own errors, with the same status codes.
+  const { statusCode } = Object(error) as { statusCode?: number };
   if (statusCode === 429) {
-    const seconds = Number(responseHeaders?.["retry-after"]);
+    const headers = APICallError.isInstance(error) ? error.responseHeaders : undefined;
+    const seconds = Number(headers?.["retry-after"]);
     return Math.min(seconds > 0 ? seconds * 1_000 : MINUTE_MS, LONGEST_REST_MS);
   }
-  if (statusCode === 401 || statusCode === 403) return LONGEST_REST_MS;
+  // No login, no credit, not allowed: none of these is over in a minute.
+  if (statusCode && statusCode >= 401 && statusCode <= 403) return LONGEST_REST_MS;
   return statusCode === 400 ? 0 : MINUTE_MS / 2;
 }
 
