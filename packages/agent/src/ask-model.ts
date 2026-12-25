@@ -116,12 +116,17 @@ export async function askModel(
     sendReasoning: false,
   });
   let stopped = false;
+  /** Picking a topic is no step the user needs to see. */
+  const hidden = new Set<string>();
   for await (const chunk of chunks) {
     if (chunk.type === "error" || chunk.type === "abort") stopped = true;
     else if (chunk.type === "text-delta") {
       said += chunk.delta;
       show(speech.hear(chunk.delta));
     } else if (chunk.type === "text-end") show(speech.pause());
+    else if ("toolName" in chunk && String(chunk.toolName) === "answer_about") {
+      hidden.add(chunk.toolCallId);
+    } else if ("toolCallId" in chunk && hidden.has(chunk.toolCallId)) continue;
     else if (chunk.type !== "text-start") {
       closeText();
       writer.write(chunk);

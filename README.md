@@ -106,7 +106,7 @@ npm run dev                                    # http://localhost:3000
 | `BETTER_AUTH_SECRET`           | Yes           | Signs login cookies. Create one with `openssl rand -base64 32` |
 | `BETTER_AUTH_URL`              | Not on Vercel | Public address of the site, without a slash at the end         |
 | `ANTHROPIC_API_KEY`            | No            | Claude Haiku, straight from Anthropic                          |
-| `AI_GATEWAY_API_KEY`           | Not on Vercel | Claude Haiku through Vercel's AI Gateway                     |
+| `AI_GATEWAY_API_KEY`           | Not on Vercel | Claude Haiku through Vercel's AI Gateway                       |
 | `GROQ_API_KEY`                 | No            | AI models on Groq                                              |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No            | AI models from Google                                          |
 

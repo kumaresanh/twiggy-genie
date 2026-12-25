@@ -13,6 +13,7 @@ import {
   updateCartItemInput,
 } from "@twiggy/core";
 import { tool } from "ai";
+import { z } from "zod";
 import { showPreview } from "../actions/checkout.ts";
 import {
   type ConversationState,
@@ -26,6 +27,7 @@ import {
 import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
 import { type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
 import { wholeRequest } from "../policy/request.ts";
+import { TOPICS, type Topic } from "../policy/topics.ts";
 import {
   found,
   nextStep,
@@ -61,6 +63,8 @@ export interface Turn {
   question: string | null;
   /** What code says after the last tool: why it was refused, what it missed, how an order is. */
   tell: string | null;
+  /** What the model wants code to explain, such as who Genie is. */
+  topic: Topic | null;
   /** What the user can do about that. The model's own question takes its place. */
   next: string | null;
   /** What code says about the last tool when nothing else is said. */
@@ -228,6 +232,16 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
       },
       toModelOutput: ({ output }) =>
         say(output.orders.slice(0, 5).map(orderSummary).join("\n") || "No past orders."),
+    }),
+    /** Genie's own, not one of Twiggy's MCP tools: the model picks the topic, code has the words. */
+    answer_about: tool({
+      description:
+        "For everything that is not a dish, the cart or an order. Pick the topic, and Twiggy writes the answer.",
+      inputSchema: z.object({ topic: z.enum(TOPICS) }),
+      execute: async ({ topic }) => {
+        turn.topic = topic;
+        return "Twiggy tells the user this right now. Do not repeat it.";
+      },
     }),
   };
 

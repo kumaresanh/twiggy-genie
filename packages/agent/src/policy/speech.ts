@@ -39,6 +39,10 @@ const ONLY_IN_QUESTIONS = wordList(`
 const ONLY_WITHOUT_A_DISH = wordList(`
   spicy mild light cheaper higher longer large regular special combo sasta teekha halka`);
 
+/** Kind words that would not pass one by one. They say nothing about food or an order. */
+const KIND =
+  /\b(?:(?:so |very |really )?sorry to hear that|that sounds (?:lovely|nice|fun|cosy|great)|nice to meet you|happy birthday|congratulations|take care|get well soon|stay (?:dry|warm|cool))\b/g;
+
 type Named = Pick<KnownDish, "name" | "restaurant">;
 
 const wordsOf = (text: string) => text.replaceAll("'", "").match(/[\p{L}\p{M}]+/gu) ?? [];
@@ -50,7 +54,7 @@ export const asksSomething = (text: string) =>
 
 /** Only names from real results can put a new word into the model's mouth. */
 export function isHarmless(sentence: string, known: readonly Named[]): boolean {
-  let text = hindiToLatin(sentence).toLowerCase().replaceAll("’", "'");
+  let text = hindiToLatin(sentence).toLowerCase().replaceAll("’", "'").replace(KIND, " ");
   const cut = (names: string[]) =>
     names
       .toSorted((a, b) => b.length - a.length)

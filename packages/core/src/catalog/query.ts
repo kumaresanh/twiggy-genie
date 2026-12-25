@@ -102,7 +102,8 @@ const TAKES_BACK = /\b(?:no,|actually)\s*(?:make\s+it\s*)?$/i;
 const SORTS = {
   cheapest: /\b(?:cheap(?:er|est)?|affordable|(?:sabse\s+)?sast[aei])\b/gi,
   fastest: /\b(?:fastest|quick(?:ly|est)?|fast(?!\s+food)|asap|jaldi(?:\s+se)?)\b/gi,
-  top_rated: /\b(?:(?:best|top|highest)(?:[\s-]*rated)?|(?:sabse\s+)?(?:accha|badhiya))\b/gi,
+  top_rated:
+    /\b(?:(?:best|top|highest|most\s+popular|popular|famous)(?:[\s-]*rated)?|(?:sabse\s+)?(?:accha|badhiya))\b/gi,
 };
 
 /** Extract limits without treating dish quantities or restaurant numbers as prices. */

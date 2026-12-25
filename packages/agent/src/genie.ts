@@ -8,6 +8,7 @@ import type { ConversationState } from "./memory/state.ts";
 import type { GenieMessage, GenieMetadata } from "./messages.ts";
 import { readCancel } from "./policy/cancel.ts";
 import { readConsent } from "./policy/consent.ts";
+import { takeTalk } from "./policy/topics.ts";
 import type { GenieCustomer } from "./prompts/facts.ts";
 import * as replies from "./prompts/replies.ts";
 import { connectTwiggy } from "./tools/connection.ts";
@@ -33,6 +34,12 @@ export interface GenieReply {
 }
 
 const waitsFor = ({ open }: ConversationState) => open?.about ?? null;
+
+/** "Thanks, not now" is a no. A yes must be the whole message. */
+function readAnswer(text: string) {
+  const consent = readConsent(text);
+  return consent === "neither" && readConsent(takeTalk(text).rest) === "no" ? "no" : consent;
+}
 
 interface GenieOptions {
   now?: () => Date;
@@ -61,7 +68,7 @@ export function createGenie(
         const { open } = state;
         // Withdrawn before anything can fail: only this message can answer the last question.
         state.open = null;
-        const consent = open?.about === "preview" ? readConsent(text) : "neither";
+        const consent = open?.about === "preview" ? readAnswer(text) : "neither";
         try {
           if (consent === "no" && !readCancel(text)) {
             write(writer, replies.NOT_ORDERED);

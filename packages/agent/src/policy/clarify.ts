@@ -4,7 +4,9 @@ import { hindiToLatin, isSmallTalk, wordsIn } from "@twiggy/core";
 export type Unclear = "vague" | "nothing_to_change";
 
 const GREETING = new Set(
-  "hi hello hey hii namaste genie there good morning afternoon evening bro bhai yaar".split(" "),
+  "hi hello hey hii namaste genie there good morning afternoon evening bro bhai yaar how are you doing kaise ho aap".split(
+    " ",
+  ),
 );
 
 /** Words that change something, without naming it. */
@@ -22,7 +24,7 @@ export const hasNothingToAvoid = (text: string) => NOTHING_TO_AVOID.test(hindiTo
 /** "Where is my order?" says what it wants, although it names no food. */
 const ASKS_FOR_FACTS = /\b(?:where|when|how|status|track|kahan|kab)\b/i;
 
-const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(word));
+export const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(word));
 
 /**
  * Code settles what needs no judgement, so it never depends on the model: an allergy it could not

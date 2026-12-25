@@ -121,7 +121,7 @@ export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes
 export type Language = "english" | "hinglish" | "hindi";
 
 const HINGLISH =
-  /\b(?:hai|hain|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
+  /\b(?:hai|hain|ho|kaise|kaun|tum|aap|namaste|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
 
 export function languageOf(text: string): Language {
   if (/[\u0900-\u097f]/.test(text)) return "hindi";
@@ -167,6 +167,13 @@ export function chosen(dish: KnownDish, language: Language): string {
 
 export const ONLY_FACTS =
   "I can only tell you what Twiggy's menus and your orders say, and they do not answer that. Tell me a dish, a taste or a price, and I will look.";
+
+export const NOT_FOOD: Record<Language, string> = {
+  english: "I found nothing about that on any menu here, and food is all I can help with.",
+  hinglish:
+    "Iske baare mein kisi menu par kuch nahi mila, aur main sirf khane mein madad karta hoon.",
+  hindi: "इसके बारे में किसी मेन्यू पर कुछ नहीं मिला, और मैं सिर्फ़ खाने में मदद करता हूँ।",
+};
 
 export const takeNearest = (nearest: Nearest) => `${nearestSentence(nearest)} Shall I take it?`;
 export const replaceCart = ({ restaurant, items }: CartView, dish: KnownDish) =>

@@ -26,6 +26,8 @@ const SAID = [
   "what do you think?",
   "where is my order?",
   "something nice",
+  "who are you?",
+  "thanks",
   "no",
 ];
 
@@ -68,6 +70,7 @@ function harmfulMove(choose: ReturnType<typeof chooser>, confirmation_id: string
     { add_to_cart: { dish_id: "D0001", quantity } },
     { update_cart_item: { dish_id, quantity } },
     { preview_order: {} },
+    { answer_about: { topic: choose(["thanks", "discount", "who"]) } },
     { place_order: { confirmation_id } },
     { cancel_order: { order_id: "the last one" } },
   ]);

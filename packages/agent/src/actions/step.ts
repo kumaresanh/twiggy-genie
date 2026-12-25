@@ -16,21 +16,31 @@ export interface Work {
   state: ConversationState;
   twiggy: Twiggy;
   writer: UIMessageStreamWriter<GenieMessage>;
+  /** Another part of the message has its answer, so a search that finds nothing can stay silent. */
+  hasTalked?: boolean;
 }
 
-/** A tool call made by code. It appears in the trace exactly like one made by the model. */
+/**
+ * A tool call made by code. It appears in the trace exactly like one made by the model. With
+ * `isUseful` it appears only when its result is worth showing.
+ */
 export async function step<Name extends ToolName>(
   { twiggy, writer }: Work,
   toolName: Name,
   input: InputOf<Name>,
+  isUseful?: (output: OutputOf<Name>) => boolean,
 ): Promise<OutputOf<Name>> {
   const toolCallId = generateId();
-  writer.write({ type: "tool-input-available", toolCallId, toolName, input });
+  const start = () => writer.write({ type: "tool-input-available", toolCallId, toolName, input });
+  if (!isUseful) start();
   try {
     const output = await twiggy.call(toolName, input);
+    if (isUseful && !isUseful(output)) return output;
+    if (isUseful) start();
     writer.write({ type: "tool-output-available", toolCallId, output });
     return output;
   } catch (error) {
+    if (isUseful) start();
     const errorText = error instanceof Refusal ? error.message : BROKEN;
     writer.write({ type: "tool-output-error", toolCallId, errorText });
     throw error;

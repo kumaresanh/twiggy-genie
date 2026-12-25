@@ -4,18 +4,21 @@ import { cancelOrders } from "./actions/cancel.ts";
 import { changeQuantity, takeOffer } from "./actions/cart.ts";
 import { preview } from "./actions/checkout.ts";
 import { type Work, write } from "./actions/step.ts";
+import { leftAfter, talk } from "./actions/talk.ts";
 import { tellFacts } from "./actions/tell.ts";
 import { askModel, textOf, type Usage } from "./ask-model.ts";
 import type { GenieRequest } from "./genie.ts";
 import { dishesInOrder, type OpenQuestion, remember } from "./memory/state.ts";
 import { usualOrder } from "./memory/usual.ts";
-import { hasNothingToAvoid, whatIsUnclear } from "./policy/clarify.ts";
+import { hasNothingToAvoid, isGreeting, whatIsUnclear } from "./policy/clarify.ts";
 import { asksToOrder, readConsent } from "./policy/consent.ts";
 import { addAvoid, addWishes, type MessageLimits, readLimits } from "./policy/limits.ts";
 import { acceptsOffer } from "./policy/offer.ts";
 import { asksSomething } from "./policy/speech.ts";
+import { takeTalk } from "./policy/topics.ts";
 import type { GenieCustomer } from "./prompts/facts.ts";
 import * as replies from "./prompts/replies.ts";
+import { GREETING } from "./prompts/talk.ts";
 import { hasPreview, type Turn } from "./tools/toolbox.ts";
 import { answerWithoutModel, pickedDish } from "./without-model.ts";
 
@@ -34,6 +37,13 @@ export async function answer(
   asking: Asking,
 ): Promise<void> {
   const { text, state, twiggy, writer } = work;
+  const said = takeTalk(text);
+  if (said.topic && !work.hasTalked) {
+    const rest = leftAfter(said);
+    await talk(work, said.topic, { open, isDone: !rest });
+    if (!rest) return;
+    return answer({ ...work, text: rest, hasTalked: true }, open, request, asking);
+  }
   const { limits, allergyIsUnknown } = noteLimits(work, open, request.customer);
   const [cart, { orders }] = await Promise.all([
     twiggy.call("view_cart", {}),
@@ -79,32 +89,40 @@ export async function answer(
     needsPreview: false,
     question: null,
     tell: null,
+    topic: null,
     next: null,
     outcome: null,
   };
   const latestOrder = orders[0] ?? null;
   const facts = { history, customer, usual, latestOrder, unclear };
-  const said = await askModel(work, turn, { ...asking, ...facts });
+  const spoken = await askModel(work, turn, { ...asking, ...facts });
+
+  if (turn.topic) {
+    const goesOn = hasPreview(turn) || turn.question || turn.tell || spoken.question;
+    await talk(work, turn.topic, { open, isDone: !goesOn });
+    if (!goesOn) return;
+  }
 
   const removed = cart.items.filter(
     ({ dish_id }) => !turn.cart.items.some((item) => item.dish_id === dish_id),
   );
   if (removed.length > 0) write(writer, replies.removed(removed));
-  const isTold = tellFacts(work, turn, said, { cart, orders }) || removed.length > 0;
+  const isTold = tellFacts(work, turn, spoken, { cart, orders }) || removed.length > 0;
   const language = replies.languageOf(text);
   if (turn.needsPreview) return preview(work, turn.wishes);
   if (hasPreview(turn)) return write(writer, replies.askToOrder(turn.cart, language));
   if (turn.question) return write(writer, turn.question);
 
-  const hasAnswer = isTold || said.isShown;
+  if (!spoken.text && isGreeting(text)) write(writer, GREETING[language]);
+  const hasAnswer = isTold || spoken.isShown || turn.topic !== null;
   const isWaiting = open?.about === "preview" && turn.cart.items.length > 0;
-  if (isWaiting && (hasAnswer || said.question)) write(writer, replies.NOT_ORDERED_YET);
+  if (isWaiting && (hasAnswer || spoken.question)) write(writer, replies.NOT_ORDERED_YET);
   // One question at most, and always at the end.
-  const question = said.question || (unclear && replies.QUESTION[unclear][language]) || turn.next;
+  const question = spoken.question || (unclear && replies.QUESTION[unclear][language]) || turn.next;
   if (question) write(writer, question);
   else if (hasAnswer) return;
   else if (turn.outcome) write(writer, turn.outcome);
-  else if (!said.text || pickedDish(text, state)) {
+  else if (!spoken.text || pickedDish(text, state)) {
     // No model answered, or it did nothing about "I'll take the first one".
     await answerWithoutModel(work, { rest: limits.rest, cart, orders, usual, isWaiting });
   } else write(writer, asksSomething(text) ? replies.ONLY_FACTS : replies.QUESTION.vague[language]);
