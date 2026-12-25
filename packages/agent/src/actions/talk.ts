@@ -24,7 +24,7 @@ export async function talk(
 ): Promise<void> {
   const { text, state, writer } = work;
   const language = replies.languageOf(text);
-  write(writer, TALK[topic][language]);
+  if (topic !== work.talkedAbout) write(writer, TALK[topic][language]);
   if (!isDone || topic === "crisis") return;
   if (open?.about === "allergy") {
     state.open = open;

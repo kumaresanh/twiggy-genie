@@ -1,6 +1,7 @@
 import { generateId, type UIMessageStreamWriter } from "ai";
 import type { ConversationState } from "../memory/state.ts";
 import type { GenieMessage } from "../messages.ts";
+import type { Topic } from "../policy/topics.ts";
 import { BROKEN } from "../prompts/replies.ts";
 import {
   type InputOf,
@@ -16,8 +17,8 @@ export interface Work {
   state: ConversationState;
   twiggy: Twiggy;
   writer: UIMessageStreamWriter<GenieMessage>;
-  /** Another part of the message has its answer, so a search that finds nothing can stay silent. */
-  hasTalked?: boolean;
+  /** This part of the message has its answer. A search that finds nothing can then stay silent. */
+  talkedAbout?: Topic;
 }
 
 /**

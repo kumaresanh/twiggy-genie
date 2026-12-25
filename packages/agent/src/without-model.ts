@@ -6,7 +6,7 @@ import { type ConversationState, dishesInSearch, dishesNearby, remember } from "
 import type { Usual } from "./memory/usual.ts";
 import { readChoice } from "./policy/choice.ts";
 import { limitSearch } from "./policy/limits.ts";
-import { toTakeNearest } from "./policy/offer.ts";
+import { newNearest, toTakeNearest } from "./policy/offer.ts";
 import { readPlates } from "./policy/quantity.ts";
 import * as replies from "./prompts/replies.ts";
 import { HUNGRY } from "./prompts/talk.ts";
@@ -75,7 +75,7 @@ export async function answerWithoutModel(work: Work, known: Known): Promise<void
   if (wordsIn(rest).every(isSmallTalk)) {
     if (cart.items.length > 0) return preview(work);
     const language = replies.languageOf(text);
-    if (work.hasTalked) return write(writer, HUNGRY[language]);
+    if (work.talkedAbout) return write(writer, HUNGRY[language]);
     return write(writer, replies.QUESTION.vague[language]);
   }
   return search(work, known);
@@ -112,12 +112,12 @@ async function search(work: Work, { rest, cart, isWaiting }: Known): Promise<voi
     view.nearest.length === 0 &&
     (occasion !== undefined ||
       isAboutSomethingElse(query, view) ||
-      (work.hasTalked && !ASKS_FOR_FOOD.test(query)));
+      (work.talkedAbout !== undefined && !ASKS_FOR_FOOD.test(query)));
   try {
     const input = limitSearch({ query, limit: replies.ON_SCREEN }, state);
     const view = await step(work, "search_restaurants", input, (output) => !misses(output));
     if (misses(view)) {
-      if (!occasion && !work.hasTalked) write(writer, replies.NOT_FOOD[language]);
+      if (!occasion && !work.talkedAbout) write(writer, replies.NOT_FOOD[language]);
       if (isWaiting) return await preview(work);
       return write(writer, occasion ? replies.QUESTION.vague[language] : HUNGRY[language]);
     }
@@ -132,7 +132,7 @@ async function search(work: Work, { rest, cart, isWaiting }: Known): Promise<voi
       const done = replies.chosen(best, language);
       return await addDishes(work, cart, [{ dish_id, quantity }], { done });
     }
-    const [nearest] = view.nearest;
+    const nearest = newNearest(view.nearest, cart);
     if (!nearest && isWaiting && view.match !== "exact") {
       // "Done" and "great" name no dish. They must not lose the preview.
       write(writer, replies.found(view));

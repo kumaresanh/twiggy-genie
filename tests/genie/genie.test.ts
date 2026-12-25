@@ -743,6 +743,20 @@ test("the closest dish is offered by code, and a yes takes exactly that one", as
   expect((await cartOf(chat.userId)).total).toBeGreaterThan(200);
 });
 
+test("the closest dish is not offered again when it is in the cart", async () => {
+  const chat = await startChat(twiggy);
+  await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
+  const price = (await cartOf(chat.userId)).total;
+  const reply = await chat.say(
+    "something cheaper, under 500",
+    { search_restaurants: { query: "mysore masala dosa", max_price: 90 } },
+    "Which one?",
+  );
+  expect(reply.text).not.toContain(`₹${price}, above`);
+  await chat.say("ok");
+  expect((await cartOf(chat.userId)).items.map(({ quantity }) => quantity)).not.toContain(2);
+});
+
 test("a question after a preview does not order, and says so", async () => {
   const chat = await startChat(twiggy);
   await chat.say("mysore dosa", menu, add(MYSORE_DOSA), "Done.");
@@ -1143,6 +1157,13 @@ describe("talk that is not about a dish", () => {
     );
     expect(reply.text).toContain("I cannot promise that");
     expect(reply.text).toContain("leave out peanut");
+  });
+
+  test("code and the model do not say the same twice", async () => {
+    const chat = await startChat(twiggy);
+    const topic = { answer_about: { topic: "feelings" } };
+    const { text } = await chat.say("ugh, my boss yelled at me all afternoon", topic, "Oh no!");
+    expect(text.match(/sorry to hear that/g)).toHaveLength(1);
   });
 
   test("a kind sentence of the model stays beside the dishes it found", async () => {

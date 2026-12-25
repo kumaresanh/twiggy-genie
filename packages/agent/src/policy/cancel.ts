@@ -4,7 +4,7 @@ import { readConsent } from "./consent.ts";
 
 /** Which order the user wants to cancel. Only code cancels, because nobody can undo it. */
 
-const THE_ORDER = String.raw`(?:it|this|that|(?:the|my)\s+order)`;
+const THE_ORDER = String.raw`(?:it|this|that|(?:the|my)\s+order|what(?:ever)?\s+(?:you|i)\s+(?:just\s+)?ordered)`;
 /** Read generously, because Genie cancels only when nothing else is said, and asks otherwise. */
 const CANCEL = new RegExp(
   [
@@ -63,7 +63,7 @@ const LATEST = /\b(?:latest|last|newest|recent|aakhri)\b/i;
 const ALL = /\b(?:all|both|everything|dono|sab|saare)\b/i;
 /** The words of a plain cancel. Any other word names an order, or makes Genie ask first. */
 const PLAIN = new Set(
-  "cancel call off radd please pls plz just now abhi jaldi asap immediately can could will would you i d mujhe want like to ok okay yes haan ji hey hi sorry oops actually genie bhai bro yaar the my mera meri this that it isko ise yeh ye woh usko order from of wala wali one latest last newest recent aakhri first second third both all everything dono sab saare kar karo karna krna hai do de dijiye kardo kardijiye krdo".split(
+  "cancel call off what whatever ordered radd please pls plz just now abhi jaldi asap immediately can could will would you i d mujhe want like to ok okay yes haan ji hey hi sorry oops actually genie bhai bro yaar the my mera meri this that it isko ise yeh ye woh usko order from of wala wali one latest last newest recent aakhri first second third both all everything dono sab saare kar karo karna krna hai do de dijiye kardo kardijiye krdo".split(
     " ",
   ),
 );

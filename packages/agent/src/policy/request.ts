@@ -29,7 +29,13 @@ function foodsIn(message: string): string[][] {
  * something else, and the user would never hear that there is no egg fried rice.
  */
 export function wholeRequest(query: string, message: string): string {
-  const searched = wordsIn(query).filter((word) => !isSmallTalk(word));
+  const said = wordsIn(message);
+  // "Dosa Junction 7 dosa" for "the best dish from Dosa Junction 7" asks for a dosa nobody named.
+  const isNew = (word: string, index: number, all: string[]) =>
+    all.indexOf(word) === index || said.indexOf(word) !== said.lastIndexOf(word);
+  const searched = wordsIn(query)
+    .filter((word) => !isSmallTalk(word))
+    .filter(isNew);
   if (searched.length === 0 || WANTS_ANOTHER.test(message)) return query;
   const whole = foodsIn(message).find((food) =>
     searched.every((word) => food.some((named) => isSame(named, word))),

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { acceptsOffer, type Offer } from "../../src/policy/offer.ts";
+import { acceptsOffer, type Offer, wishesAfter } from "../../src/policy/offer.ts";
 
 const costsMore: Offer = {
   dish_id: "D0020",
@@ -7,6 +7,14 @@ const costsMore: Offer = {
   replace_cart: false,
   misses: { limit: "max_price", needed: 290 },
 };
+
+test("accepting an offer settles only the limit that it really misses", () => {
+  expect(wishesAfter({ max_price: 200, diet: "veg" }, costsMore)).toEqual({ diet: "veg" });
+  expect(wishesAfter({ max_price: 400 }, costsMore)).toEqual({ max_price: 400 });
+  expect(wishesAfter({ max_eta_minutes: 30 }, costsMore)).toEqual({ max_eta_minutes: 30 });
+  const milder: Offer = { ...costsMore, misses: { limit: "min_spice", needed: 2 } };
+  expect(wishesAfter({ min_spice: 4 }, milder)).toEqual({});
+});
 
 test.each([
   "yes",

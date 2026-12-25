@@ -1,5 +1,6 @@
-import type { Nearest } from "@twiggy/core";
+import type { CartView, Nearest } from "@twiggy/core";
 import { readConsent } from "./consent.ts";
+import type { Wishes } from "./limits.ts";
 
 /** A question that code asked. Accepting it adds this dish and nothing else, and ends in a preview. */
 export interface Offer {
@@ -24,6 +25,22 @@ export const toTakeNearest = ({ dish, limit, needed }: Nearest, quantity: number
   replace_cart: false,
   misses: { limit, needed },
 });
+
+/** The first one the user does not have yet. Offering it again would only add a second plate. */
+export const newNearest = (nearest: Nearest[], { items }: CartView) =>
+  nearest.find(({ dish }) => !items.some(({ dish_id }) => dish_id === dish.dish_id));
+
+/**
+ * A yes to "it costs ₹290" settles "under 200". The model may search with a tighter limit of its
+ * own, and then the user's limit is not missed and stays.
+ */
+export function wishesAfter(wishes: Wishes, { misses }: Offer): Wishes {
+  if (!misses) return wishes;
+  const { [misses.limit]: wished, ...others } = wishes;
+  if (wished === undefined) return wishes;
+  const isMissed = misses.limit === "min_spice" ? misses.needed < wished : misses.needed > wished;
+  return isMissed ? others : wishes;
+}
 
 /** Code offered one dish, so "your suggestion" can only be that one. */
 const TAKES_IT =

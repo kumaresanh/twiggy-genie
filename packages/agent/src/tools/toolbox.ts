@@ -25,7 +25,7 @@ import {
   remember,
 } from "../memory/state.ts";
 import { limitChange, limitPreview, limitSearch, type Wishes } from "../policy/limits.ts";
-import { type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
+import { newNearest, type Offer, toReplaceCart, toTakeNearest } from "../policy/offer.ts";
 import { wholeRequest } from "../policy/request.ts";
 import { TOPICS, type Topic } from "../policy/topics.ts";
 import {
@@ -160,7 +160,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
         learn([...dishesNearby(view), ...dishes]);
         state.shown = dishes.map(({ dish_id }) => dish_id);
         onlyAlternatives = view.match === "alternatives";
-        const [nearest] = view.nearest;
+        const nearest = newNearest(view.nearest, turn.cart);
         ask(nearest ? toTakeNearest(nearest, 1) : null, nearest ? takeNearest(nearest) : null);
         if (view.match !== "exact") {
           turn.tell = found(view);

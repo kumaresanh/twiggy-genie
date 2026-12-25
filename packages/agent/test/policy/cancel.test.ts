@@ -17,6 +17,7 @@ test.each([
   "ऑर्डर कैंसल कर दो",
   "call it off",
   "call off my order",
+  "just call off whatever you ordered",
   "no, cancel it",
   "I don't want it, cancel my order",
   "cancel my order i dont want it",

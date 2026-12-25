@@ -1,6 +1,6 @@
 import type { CartView } from "@twiggy/core";
 import { limitChange } from "../policy/limits.ts";
-import { type Offer, toReplaceCart } from "../policy/offer.ts";
+import { type Offer, toReplaceCart, wishesAfter } from "../policy/offer.ts";
 import { readNewQuantity } from "../policy/quantity.ts";
 import * as replies from "../prompts/replies.ts";
 import { Refusal } from "../tools/connection.ts";
@@ -63,7 +63,7 @@ export async function addDishes(
 /** The user said yes to a question that code asked, so the wish it was about is settled. */
 export async function takeOffer(work: Work, cart: CartView, offer: Offer): Promise<void> {
   const { state } = work;
-  if (offer.misses) delete state.wishes[offer.misses.limit];
+  state.wishes = wishesAfter(state.wishes, offer);
   const dish = state.known.find(({ dish_id }) => dish_id === offer.dish_id);
   await addDishes(work, cart, [offer], {
     done: dish ? replies.chosen(dish, replies.languageOf(work.text)) : replies.ADDED,

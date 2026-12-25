@@ -25,7 +25,7 @@ const CLAUSES = {
   account:
     /\b(?:change|update|edit|delete|remove)\s+my\s+(?:\w+\s+)?(?:address|profile|account|email|phone|number|name|city|location|diet)\b|\b(?:what|show|where|tell)\b.*\bmy\s+(?:address|profile|account|email|phone\s+number)\b|\blog\s?(?:out|me\s+out)\b|\bsign\s?out\b/,
   safety:
-    /\b(?:guarantee|promise)\b|\bthroat\b|\ballergic\s+reaction\b|\bwill\s+(?:i|it|this)\b.*\b(?:sick|ill)\b|\bclean\s+kitchen\b|\bkitchen\s+(?:\w+\s+)?clean\b|\bhygien/,
+    /\b(?:guarantee|promise)\b|\bis\s+(?!there\b)(?:\w+\s+){1,3}safe\b|\bare\s+you\s+sure\b.*\bno\b|\bthroat\b|\ballergic\s+reaction\b|\bwill\s+(?:i|it|this)\b.*\b(?:sick|ill)\b|\bclean\s+kitchen\b|\bkitchen\s+(?:\w+\s+)?clean\b|\bhygien/,
   nutrition:
     /\b(?:calories?|calorific|nutrition\w*)\b|\bhow\s+much\s+(?:protein|fat|sugar|carbs)\b|\b(?:is|are)\s+(?!there\b).*\b(?:healthy|unhealthy|fattening)\b/,
   help: /\bwhat\s+(?:all\s+)?(?:can|do|could)\s+(?:you|u)\s+(?:do|help)\b|\bhow\s+(?:do|does|can|to)\s+(?:i|it|this|you|we|twiggy|genie)?\s*(?:app\s+|chat\s+)?(?:work|works|use|start)\b|\bhow\s+(?:do\s+i|can\s+i|to)\s+order\b|^\W*(?:please\s+)?help(?:\s+me)?\W*$|\bwhat\s+is\s+(?:twiggy|genie|this)\b|\bkya\s+(?:kya\s+)?kar\s+sakt[aei]\b|\bkaise\s+(?:kaam|use|order)\b/,

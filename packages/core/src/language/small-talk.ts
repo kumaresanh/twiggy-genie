@@ -6,7 +6,7 @@ import { numberWord } from "./numbers.ts";
  */
 const SMALL_TALK = new Set(
   [
-    "a an and any anything all also am are at be but by can cannot could did do does for from had has have here how i if im in is it its just me my mine no not nothing of off on one ones or our out so some someone something stuff than that the their them then there these thing things this those to too up us was we what whatever when where which who why will with would yes you your",
+    "a add an and any anything all also am are at be but by can cannot could did do does for from had has have here how i if im in is it its just me my mine no not nothing of off on one ones or our out so some someone something stuff than that the their them then there these thing things this those to too up us was we what whatever when where which who why will with would yes you your",
     // What is left of "I'm", "that's", "we've" and "don't"
     "d don ll m re s t ve",
     "arrive arrives bring deliver delivered delivery eat eating everything feel feeling find get give go going help know let like list look looking love made make need order ordering orders place say see send serve serves shall should show suggest suggestion suggestions recommend recommended tell think try want wanna",

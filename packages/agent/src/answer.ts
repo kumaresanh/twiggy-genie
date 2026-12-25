@@ -38,11 +38,11 @@ export async function answer(
 ): Promise<void> {
   const { text, state, twiggy, writer } = work;
   const said = takeTalk(text);
-  if (said.topic && !work.hasTalked) {
+  if (said.topic && !work.talkedAbout) {
     const rest = leftAfter(said);
     await talk(work, said.topic, { open, isDone: !rest });
     if (!rest) return;
-    return answer({ ...work, text: rest, hasTalked: true }, open, request, asking);
+    return answer({ ...work, text: rest, talkedAbout: said.topic }, open, request, asking);
   }
   const { limits, allergyIsUnknown } = noteLimits(work, open, request.customer);
   const [cart, { orders }] = await Promise.all([
