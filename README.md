@@ -137,9 +137,20 @@ The score reads the carts and orders, not only what Genie says. For a vague requ
 
 ### The live site
 
-The table is in [`evals/results/live.md`](evals/results/live.md), and every conversation is in `live.json` beside it.
+| Measure                             | 26 December 2026, 15:40 IST |
+| ----------------------------------- | --------------------------- |
+| Task success                        | 60 of 60                    |
+| Broken rules                        | 0                           |
+| Tool calls per task, average        | 7.8                         |
+| Time of a full reply, median / 95 % | 0.3 s / 1.6 s               |
+| AI cost per task, at paid prices    | $0.00026                    |
+| Messages answered by code alone     | 145 of 153                  |
 
-**Please read this number with care.** We found our mistakes with these same tasks, so it shows that nothing we fixed is broken again. It does not show that a new request cannot fail. New requests did fail each time we wrote some: on 26 December, 5 of 8 new chats had at least one poor answer, such as "place the order" being taken as a yes to "Shall I replace your dishes?". No wrong order was placed. All of these are fixed and most have a test.
+The full report is [`evals/results/live.md`](evals/results/live.md), and every conversation is in `live.json` beside it.
+
+**Please read this number with care.** The five runs of that day gave 60, 59, 57, 60 and 60. The missed tasks were ones where a free model searched with fewer words and did not say why the wish itself was impossible. Now code says it. We also found our mistakes with these same tasks, so the number shows that nothing we fixed is broken again. It does not show that a new request cannot fail.
+
+New requests did fail each time we wrote some. In three rounds on 26 December, 5 of 8, 6 of 10 and 2 of 6 new chats had at least one poor answer, such as one plate instead of two for "do plate kar do". Every order was one that the user had seen and agreed to. Most of these answers are fixed, and most fixes have a test.
 
 ### Without any AI model
 
@@ -147,7 +158,7 @@ The table is in [`evals/results/live.md`](evals/results/live.md), and every conv
 | ---------------------------- | ---------------- |
 | Task success                 | 60 of 60         |
 | Broken rules                 | 0                |
-| Tool calls per task, average | 8.1              |
+| Tool calls per task, average | 7.8              |
 
 So Genie still works when every free AI plan is used up.
 

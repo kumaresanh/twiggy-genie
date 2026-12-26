@@ -186,7 +186,7 @@ Order status is worked out from the time the order was placed. `apps/web/src/ser
 | One cart per person, for one restaurant         | Start in Claude and finish on the website         | Two screens can change the same cart. An open preview then stops working |
 | Order steps follow a clock (delivered in 210 s) | Nothing has to run in the background              | It is a simulation. No restaurant takes part                             |
 | Search from memory for up to a minute           | Fast, and 3,000 dishes fit easily                 | A list can show an old price. The cart uses the new one                  |
-| Free AI plans with four models                  | No cost                                           | Small limits, and answers can change in quality between models           |
+| Free AI plans with several models               | No cost                                           | Small limits, and answers can change in quality between models           |
 | Yes, no and limits are read with phrase lists   | Same answer every time, and easy to test          | An unusual yes is asked again. Only English, Hinglish and Hindi          |
 | Voice uses the browser, no speech service       | No key, no cost, no recording on a server         | Speaking works in Chrome, Edge and Safari, not in Firefox                |
 | Outside assistants get `place_order`            | They could not order without it                   | Code can demand a preview, but cannot prove that a person said yes       |
