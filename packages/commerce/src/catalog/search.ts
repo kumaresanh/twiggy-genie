@@ -4,6 +4,7 @@ import {
   isDeliverable,
   nearestSentence,
   noSuchRestaurant,
+  noSuchWord,
   parseSearchQuery,
   type Restaurant,
   restrictionProblem,
@@ -215,9 +216,7 @@ export async function searchRestaurants(
       ...(closedMatches.length > 0
         ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
         : []),
-      ...(missing.length > 0
-        ? [`No menu here mentions ${missing.map((word) => `“${word}”`).join(" or ")}.`]
-        : []),
+      ...(missing.length > 0 ? [noSuchWord(missing)] : []),
       ...(match === "exact"
         ? []
         : isSeveralDishes

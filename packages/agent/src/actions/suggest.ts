@@ -73,7 +73,7 @@ export async function suggest(
 
   const language = languageOf(text);
   const reason = replies.idea(said.moment, said.namesMeal ? null : outside.city, language);
-  if (said.namesMeal || WANTS_IT_NOW.test(rest)) {
+  if (said.namesMeal || plates > 1 || WANTS_IT_NOW.test(rest)) {
     const done = `${reason} ${replies.chosen(dish, language)}`;
     await addDishes(work, cart, [{ dish_id: dish.dish_id, quantity: plates }], { done });
     return true;

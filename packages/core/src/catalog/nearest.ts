@@ -14,6 +14,12 @@ export const noSuchRestaurant = (name: string) => `${NO_SUCH_RESTAURANT}${name} 
 export const lacksRestaurant = ({ notes }: { notes: string[] }) =>
   notes.some((note) => note.startsWith(NO_SUCH_RESTAURANT));
 
+const NO_SUCH_WORD = "No menu here mentions ";
+export const noSuchWord = (words: string[]) =>
+  `${NO_SUCH_WORD}${words.map((word) => `“${word}”`).join(" or ")}.`;
+export const missingWords = ({ notes }: { notes: string[] }) =>
+  notes.find((note) => note.startsWith(NO_SUCH_WORD)) ?? null;
+
 /** Advice for an assistant that searches. Genie does not repeat it to people. */
 export const SEARCH_ONE_DISH = "Search for one dish at a time.";
 

@@ -72,9 +72,7 @@ export function readCartChange(text: string): CartChange | null {
     const which = found[1] ?? "it";
     const [first, ...others] = which.split(" ");
     const plates = first === "a" ? undefined : amountOf(first);
-    return plates && others.length > 0
-      ? { which: others.join(" "), by: -plates }
-      : { which, to: 0 };
+    return plates ? { which: others.join(" ") || "it", by: -plates } : { which, to: 0 };
   }
   for (const pattern of SWAP) {
     const [, which, wanted = ANOTHER_DISH] = pattern.exec(words) ?? [];

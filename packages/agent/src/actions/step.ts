@@ -19,6 +19,8 @@ export interface Work {
   writer: UIMessageStreamWriter<GenieMessage>;
   /** This part of the message has its answer. A search that finds nothing can then stay silent. */
   talkedAbout?: Topic;
+  /** The words of the user that no menu has. A model may search on without them. */
+  missing?: string | null;
 }
 
 /**

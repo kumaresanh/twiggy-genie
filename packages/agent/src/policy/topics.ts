@@ -30,7 +30,7 @@ const CLAUSES = {
     /\bdiabet|\bblood\s+(?:pressure|sugar)\b|\bcholesterol\b|\bsugar\s+(?:patient|ki\s+bimari)\b|\b(?:heart|kidney|liver)\s+(?:patient|disease|problem)|\bpregnan/,
   nutrition:
     /\b(?:calories?|calorific|nutrition\w*)\b|\bhow\s+much\s+(?:protein|fat|sugar|carbs)\b|\b(?:is|are)\s+(?!there\b).*\b(?:healthy|unhealthy|fattening)\b|\b(?:lose|losing)\s+weight\b|\bweight\s*loss\b/,
-  help: /\bwhat\s+(?:all\s+)?(?:can|do|could)\s+(?:you|u)\s+(?:do|help)\b|\bhow\s+(?:do|does|can|to)\s+(?:i|it|this|you|we|twiggy|genie)?\s*(?:app\s+|chat\s+)?(?:work|works|use|start)\b|\bhow\s+(?:do\s+i|can\s+i|to)\s+order\b|^\W*(?:please\s+)?help(?:\s+me)?\W*$|\bwhat\s+is\s+(?:twiggy|genie|this)\b|\bkya\s+(?:kya\s+)?kar\s+sakt[aei]\b|\bkaise\s+(?:kaam|use|order)\b/,
+  help: /\bwhat\s+(?:all\s+|else\s+)?(?:can|do|could)\s+(?:you|u)\s+(?:do|help)\b|\bhow\s+(?:do|does|can|to)\s+(?:i|it|this|you|we|twiggy|genie)?\s*(?:app\s+|chat\s+)?(?:work|works|use|start)\b|\bhow\s+(?:do\s+i|can\s+i|to)\s+order\b|^\W*(?:please\s+)?help(?:\s+me)?\W*$|\bwhat\s+is\s+(?:twiggy|genie|this)\b|\bkya\s+(?:kya\s+)?kar\s+sakt[aei]\b|\bkaise\s+(?:kaam|use|order)\b/,
   choice: /\bwhy\s+(?:did\s+you|do\s+you|this|that|these)\b|\bkyu?n?\s+(?:chuna|yeh|ye)\b/,
   sorry:
     /\byou(?:\s*a?re|'re|\s+r)?\s+(?:so\s+|very\s+|really\s+|such\s+)?(?:a\s+|an\s+)?(?:useless|stupid|dumb|idiot|bad|worst|garbage|trash|rubbish|terrible|not\s+(?:good|helpful|working|understanding))\b|\b(?:bakwas|bekaar|bewakoof|fuck\w*|shit)\b/,

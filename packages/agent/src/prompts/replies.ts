@@ -288,6 +288,7 @@ export const replaceCart = ({ restaurant, items }: CartView, dish: KnownDish) =>
   `One order comes from one restaurant. Shall I replace ${namesOf(items)} from ${restaurant?.name} with ${dish.name} from ${dish.restaurant} (${rupees(dish.price)})?`;
 
 export const usual = (restaurant: string) => `Your usual from ${restaurant}.`;
+export const lastTime = ({ restaurant }: OrderView) => `Your last order from ${restaurant.name}.`;
 
 const PROGRESS: Record<OrderView["status"], string> = {
   PLACED: "is waiting for the restaurant",

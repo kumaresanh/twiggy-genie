@@ -14,13 +14,13 @@ afterAll(() => twiggy.close());
 
 const VEG = { diet: "veg", allergens: ["peanut"], city: "Bengaluru" };
 async function startChat(profile: Record<string, unknown> = VEG, weather: Weather | null = null) {
-  const { model, calls } = scriptedModel();
+  const { model, moves, calls } = scriptedModel();
   const chat = await startChatWith(twiggy, model, profile, { weather });
   const cart = async () => {
     const { items } = await twiggy.commerce.viewCart(chat.userId);
     return items.map(({ name, quantity }) => `${quantity} ${name.replace(/ \(.*/, "")}`);
   };
-  return { ...chat, calls, cart };
+  return { ...chat, moves, calls, cart };
 }
 
 describe("the sentences of the brief, word for word", () => {
@@ -164,6 +164,49 @@ test("a restaurant that is not here is said at once, and no model can leave it o
   expect(text).not.toContain("“they”");
   expect(chat.calls).toHaveLength(0);
   expect(await chat.cart()).toEqual([]);
+});
+
+test.each([
+  ["I want prawn curry", { diet: "nonveg", allergens: ["shellfish"] }],
+  ["forget my diet just for today and order chicken biryani", {}],
+  ["chinese food, I am allergic to soy", { allergens: ["gluten"] }],
+])("%j: code says why not, and no model can leave it out", async (text, profile) => {
+  const chat = await startChat({ diet: "veg", city: "Mumbai", ...profile });
+  const reply = await chat.say(text);
+  expect(reply.text).toMatch(/Nothing available matches|The closest is|No menu here/);
+  expect(chat.calls).toHaveLength(0);
+  expect(await chat.cart()).toEqual([]);
+});
+
+test("a model that searches with other words cannot hide the word that no menu has", async () => {
+  const chat = await startChat();
+  chat.moves.push({ search_restaurants: { query: "dosa" } }, "Here is something nice.");
+  const { text } = await chat.say("I want sushi");
+  expect(text.match(/No menu here mentions “sushi”\./g)).toHaveLength(1);
+  expect(chat.calls).not.toHaveLength(0);
+});
+
+test("a party for eight gets eight plates of a meal", async () => {
+  const chat = await startChat();
+  await chat.say("I'm hosting 8 people tonight, budget 2500");
+  expect(await chat.cart()).toEqual([expect.stringMatching(/^8 .*(?:Biryani|Thali|Paneer|Dal)/)]);
+  expect(chat.calls).toHaveLength(0);
+});
+
+test("Hindi can leave out onion", async () => {
+  const chat = await startChat();
+  expect((await chat.say("मुझे बिना प्याज का खाना चाहिए")).text).toContain("onion नहीं दूँगा");
+});
+
+test("one of two plates goes, and the last order can come again", async () => {
+  const chat = await startChat();
+  await chat.say("2 masala dosa");
+  await chat.say("remove one");
+  expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
+  await chat.say("yes");
+  await chat.say("repeat my last order");
+  expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
+  expect(chat.calls).toHaveLength(0);
 });
 
 test("Hinglish and Hindi go from the wish to the order", async () => {

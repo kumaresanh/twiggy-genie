@@ -3,8 +3,10 @@ import {
   isSmallTalk,
   lacksRestaurant,
   languageOf,
+  missingWords,
   type OrderView,
   parseSearchQuery,
+  SEARCH_ONE_DISH,
   type SearchView,
   wordsIn,
 } from "@twiggy/core";
@@ -34,7 +36,9 @@ import { HUNGRY } from "./prompts/talk.ts";
 /** To find one restaurant that has several dishes. */
 const MOST_RESTAURANTS = 20;
 const MOST_DISHES = 5;
-const ASKS_FOR_USUAL = /\b(?:usual|same\s+as\s+(?:last|before|always)|wahi)\b/i;
+const ASKS_FOR_USUAL = /\b(?:usual|same\s+as\s+always|wahi)\b/i;
+const ASKS_FOR_LAST =
+  /\b(?:repeat|reorder)\b|\bsame\s+as\s+(?:last|before)\b|\b(?:last|previous|pichla)\s+order\s+(?:again|phir|dobara)\b/i;
 const ASKS_FOR_CART =
   /\b(?:what|show|see|check|view|kya|kitna|how\s+much)\b.*\b(?:cart|basket|total|bill)\b|^\W*(?:my\s+)?(?:cart|total|bill)\W*$|\b(?:total|bill)\s+(?:kitna|kya)\b/i;
 const ASKS_FOR_ORDER =
@@ -115,6 +119,12 @@ export async function answerClearly(work: Work, known: Known): Promise<boolean> 
     if (isWaiting) await preview(work);
     return true;
   }
+  if (cart.items.length === 0 && ASKS_FOR_LAST.test(text)) {
+    const [last] = orders;
+    if (last) await addDishes(work, cart, last.items, { done: replies.lastTime(last) });
+    else write(writer, replies.NO_ORDERS);
+    return true;
+  }
   if (usual && cart.items.length === 0 && ASKS_FOR_USUAL.test(text)) {
     const { restaurant, items } = usual.order;
     await addDishes(work, cart, items, { done: replies.usual(restaurant.name) });
@@ -130,7 +140,12 @@ export async function answerClearly(work: Work, known: Known): Promise<boolean> 
   const wishes = LEAVES_IT_OPEN.test(rest) ? state.wishes : known.wishes;
   if (!namesFood(query) && !hasWish(wishes)) return false;
   try {
-    return (await addExact(work, cart, query)) || (await addTogether(work, cart, query));
+    const view = await addExact(work, cart, query);
+    if (!view || (await addTogether(work, cart, query))) return true;
+    work.missing = missingWords(view);
+    if (isExact(view) || !isUnderstood(view)) return false;
+    await tellNearby(work, known, view);
+    return true;
   } catch (error) {
     writeRefusal(writer, error);
     return true;
@@ -150,8 +165,12 @@ async function addOrShow(
 }
 
 const isExact = ({ match }: SearchView) => match === "exact";
-/** A model may search on without the restaurant's name, and then nobody says that it is missing. */
-const tellsEnough = (view: SearchView) => isExact(view) || lacksRestaurant(view);
+/**
+ * The menus know every word of the wish, and still nothing fits. A model may search on with fewer
+ * words, and then nobody says why the wish itself is not possible.
+ */
+const isUnderstood = (view: SearchView) =>
+  lacksRestaurant(view) || !(missingWords(view) || view.notes.includes(SEARCH_ONE_DISH));
 
 function learn({ state }: Work, view: SearchView) {
   const found = dishesInSearch(view);
@@ -159,31 +178,27 @@ function learn({ state }: Work, view: SearchView) {
   return found;
 }
 
-/** One dish, or a list to look at. More food comes from the restaurant in the cart if it can. */
-async function addExact(work: Work, cart: CartView, query: string): Promise<boolean> {
+/**
+ * One dish, or a list to look at. More food comes from the restaurant in the cart if it can. Returns
+ * the search when it was not enough, and null when the message has its answer.
+ */
+async function addExact(work: Work, cart: CartView, query: string): Promise<SearchView | null> {
   const { text, state, writer } = work;
-  const inside = cart.restaurant && wantsIt(text) ? [`${query} ${cart.restaurant.name}`] : [];
-  for (const words of [...inside, query]) {
+  const search = (words: string, isUseful: (view: SearchView) => boolean) => {
     const input = limitSearch({ query: words, limit: replies.ON_SCREEN }, state);
-    const view = await step(work, "search_restaurants", input, tellsEnough);
-    if (lacksRestaurant(view)) {
-      state.shown = learn(work, view).map(({ dish_id }) => dish_id);
-      write(writer, `${replies.found(view, text)} ${replies.nextStep(view)}`);
-      return true;
-    }
-    const [best, ...others] = isExact(view) ? learn(work, view) : [];
-    if (!best) continue;
-    state.shown = [best, ...others].map(({ dish_id }) => dish_id);
-    if (wantsIt(text)) {
-      await addOrShow(work, cart, best, readPlates(query, best.restaurant));
-      return true;
-    }
-    // What a question asks about the dishes is for the model.
-    if (/\?/.test(text)) return false;
-    write(writer, replies.LIST[languageOf(text)]);
-    return true;
-  }
-  return false;
+    return step(work, "search_restaurants", input, isUseful);
+  };
+  const isMore = cart.restaurant !== null && wantsIt(text);
+  const inside = isMore ? await search(`${query} ${cart.restaurant?.name}`, isExact) : null;
+  const view = inside && isExact(inside) ? inside : await search(query, isUnderstood);
+  const [best, ...others] = isExact(view) ? learn(work, view) : [];
+  if (!best) return view;
+  state.shown = [best, ...others].map(({ dish_id }) => dish_id);
+  if (wantsIt(text)) await addOrShow(work, cart, best, readPlates(query, best.restaurant));
+  // What a question asks about the dishes is for the model.
+  else if (/\?/.test(text)) return view;
+  else write(writer, replies.LIST[languageOf(text)]);
+  return null;
 }
 
 const BETWEEN_DISHES = /\s*(?:[,&+]|\b(?:and|aur|plus|with)\b)\s*/i;
@@ -246,10 +261,9 @@ function isAboutSomethingElse(query: string, { notes }: SearchView): boolean {
   return words.length > 1 && unknown >= words.length && !ASKS_FOR_FOOD.test(query);
 }
 
-/** Says what is missing or closest, and lists what fits every limit. */
-async function searchNearby(work: Work, { rest, cart, isWaiting }: Known): Promise<void> {
+async function searchNearby(work: Work, known: Known): Promise<void> {
   const { text, state, writer } = work;
-  const query = queryFrom(rest);
+  const query = queryFrom(known.rest);
   const language = languageOf(text);
   /** The words were no wish for food, so a list of other dishes would only confuse. */
   const misses = (view: SearchView) =>
@@ -262,24 +276,34 @@ async function searchNearby(work: Work, { rest, cart, isWaiting }: Known): Promi
     const view = await step(work, "search_restaurants", input, (output) => !misses(output));
     if (misses(view)) {
       if (!work.talkedAbout) write(writer, replies.NOT_FOOD[language]);
-      if (isWaiting) return await preview(work);
+      if (known.isWaiting) return await preview(work);
       return write(writer, HUNGRY[language]);
     }
-    state.shown = learn(work, view).map(({ dish_id }) => dish_id);
-    const nearest = newNearest(view.nearest, cart);
-    if (!nearest && isWaiting && view.match !== "exact") {
-      // "Done" and "great" name no dish. They must not lose the preview.
-      write(writer, replies.found(view, text));
-      return await preview(work);
-    }
-    if (!nearest) {
-      const result = view.match === "exact" ? replies.SEE_ABOVE : replies.found(view, text);
-      return write(writer, `${result} ${replies.nextStep(view)}`);
-    }
-    const offer = toTakeNearest(nearest, readPlates(query, nearest.restaurant.name));
-    state.open = { about: "offer", offer };
-    write(writer, replies.takeNearest(nearest));
+    await tellNearby(work, known, view);
   } catch (error) {
     writeRefusal(writer, error);
   }
+}
+
+/** Says what is missing or closest, and lists what fits every limit. */
+async function tellNearby(
+  work: Work,
+  { rest, cart, isWaiting }: Known,
+  view: SearchView,
+): Promise<void> {
+  const { text, state, writer } = work;
+  state.shown = learn(work, view).map(({ dish_id }) => dish_id);
+  const nearest = newNearest(view.nearest, cart);
+  if (!nearest && isWaiting && !isExact(view)) {
+    // "Done" and "great" name no dish. They must not lose the preview.
+    write(writer, replies.found(view, text));
+    return preview(work);
+  }
+  if (!nearest) {
+    const result = isExact(view) ? replies.SEE_ABOVE : replies.found(view, text);
+    return write(writer, `${result} ${replies.nextStep(view)}`);
+  }
+  const offer = toTakeNearest(nearest, readPlates(rest, nearest.restaurant.name));
+  state.open = { about: "offer", offer };
+  write(writer, replies.takeNearest(nearest));
 }

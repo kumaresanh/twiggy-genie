@@ -18,12 +18,13 @@ const POINTS_BACK = /\b(?:it|its|this|these|they|them|yeh|ye|is\s?me|isk[aei])\b
  * could not find, the state of an order, and the facts of each dish. Returns whether it did.
  */
 export function tellFacts(
-  { text, state, writer }: Work,
+  { text, state, writer, missing }: Work,
   turn: Turn,
   said: Said,
   { cart, orders }: { cart: CartView; orders: OrderView[] },
 ): boolean {
   const isPreview = hasPreview(turn);
+  if (missing && turn.outcome && !turn.tell?.includes(missing)) write(writer, missing);
   if (!isPreview && (turn.question || turn.state.open)) return false;
   // A preview does not show what was refused after its last dish.
   if (turn.tell) write(writer, turn.tell);

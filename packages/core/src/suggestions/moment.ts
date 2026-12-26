@@ -20,7 +20,7 @@ const MOODS = {
   rainy: ["Pav Bhaji", "Vada Pav", "Veg Manchurian", "Medu Vada"],
   hot: ["Quinoa Salad", "Bhel Puri", "Lemon Rice", "Sprouts Chaat"],
   cold: ["Dal Makhani", "Aloo Paratha", "Veg Manchurian", "Millet Khichdi"],
-  festive: ["Hyderabadi Chicken Biryani", "Paneer Biryani", "Veg Dum Biryani", "Rasmalai"],
+  festive: ["Hyderabadi Chicken Biryani", "Paneer Biryani", "Veg Dum Biryani", "Veg Thali"],
   cosy: ["Dal Makhani", "Millet Khichdi", "Butter Chicken", "Paneer Butter Masala"],
 };
 export type Meal = keyof typeof MEALS;
@@ -87,7 +87,7 @@ const SAYS_MOOD: [Mood, RegExp][] = [
   ["rainy", /\b(?:rain\w*|monsoon|baa?rish)\b/gi],
   ["hot", /\b(?:summer|garmi|(?:hot|sunny)\s+(?:day|weather|afternoon|evening|outside))\b/gi],
   ["cold", /\b(?:winter|chilly|thand[ai]?|sardi|cold(?:\s+(?:day|weather|outside))?)\b/gi],
-  ["festive", /\b(?:birthday|party|celebrat\w*|anniversary)\b/gi],
+  ["festive", /\b(?:birthday|party|celebrat\w*|anniversary|hosting)\b/gi],
   [
     "cosy",
     /\b(?:comfort(?:ing)?|co[sz]y|homely|home-?\s?style|ghar\s*(?:ka|jaisa|wala)|homemade)\b/gi,
@@ -97,7 +97,7 @@ const SAYS_MEAL: [Meal, RegExp][] = [
   ["breakfast", /\b(?:breakfast|nashta|naashta)\b/gi],
   ["lunch", /\blunch\b/gi],
   ["snack", /\b(?:snacks?|tea\s*time|chai\s+ke\s+saath)\b/gi],
-  ["dinner", /\bdinner\b/gi],
+  ["dinner", /\b(?:dinner|tonight)\b/gi],
   ["night", /\b(?:midnight|late\s+night)\b/gi],
 ];
 const ABOUT_WEATHER = /\b(?:weather|mausam)\b/gi;

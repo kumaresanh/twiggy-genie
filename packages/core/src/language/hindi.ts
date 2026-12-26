@@ -174,6 +174,9 @@ const LATIN = new Map(
     गेहूँ: "wheat",
     मैदा: "maida",
     सोया: "soya",
+    प्याज: "pyaz",
+    प्याज़: "pyaz",
+    लहसुन: "lahsun",
     // Food on Twiggy's menus
     मसाला: "masala",
     डोसा: "dosa",

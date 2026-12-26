@@ -2,6 +2,7 @@ import { isSmallTalk, numberWord, parseSearchQuery, wordsIn } from "@twiggy/core
 
 /** Also "2x idli" and "idli x2". */
 const TIMES = /^(?:x\d{1,2}|\d{1,2}x)$/;
+const COUNTED = /^(?:plates?|people|persons?|guests?|friends?|colleagues|kids|log|logon)$/;
 /** "Two", "do", "2" and "x2". Undefined for a word that is no number. */
 export const amountOf = (word = "") =>
   /^\d{1,2}$/.test(word) || TIMES.test(word) ? Number(word.replace("x", "")) : numberWord(word);
@@ -15,7 +16,7 @@ export function readPlates(text: string, place: string): number {
   const words = wordsIn(parseSearchQuery(request).query);
   const plates = words.find((word, index) => {
     const next = words[index + 1];
-    const countsFood = next !== undefined && (/^plates?$/.test(next) || !isSmallTalk(next));
+    const countsFood = next !== undefined && (COUNTED.test(next) || !isSmallTalk(next));
     const countsPeople = /\b(?:for|(?:party|family|group|team) of)$/.test(
       words.slice(0, index).join(" "),
     );
