@@ -432,6 +432,7 @@ test("a reply says which model wrote it, or that none did", () => {
     outputTokens: 0,
     leftOut: 0,
     latencyMs: 1240,
+    toolCalls: 0,
     open: null,
   };
   expect(writtenBy({ ...reply, metadata })).toContain("without an AI model");
@@ -486,7 +487,15 @@ test("the second check has its own snapshot and replaces search results", () => 
 
 const waitingFor = (open: "preview" | "cancel" | "offer" | null): GenieMessage => ({
   ...reply,
-  metadata: { model: null, inputTokens: 0, outputTokens: 0, leftOut: 0, latencyMs: 0, open },
+  metadata: {
+    model: null,
+    inputTokens: 0,
+    outputTokens: 0,
+    leftOut: 0,
+    latencyMs: 0,
+    toolCalls: 0,
+    open,
+  },
 });
 
 test("spoken words are sent, except while an order depends on them", () => {

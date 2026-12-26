@@ -29,7 +29,6 @@ const message = (role: "user" | "assistant", text: string): GenieMessage => ({
 const replyOf = (text: string, state = NEW_CONVERSATION): GenieReply => ({
   message: message("assistant", text),
   state,
-  toolCalls: 0,
 });
 
 /** Opens a conversation that must be free, and returns what is needed to save the reply. */

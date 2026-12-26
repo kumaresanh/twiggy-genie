@@ -3,5 +3,5 @@
   "minTokens": 60,
   "reporters": ["console"],
   "gitignore": true,
-  "ignore": ["**/migrations/**"]
+  "ignore": ["**/migrations/**", "evals/results/**"]
 }

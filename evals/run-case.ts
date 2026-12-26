@@ -1,13 +1,10 @@
-import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { costOf } from "@twiggy/agent";
 import type { OrderView } from "@twiggy/core";
-import type { Twiggy } from "../tests/contract/harness.ts";
-import { startChat } from "../tests/genie/chat.ts";
 import type { EvalCase } from "./cases.ts";
+import type { StartChat } from "./chats.ts";
 
 /** After the case's own messages, the scripted user helps this many times. */
 const MOST_ANSWERS = 5;
-const NO_TIME_LIMIT_MS = 15 * 60_000;
 
 interface Turn {
   user: string;
@@ -35,42 +32,37 @@ export interface Transcript {
 
 /** Plays one case from the first message to the order, the way a cooperative user would. */
 export async function runCase(
-  twiggy: Twiggy,
   { says, profile }: EvalCase,
-  model: LanguageModelV4,
-  clock: { waitedMs: number },
+  startChat: StartChat,
 ): Promise<Transcript> {
-  const chat = await startChat(twiggy, model, profile, {
-    replyWithinMs: NO_TIME_LIMIT_MS,
-  });
+  const chat = await startChat(profile);
   const turns: Turn[] = [];
   let toolCalls = 0;
   let cost = 0;
 
   async function say(user: string): Promise<Turn> {
-    const waitedBefore = clock.waitedMs;
-    const reply = await chat.say(user);
-    const [cart, { orders }] = await Promise.all([
-      twiggy.commerce.viewCart(chat.userId),
-      twiggy.commerce.listOrders(chat.userId),
-    ]);
-    const used = reply.message.metadata;
-    toolCalls += reply.toolCalls;
+    const { message, latencyMs } = await chat.say(user);
+    const { metadata: used, parts } = message;
+    const [cart, orders] = await Promise.all([chat.cart(), chat.orders()]);
+    toolCalls += used?.toolCalls ?? 0;
     if (used?.model) cost += costOf(used.model, used.inputTokens, used.outputTokens);
     const turn = {
       user,
-      genie: reply.text.trim(),
-      tools: reply.names,
+      genie: parts
+        .flatMap((part) => (part.type === "text" ? [part.text] : []))
+        .join(" ")
+        .trim(),
+      tools: parts.flatMap(({ type }) => (type.startsWith("tool-") ? [type.slice(5)] : [])),
       cart: cart.items.map(({ dish_id, quantity }) => ({ dish_id, quantity })),
-      waiting: reply.state.open?.about === "preview",
-      askedAgain: reply.tools.some(
+      waiting: used?.open === "preview",
+      askedAgain: parts.some(
         (part) =>
           part.type === "tool-place_order" &&
           part.state === "output-available" &&
           part.output.outcome === "needs_second_yes",
       ),
       orders: orders.length,
-      latencyMs: (used?.latencyMs ?? 0) - (clock.waitedMs - waitedBefore),
+      latencyMs,
       model: used?.model ?? null,
       leftOut: used?.leftOut ?? 0,
     };
@@ -86,6 +78,5 @@ export async function runCase(
     else if (answers === 1) last = await say("You choose, anything that fits me");
     else break;
   }
-  const { orders } = await twiggy.commerce.listOrders(chat.userId);
-  return { turns, orders, toolCalls, cost };
+  return { turns, orders: await chat.orders(), toolCalls, cost };
 }

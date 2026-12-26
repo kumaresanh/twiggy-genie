@@ -46,6 +46,8 @@ export interface GenieMetadata {
   /** Sentences of the model that were not shown, because code could not vouch for them. */
   leftOut: number;
   latencyMs: number;
+  /** Every call to Twiggy, also the ones that the page does not show. */
+  toolCalls: number;
   /** What Genie waits for. The page never sends spoken words while an order depends on them. */
   open: OpenQuestion["about"] | null;
 }

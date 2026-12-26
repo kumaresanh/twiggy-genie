@@ -32,7 +32,6 @@ export interface GenieRequest {
 export interface GenieReply {
   message: GenieMessage;
   state: ConversationState;
-  toolCalls: number;
 }
 
 const waitsFor = ({ open }: ConversationState) => open?.about ?? null;
@@ -99,14 +98,19 @@ export function createGenie(
           write(writer, replies.BROKEN);
         }
         const latencyMs = Math.round(performance.now() - startedAt);
-        const messageMetadata: GenieMetadata = { ...usage, latencyMs, open: waitsFor(state) };
+        const messageMetadata: GenieMetadata = {
+          ...usage,
+          latencyMs,
+          toolCalls,
+          open: waitsFor(state),
+        };
         writer.write({ type: "finish", messageMetadata });
       },
       onError: (error) => {
         console.error("Genie's reply was not saved:", error);
         return replies.BROKEN;
       },
-      onEnd: ({ responseMessage: message }) => request.onReply({ message, state, toolCalls }),
+      onEnd: ({ responseMessage: message }) => request.onReply({ message, state }),
     });
   };
 }
