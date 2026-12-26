@@ -2,7 +2,9 @@ import { isSmallTalk } from "@twiggy/core";
 
 /** Words about a meal that say nothing about which dish. */
 const ANY_MEAL = new Set(
-  "food foods dish dishes meal meals lunch dinner breakfast snack snacks light".split(" "),
+  "food foods dish dishes meal meals lunch dinner breakfast snack snacks light halka halke halki".split(
+    " ",
+  ),
 );
 
 /** Common Hindi words and spellings, mapped to the words used in the menu. */

@@ -1085,6 +1085,11 @@ describe("the AI chooses and asks, code tells", () => {
     expect(reply.text).not.toContain("No menu here mentions");
     const swap = await chat.say("swap the main for something less spicy");
     expect(swap.text).not.toContain("No menu here mentions");
+    const light = await chat.say("mujhe kuch halka khana hai", search("halka"), "Yeh dekho.");
+    expect(light.names).toEqual(["search_restaurants"]);
+    expect(light.text).not.toContain("No menu here mentions");
+    const friend = await chat.say("my friend is a fan of dosa, any ideas for him?");
+    expect(friend.text).not.toContain("No menu here mentions");
   });
 
   test("facts come in the language of the message", async () => {
@@ -1130,6 +1135,10 @@ describe("talk that is not about a dish", () => {
   test("Genie says hello and who it is, without a model", async () => {
     const chat = await startChat(twiggy);
     expect((await chat.say("hi")).text).toContain("I am Genie");
+    // A model on Groq called this off topic.
+    const greeted = await chat.say("hello how are you", { answer_about: { topic: "off_topic" } });
+    expect(greeted.text).toContain("I am Genie");
+    expect(greeted.text).not.toContain("outside my kitchen");
     const reply = await chat.say("what your name");
     expect(reply.text).toContain("AI food assistant");
     expect(reply.names).toEqual([]);

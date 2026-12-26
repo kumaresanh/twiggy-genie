@@ -15,6 +15,7 @@ const SMALL_TALK = new Set(
     "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now cool correct done ok okay okk perfect please pls plz really right special starving sure surprise tasty thank thanks today tonight yep yeah yea yummy",
     // Menus here do not say which course a dish is.
     "course courses main mains starter starters swap",
+    "fan he her him his she",
     "between compare comparison difference idea ideas kaise safe versus vs",
     "accha acha achha aur batao bhai bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein ise isko jee ji ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
     "dikha dikhao garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",

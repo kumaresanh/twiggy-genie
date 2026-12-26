@@ -69,6 +69,12 @@ export async function answer(
   if (cart.items.length > 0 && (asksToOrder(limits.rest) || agrees)) return preview(work);
   if (await changeQuantity(work, cart)) return;
 
+  const language = replies.languageOf(text);
+  if (cart.items.length === 0 && isGreeting(text)) {
+    write(writer, GREETING[language]);
+    return write(writer, replies.QUESTION.vague[language]);
+  }
+
   const { history, customer } = request;
   const unclear = whatIsUnclear(text, {
     earlier: history.filter(({ role }) => role === "user").map(textOf),
@@ -110,12 +116,10 @@ export async function answer(
   );
   if (removed.length > 0) write(writer, replies.removed(removed));
   const isTold = tellFacts(work, turn, spoken, { cart, orders }) || removed.length > 0;
-  const language = replies.languageOf(text);
   if (turn.needsPreview) return preview(work, turn.wishes);
   if (hasPreview(turn)) return write(writer, replies.askToOrder(turn.cart, language));
   if (turn.question) return write(writer, turn.question);
 
-  if (!spoken.text && isGreeting(text)) write(writer, GREETING[language]);
   const hasAnswer = isTold || spoken.isShown || turn.topic !== null;
   const isWaiting = open?.about === "preview" && turn.cart.items.length > 0;
   if (isWaiting && (hasAnswer || spoken.question)) write(writer, replies.NOT_ORDERED_YET);

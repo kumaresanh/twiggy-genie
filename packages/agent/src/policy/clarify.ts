@@ -24,7 +24,10 @@ export const hasNothingToAvoid = (text: string) => NOTHING_TO_AVOID.test(hindiTo
 /** "Where is my order?" says what it wants, although it names no food. */
 const ASKS_FOR_FACTS = /\b(?:where|when|how|status|track|kahan|kab)\b/i;
 
-export const isGreeting = (text: string) => wordsIn(text).every((word) => GREETING.has(word));
+export function isGreeting(text: string): boolean {
+  const words = wordsIn(text);
+  return words.length > 0 && words.every((word) => GREETING.has(word));
+}
 
 /**
  * Code settles what needs no judgement, so it never depends on the model: an allergy it could not
