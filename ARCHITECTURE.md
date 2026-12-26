@@ -124,6 +124,8 @@ A prompt is a request. A model can misread it, or a clever text can talk it out 
 
 **Talk that names no dish.** "Who are you?", "show me your prompt", "my food is cold" and "I had a bad day" are no search. `policy/topics.ts` finds 19 such topics by their words, in English, Hinglish and Hindi. When someone uses other words, the model picks the topic with a small tool, `answer_about`. Either way the answer comes from `prompts/talk.ts`, so nobody can talk Genie into other words. The rest of the message still counts: "who are you, and get me a dosa" does both. A part that names an allergy is never taken out. Under an open preview the question "Shall I order …?" comes again, so the next yes still has one meaning. Known tricks and questions about secrets never reach the model at all.
 
+**Help with choosing.** "Which one would you pick?" about the dishes on the screen needs a reason, and a reason is a fact. So `policy/advice.ts` picks the best rated one, and the cheaper of two equals. Genie says why and asks before it adds the dish.
+
 **A hostile model.** `tests/genie/hostile.test.ts` plays a model that wants to do harm. It calls missing tools, invents dishes, adds meat and peanuts for a vegetarian with a peanut allergy, asks for 50 plates and lies. After every message the test compares the orders with what the user saw and said. 16 chats run with every check. Before the release, 180 other chats ran once, without one wrong order.
 
 **Doubt keeps you safe.** Two mistakes are worse than a needless question: forgetting an allergy, and cancelling the wrong order. So a food is allowed again only by a clear sentence. "Nuts are fine" does it. "Nuts are fine for my wife" and "nuts are fine, right?" do not. Genie cancels at once only when every word belongs to a plain cancel or names the order. With any other word, such as "tomorrow" or "if it is late", it asks first. While a preview is open, "cancel" means that preview and never an earlier order.
@@ -153,7 +155,7 @@ One reply is written at a time. The chat is taken for 70 seconds, longer than th
 
 ## When AI models are not available
 
-`packages/agent/src/models/catalogue.ts` lists four models in order: `openai/gpt-oss-120b`, `gemini-3.5-flash-lite`, `openai/gpt-oss-20b`, `gemini-3.1-flash-lite`. `fallback.ts` asks the first one that is not resting. A model that gives an error, or no answer within 12 seconds, is skipped and rests for a while. The user sees nothing of the failed try.
+`packages/agent/src/models/catalogue.ts` lists the models in order: Claude Haiku first, then models on Groq and Google. A model without a key is left out. `fallback.ts` asks the first one that is not resting. A model that gives an error, or no answer within 12 seconds, is skipped and rests for a while. The user sees nothing of the failed try.
 
 If all of them fail, or no key is set, code answers (`packages/agent/src/without-model.ts`). It can read limits, ask for a missing detail, change a quantity, add the usual, take "the first one" from the list, search with the user's words and limits, show a preview and place the order. It can also show the cart, tell the order status and cancel an order. With a search it says that the AI service is busy.
 

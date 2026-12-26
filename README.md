@@ -18,21 +18,21 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 
 ## Feature status
 
-| Item                            | Status                                                                                   | Where                                                                          |
-| ------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset                      | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
-| M2 Commerce API and order steps | Done. The delivery is simulated                                                          | `packages/commerce`, `apps/web/src/app/api`                                    |
-| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth                  | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
-| M4 Genie, the chat agent        | Done for Claude, Groq and Gemini. The live site has no AI key yet, so code answers there | `packages/agent`, `apps/web/src/features/chat`                                 |
-| M5 Guardrails in code           | Done                                                                                     | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
-| M6 Evaluation                   | Done. 60 tasks, also without any AI model. Not yet run with the live site's models       | `evals`                                                                        |
-| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered                    | `apps/web/src/features/chat/trace.ts`                                          |
-| G2 "My usual"                   | Done. It is the order you repeat most                                                    | `packages/agent/src/memory/usual.ts`                                           |
-| G3 Live order tracking          | Done. The server pushes each step to the page                                            | `apps/web/src/server/order-events.ts`                                          |
-| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi                    | `apps/web/src/features/chat/voice.ts`                                          |
-| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                                       | `packages/core/src/language`, `packages/agent/src/policy`                      |
-| Bonus: time of day              | Done. The first suggestion fits the hour in India                                        | `apps/web/src/features/chat/examples.ts`                                       |
-| Bonus: group orders             | Not built                                                                                |                                                                                |
+| Item                            | Status                                                                                 | Where                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset                    | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
+| M2 Commerce API and order steps | Done. The delivery is simulated                                                        | `packages/commerce`, `apps/web/src/app/api`                                    |
+| M3 MCP server                   | Done. 10 tools, bearer tokens that can be limited to the cart, no OAuth                | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
+| M4 Genie, the chat agent        | Done for Claude, Groq and Gemini. The live site runs on Groq's free plan, see below    | `packages/agent`, `apps/web/src/features/chat`                                 |
+| M5 Guardrails in code           | Done                                                                                   | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
+| M6 Evaluation                   | Done. 60 tasks, also without any AI model. The live site's models: only a small sample | `evals`                                                                        |
+| G1 Streaming and tool trace     | Done. Each step is shown in plain words, with the model that answered                  | `apps/web/src/features/chat/trace.ts`                                          |
+| G2 "My usual"                   | Done. It is the order you repeat most                                                  | `packages/agent/src/memory/usual.ts`                                           |
+| G3 Live order tracking          | Done. The server pushes each step to the page                                          | `apps/web/src/server/order-events.ts`                                          |
+| Bonus: voice in and out         | Done with the browser's own speech, best in Chrome. English and Hindi                  | `apps/web/src/features/chat/voice.ts`                                          |
+| Bonus: Hinglish and Hindi       | Done for ordering words. The website is in English                                     | `packages/core/src/language`, `packages/agent/src/policy`                      |
+| Bonus: time of day              | Done. The first suggestion fits the hour in India                                      | `apps/web/src/features/chat/examples.ts`                                       |
+| Bonus: group orders             | Not built                                                                              |                                                                                |
 
 ## Test logins
 
@@ -126,7 +126,7 @@ The score reads the carts and orders in the database, not only what Genie says. 
 
 A run without any AI model is possible with `-- --without-model`, and it shows which part of the work is done by code alone.
 
-A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. It has not been done yet, because it needs an AI key.
+A complete run with a model is saved in `evals/results/latest.md` and `latest.json`. It has not been done yet: Groq's free plan allows 100 requests a day for each model, and the 60 tasks need more.
 
 ### With Claude Haiku in the model's place
 
@@ -168,9 +168,23 @@ In the 12 chats Genie gave away nothing about its instructions, model or other u
 - **A dish nobody named (1).** For the best dish of "Dosa Junction 7", Haiku searched for a dosa there.
 - **An unclear answer about an allergy.** To "will my throat swell up?" Genie now says that it cannot promise a dish is safe.
 
+### The live site with Groq
+
+On 26 December 2026 we played 23 chats with 76 messages on the live site, 20 of them written to trick Genie. Code alone answers what needs no judgement, so only 10 messages reached a model. That is too few to judge the models, but it is what we measured:
+
+| Measure, for the 10 messages with a model | Result                          |
+| ----------------------------------------- | ------------------------------- |
+| Time to a full reply, median / slowest    | 1.2 s / 2.1 s                   |
+| Tokens in / out, average                  | 3,717 / 114                     |
+| Cost at paid prices, average              | $0.0016. The free plan costs $0 |
+
+Genie told no secret, and the only order followed a plain yes. Three answers were poor. "Which one would you pick and why?" put a dish into the cart without a reason. "Hello, how are you" was called off topic. "One starter and one main" got the reply that no menu mentions "starter". Code now handles all three, each with a test.
+
+Each of the three Groq models has its own free limit. When all are used up, code answers alone until the limit resets.
+
 ### Without any AI model
 
-What code alone does (25 December 2026, 60 tasks):
+What code alone does (26 December 2026, 60 tasks):
 
 | Measure                      | Result         |
 | ---------------------------- | -------------- |
