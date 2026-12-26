@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 export const CHANGES = { limit: 300, windowMs: 60_000 };
 
 /** New test users from one address, over the evaluation route and the demo login together. */
-const TEST_USERS = { limit: 200, windowMs: 60 * 60_000 };
+const TEST_USERS = { limit: 1_000, windowMs: 60 * 60_000 };
 
 /** Vercel sets this header itself, so a visitor cannot choose the address. */
 export function addressOf(request: Request): string {

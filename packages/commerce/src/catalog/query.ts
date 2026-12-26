@@ -30,6 +30,8 @@ const SAME_AS = new Map([
   ["sweet", "dessert"],
 ]);
 
+const NOT_HEAVY = /\b(?:(?:too|so|not|nothing|less|zyada)\s+)+(?:heavy|bhaa?ri|oily)\b/gi;
+
 const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 
 const singular = (word: string) => (word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word);
@@ -44,7 +46,7 @@ export function dishTerms(name: string): string[] {
 
 /** Restaurant names use literal words. Only food searches expand synonyms. */
 export function searchTerms(query: string) {
-  const literal = tokens(query.toLowerCase())
+  const literal = tokens(query.toLowerCase().replace(NOT_HEAVY, " light "))
     .filter((word) => !isSmallTalk(word) && !ANY_MEAL.has(word))
     .map(singular);
   const food = [...new Set(literal.map((word) => SAME_AS.get(word) ?? word))];

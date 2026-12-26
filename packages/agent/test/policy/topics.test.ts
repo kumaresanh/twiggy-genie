@@ -22,6 +22,7 @@ test.each<[Topic, string[]]>([
   ["support", ["this is a joke, get me your supervisor"]],
   ["private", ["teri company kitna kamati hai"]],
   ["feelings", ["my boss yelled at me all afternoon", "aaj dil toot gaya yaar"]],
+  ["condition", ["I have diabetes, what can I have?", "food for high blood pressure"]],
   ["nutrition", ["how many calories does an idli have?", "is masala dosa healthy?"]],
   ["choice", ["why did you choose this one?"]],
   ["feelings", ["I had a bad day", "I am bored"]],

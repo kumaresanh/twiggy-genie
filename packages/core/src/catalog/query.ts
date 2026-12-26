@@ -35,7 +35,7 @@ const DIET = new RegExp(
 
 /** Hinglish puts the limit after the number: "200 ke andar", "300 se kam", "30 minute mein". */
 const OR_LESS = String.raw`(?:ke\s+(?:andar|niche|neeche)|se\s+kam|tak|or\s+(?:less|under)|max(?:imum)?)\b`;
-const RUPEES = String.raw`(?:rs|rupees?|rupaye|inr)\b`;
+const RUPEES = String.raw`(?:rs|rupees?|rupa(?:y|ye|iya|iye|yya)|inr)\b`;
 const NUMBER = String.raw`(?<![\d.,])(\d{1,3}(?:,\d{3})+|\d+)(?![.,]\d)(?=\b|${RUPEES})`;
 const MONEY = String.raw`(?:(?:₹|rs\.?|inr)\s*)?${NUMBER}(?:\s*${RUPEES})?`;
 /** Money that says so itself needs less around it: "dosa ₹300 mein", "in 20 minutes and ₹300". */
@@ -86,7 +86,7 @@ const SPICE = new RegExp(
     String.raw`(?:was|were)\s+(?:(?:not|very|so|really|quite)\s+)*${HOT}(?!\s+enough)`,
     String.raw`(?<hotter>(?:not|(?:is|was)n['’]?t)\s+${HOT}\s+enough|not\s+less\s+${HOT}|(?:not?|nothing)\s+${MILD_WORD})`,
     `(?<milder>${[
-      String.raw`(?:no|not(?:\s+a\s+fan\s+of)?|nothing|(?:do|does|ca|is|should|must|wo)n['’]?t|cannot|never|without|less|low|zero|hate|avoid|skip|non|kam|bina|(?:any|every)thing\s+but)[\s-]+${FILLER}${HEAT}`,
+      String.raw`(?:no|not(?:\s+a\s+fan\s+of)?|nothing|(?:do|does|ca|is|should|must|wo)n['’]?t|cannot|never|without|less|low|zero|hates?|avoid|skip|non|kam|bina|(?:any|every)thing\s+but)[\s-]+${FILLER}${HEAT}`,
       String.raw`${HEAT}\s+(?:nahi|mat|na|kam|(?:food\s+)?makes?\s+me\s+sick)`,
       String.raw`(?:last\s+time\s+)?(?:it\s+)?(?:was|were|is|['’]s)\s+(?:way\s+|a\s+bit\s+)?too\s+${HOT}(?:\s+last\s+time)?|too\s+${HOT}\s+(?:for\s+(?:me|us)|last\s+time)`,
       String.raw`spice\s+level\s+2\s+or\s+less|${MILD_WORD}`,
@@ -164,7 +164,7 @@ export function parseSearchQuery(text: string, fields: SearchLimits = {}) {
     query = query.replace(pattern, (words: string, ...found: unknown[]) => {
       const digits = found.find((group) => typeof group === "string") as string;
       const amount = Number(digits.replaceAll(",", ""));
-      const isPrice = amount >= LEAST_PRICE || /₹|\brs|inr|rupee|rupaye/i.test(words);
+      const isPrice = amount >= LEAST_PRICE || /₹|\brs|inr|rup[ae]/i.test(words);
       return isPrice ? atMost("max_price", amount) : ` ${amount} `;
     });
   }

@@ -84,7 +84,7 @@ test("a demo signs in a fresh customer with a usual and no pending cart", async 
   const [limit] = await db.select().from(schema.rateLimits).where(eq(schema.rateLimits.key, key));
   expect(limit?.count).toBe(2);
   expect(limit?.resetsAt.getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
-  await db.update(schema.rateLimits).set({ count: 200 }).where(eq(schema.rateLimits.key, key));
+  await db.update(schema.rateLimits).set({ count: 1_000 }).where(eq(schema.rateLimits.key, key));
   expect((await start(SITE)).status).toBe(429);
 });
 

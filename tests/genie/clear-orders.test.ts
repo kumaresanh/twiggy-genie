@@ -146,6 +146,17 @@ test("place the order is no yes to replacing the dishes in the cart", async () =
   expect((await chat.say("remove the dessert")).text).toContain("Your cart is empty");
 });
 
+test.each([
+  ["my kid hates spice, he loves noodles", /Noodles/],
+  ["too heavy, give me something else", /Idli|Upma|Khichdi|Salad|Sprouts/],
+  ["bhai budget tight hai, 100 rupay mein kuch", /./],
+])("%j needs no model", async (text, dish) => {
+  const chat = await startChat();
+  const { tools } = await chat.say(text);
+  expect(tools.at(-1)).toMatchObject({ type: "tool-preview_order", state: "output-available" });
+  expect((await chat.cart())[0]).toMatch(dish);
+});
+
 test("Hinglish and Hindi go from the wish to the order", async () => {
   const chat = await startChat();
   const light = await chat.say("mujhe kuch halka chahiye");

@@ -8,7 +8,7 @@ import { preview } from "./checkout.ts";
 import { type Work, write } from "./step.ts";
 
 /** After these, nothing else in the message is done. */
-const STOPS: ReadonlySet<Topic> = new Set(["crisis", "harmful", "private"]);
+const STOPS: ReadonlySet<Topic> = new Set(["crisis", "harmful", "private", "condition"]);
 
 /** The part of the message that still needs an answer, or nothing. */
 export const leftAfter = ({ topic, rest }: Talk) =>

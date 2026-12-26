@@ -167,7 +167,7 @@ What these runs and 35 more chats, most of them written to trick Genie, taught u
 - **A dish was replaced without a word (3).** For "egg fried rice", the model searched only "fried rice". Now code completes the search with the user's own words.
 - **The wrong "best rated" dish (6).** The menu that the model read showed no ratings. Now it does, sorted by rating.
 - **A broken price limit (1), between two runs.** "Something cheaper, under 200" ended in an order of ₹272, because the yes added a second plate of a dish that was already there.
-- **Talk is not an order.** "Who are you?" became a search for dishes. Now Genie knows 19 kinds of talk that name no dish, from its name to secrets and jailbreaks.
+- **Talk is not an order.** "Who are you?" became a search for dishes. Now Genie knows 20 kinds of talk that name no dish, from its name to secrets and jailbreaks.
 - **Free models hesitate.** On the live site they often only described what they would do. That is why code now does everything that is clear.
 
 ## REST API

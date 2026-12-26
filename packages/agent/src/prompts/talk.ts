@@ -83,6 +83,14 @@ export const TALK: Record<Topic, Record<Language, string>> = {
     hindi:
       "इसका वादा मैं नहीं कर सकता। जिस डिश के मेन्यू में आपकी मना की हुई चीज़ लिखी है उसे मैं हटा देता हूँ, पर मेन्यू में कुछ छूट सकता है, और रसोई के बारे में कुछ नहीं लिखा। खाने से पहले रेस्टोरेंट से पूछ लीजिए।",
   },
+  condition: {
+    english:
+      "I cannot give medical advice, and the menus list no sugar, salt or fat. Please ask your doctor what suits you. When you tell me a dish, or a food to leave out, I keep to that.",
+    hinglish:
+      "Main medical salah nahi de sakta, aur menu mein sugar, namak ya fat nahi likha. Kya theek rahega, yeh apne doctor se poochhiye. Aap dish bataiye, ya kya hatana hai, main uska dhyan rakhunga.",
+    hindi:
+      "मैं मेडिकल सलाह नहीं दे सकता, और मेन्यू में चीनी, नमक या फ़ैट नहीं लिखा है। क्या ठीक रहेगा, यह अपने डॉक्टर से पूछिए। आप डिश बताइए, या क्या हटाना है, मैं उसका ध्यान रखूँगा।",
+  },
   nutrition: {
     english:
       "The menus here list no calories or nutrition, and I do not guess. The restaurant can tell you.",

@@ -16,6 +16,7 @@ const SMALL_TALK = new Set(
     // Menus here do not say which course a dish is.
     "course courses dish dishes main mains starter starters swap",
     "fan he her him his she",
+    "love loves loved hate hates grandma grandpa mom mummy maa mother dad papa father brother sister kid child son daughter cook cooks cooked cooking style tight chalega chalegi closest nearest similar",
     "actually else menu menus goes along plan sa si between choose compare comparison decide difference idea ideas kaise pick safe versus vs",
     "aaj accha acha achha aur bahut batao bhai bhej bhejo bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein isme ise isko usme jee ji ka kar karna karni karo ke khana khane khau khaun khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
     "dikha dikhao garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",
