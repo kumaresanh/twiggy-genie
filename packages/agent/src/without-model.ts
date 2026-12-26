@@ -1,6 +1,7 @@
 import {
   type CartView,
   isSmallTalk,
+  lacksRestaurant,
   languageOf,
   type OrderView,
   parseSearchQuery,
@@ -149,6 +150,8 @@ async function addOrShow(
 }
 
 const isExact = ({ match }: SearchView) => match === "exact";
+/** A model may search on without the restaurant's name, and then nobody says that it is missing. */
+const tellsEnough = (view: SearchView) => isExact(view) || lacksRestaurant(view);
 
 function learn({ state }: Work, view: SearchView) {
   const found = dishesInSearch(view);
@@ -162,7 +165,12 @@ async function addExact(work: Work, cart: CartView, query: string): Promise<bool
   const inside = cart.restaurant && wantsIt(text) ? [`${query} ${cart.restaurant.name}`] : [];
   for (const words of [...inside, query]) {
     const input = limitSearch({ query: words, limit: replies.ON_SCREEN }, state);
-    const view = await step(work, "search_restaurants", input, isExact);
+    const view = await step(work, "search_restaurants", input, tellsEnough);
+    if (lacksRestaurant(view)) {
+      state.shown = learn(work, view).map(({ dish_id }) => dish_id);
+      write(writer, `${replies.found(view, text)} ${replies.nextStep(view)}`);
+      return true;
+    }
     const [best, ...others] = isExact(view) ? learn(work, view) : [];
     if (!best) continue;
     state.shown = [best, ...others].map(({ dish_id }) => dish_id);

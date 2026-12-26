@@ -11,6 +11,18 @@ const BUSY_MS = 70_000;
 /** What the chat page shows after a reload. */
 const SHOWN_MESSAGES = 60;
 
+/** Chats from before group orders were saved without these fields, and still have to open. */
+function upToDate(message: GenieMessage): GenieMessage {
+  const parts = message.parts.map((part) => {
+    if (!("output" in part) || !part.output) return part;
+    const output: { order?: object | null } = part.output;
+    const order = output.order && { split: [], ...output.order };
+    const later = { friends: [], group: null, split: [] };
+    return { ...part, output: { ...later, ...output, ...(order && { order }) } };
+  });
+  return { ...message, parts: parts as GenieMessage["parts"] };
+}
+
 async function lastMessages(db: Database, conversationId: string): Promise<GenieMessage[]> {
   const rows = await db
     .select({ message: messages.message })
@@ -18,7 +30,7 @@ async function lastMessages(db: Database, conversationId: string): Promise<Genie
     .where(eq(messages.conversationId, conversationId))
     .orderBy(desc(messages.position))
     .limit(SHOWN_MESSAGES);
-  return rows.reverse().map(({ message }) => message as GenieMessage);
+  return rows.reverse().map(({ message }) => upToDate(message as GenieMessage));
 }
 
 export async function latestConversation(db: Database, userId: string) {

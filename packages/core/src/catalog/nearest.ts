@@ -9,6 +9,11 @@ const MISSES: Record<Nearest["limit"], (needed: number, asked: number) => string
   max_spice: (needed) => `is hotter, spice ${needed} of 5`,
 };
 
+const NO_SUCH_RESTAURANT = "No restaurant called ";
+export const noSuchRestaurant = (name: string) => `${NO_SUCH_RESTAURANT}${name} delivers here.`;
+export const lacksRestaurant = ({ notes }: { notes: string[] }) =>
+  notes.some((note) => note.startsWith(NO_SUCH_RESTAURANT));
+
 /** Advice for an assistant that searches. Genie does not repeat it to people. */
 export const SEARCH_ONE_DISH = "Search for one dish at a time.";
 

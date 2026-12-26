@@ -157,6 +157,15 @@ test.each([
   expect((await chat.cart())[0]).toMatch(dish);
 });
 
+test("a restaurant that is not here is said at once, and no model can leave it out", async () => {
+  const chat = await startChat();
+  const { text } = await chat.say("order from Spice House 7, whatever they recommend");
+  expect(text).toContain("No restaurant called Spice House 7 delivers here.");
+  expect(text).not.toContain("“they”");
+  expect(chat.calls).toHaveLength(0);
+  expect(await chat.cart()).toEqual([]);
+});
+
 test("Hinglish and Hindi go from the wish to the order", async () => {
   const chat = await startChat();
   const light = await chat.say("mujhe kuch halka chahiye");

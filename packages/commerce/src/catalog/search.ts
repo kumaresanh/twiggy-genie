@@ -3,6 +3,7 @@ import {
   dishFamily,
   isDeliverable,
   nearestSentence,
+  noSuchRestaurant,
   parseSearchQuery,
   type Restaurant,
   restrictionProblem,
@@ -210,7 +211,7 @@ export async function searchRestaurants(
     hidden_by_restrictions: hidden,
     closed_matches: closedMatches,
     notes: [
-      ...(branch && !branchFound ? [`No restaurant called ${branch} delivers here.`] : []),
+      ...(branch && !branchFound ? [noSuchRestaurant(branch)] : []),
       ...(closedMatches.length > 0
         ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
         : []),

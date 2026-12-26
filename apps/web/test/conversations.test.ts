@@ -38,6 +38,27 @@ async function open(userId: string, id: string, lastSeenReply: string | null = n
   return { id, ...opened };
 }
 
+test("a chat that was saved before group orders still opens", async () => {
+  const { db } = twiggy;
+  const userId = await newUserId();
+  const { id, lease } = await open(userId, randomUUID());
+  const step = { toolCallId: "1", state: "output-available", input: {} };
+  const old = {
+    ...message("assistant", "Order placed."),
+    parts: [
+      { ...step, type: "tool-preview_order", output: { items: [], total: 0 } },
+      { ...step, type: "tool-place_order", output: { outcome: "placed", order: { items: [] } } },
+    ],
+  } as unknown as GenieMessage;
+  const reply = { message: old, state: NEW_CONVERSATION };
+  await saveReply(db, { id, lease }, message("user", "yes"), reply);
+  const { messages } = await latestConversation(db, userId);
+  expect(messages.at(-1)?.parts).toMatchObject([
+    { output: { friends: [], group: null } },
+    { output: { order: { split: [] } } },
+  ]);
+});
+
 test("one reply at a time, saved with its question and its state", async () => {
   const { db } = twiggy;
   const userId = await newUserId();
