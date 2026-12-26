@@ -169,7 +169,7 @@ One reply is written at a time. The chat is taken for 70 seconds, longer than th
 
 If all of them fail, or no key is set, code answers the rest too (`packages/agent/src/without-model.ts`). It shows the closest dishes, or asks. All 60 evaluation tasks pass this way. What is lost is understanding of unusual sentences.
 
-The same code answers after 400 chat messages a day from one address, or 2,000 a day for everyone. So one visitor cannot switch Genie off for the others.
+The same code answers after 1,500 chat messages a day from one address, or 6,000 a day for everyone. So one visitor cannot switch Genie off for the others.
 
 ## Reading and live tracking
 

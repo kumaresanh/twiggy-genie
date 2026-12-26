@@ -19,12 +19,13 @@ const chatInput = z.strictObject({
 
 const PER_USER = { limit: 15, windowMs: 60_000 };
 /**
- * AI replies in a day. They protect the AI budget if someone scripts many accounts. Above them
- * Genie goes on with its plain search, so nobody can switch it off for others.
+ * Messages in a day that may use a model. About 1 in 16 needs one. The limits protect the AI budget
+ * if someone scripts many accounts. Above them code answers alone, so nobody can switch Genie off
+ * for others.
  */
 const DAY_MS = 24 * 60 * 60 * 1_000;
-const AI_PER_ADDRESS = { limit: 400, windowMs: DAY_MS };
-const AI_FOR_EVERYONE = { limit: 2_000, windowMs: DAY_MS };
+const AI_PER_ADDRESS = { limit: 1_500, windowMs: DAY_MS };
+const AI_FOR_EVERYONE = { limit: 6_000, windowMs: DAY_MS };
 
 // Genie can place and cancel orders through its signed-in connection.
 const chat = { requiresOrdering: true };
