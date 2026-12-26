@@ -19,7 +19,7 @@ import {
   verificationNotes,
 } from "../profiles/customer.ts";
 import { presentDish, presentRestaurant } from "./present.ts";
-import { namedBranch, searchTerms, wordsOf } from "./query.ts";
+import { dishTerms, namedBranch, searchTerms, wordsOf } from "./query.ts";
 
 const DISHES_PER_RESTAURANT = 3;
 const MOST_REASONS = 3;
@@ -79,7 +79,7 @@ function matcher(
   if (food.length > 1 && literal.every((word) => name.has(word))) return () => food;
   const place = name.intersection(new Set(literal)).union(new Set(wordsOf(restaurant.cuisine)));
   return (dish: Dish) => {
-    const own = new Set(wordsOf(dish.name));
+    const own = new Set(dishTerms(dish.name));
     return food.filter((word) => own.has(word) || (!dishWords.has(word) && place.has(word)));
   };
 }
@@ -146,7 +146,7 @@ export async function searchRestaurants(
     if (!isInReach(restaurant, customer)) continue;
     const matchesBranch = !branch || restaurant.name.toLowerCase() === branch.toLowerCase();
     if (matchesBranch) branchFound = true;
-    const isRatedWell = restaurant.rating >= (input.min_rating ?? 0);
+    const isRatedWell = (one: { rating: number }) => one.rating >= (input.min_rating ?? 0);
     const cuisineWords = new Set(wordsOf(restaurant.cuisine));
     const matchesPlace = matchesBranch && cuisine.every((word) => cuisineWords.has(word));
     const wordsFor = matcher(terms, restaurant, dishWords);
@@ -155,7 +155,7 @@ export async function searchRestaurants(
     for (const item of dishesByRestaurant.get(restaurant.id) ?? []) {
       const words = wordsFor(item);
       for (const word of words) offered.add(word);
-      if (!isRatedWell) continue;
+      if (!isRatedWell(restaurant) || !isRatedWell(item)) continue;
       const isExact = matchesPlace && words.length === wordCount;
       if (!restaurant.is_open) {
         isClosedMatch ||= isExact && (!!branch || cuisine.length + wordCount > 0);
@@ -237,5 +237,8 @@ function isInReach(
   restaurant: Restaurant,
   customer: Awaited<ReturnType<typeof catalogCustomer>>,
 ): boolean {
-  return restaurant.city === customer.city && isDeliverable(restaurant, customer.location);
+  const { city, location, group } = customer;
+  // Friends in a group order share one restaurant.
+  if (group && group.restaurantId !== restaurant.id) return false;
+  return restaurant.city === city && isDeliverable(restaurant, location);
 }

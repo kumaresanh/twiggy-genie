@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DIETS } from "../dietary/diet.ts";
 import { DomainError } from "../errors.ts";
 import { MAX_QUANTITY } from "../ordering/pricing.ts";
+import { personName } from "../security/untrusted-text.ts";
 
 /** Request shapes shared by the REST API and the MCP tools. */
 
@@ -65,7 +66,7 @@ export const searchInput = z.object({
   max_price: positive.describe("Highest price of one dish, in rupees"),
   min_rating: z
     .preprocess(digits, z.number().min(0).max(5).optional())
-    .describe("Lowest restaurant rating"),
+    .describe("Lowest rating, of the restaurant and of the dish"),
   max_eta_minutes: eta,
   ...spice,
   sort: optional(z.enum(["cheapest", "fastest", "top_rated"])).describe("What comes first"),
@@ -112,6 +113,11 @@ export const placeOrderInput = z.object({
   confirmation_id: z.string().describe("Id from preview_order, used after the user says yes"),
 });
 
+export const joinGroupInput = z.object({
+  name: z.string().transform(personName).pipe(z.string().min(1)),
+  replace_cart: z.boolean().default(false),
+});
+
 export const noInput = z.object({});
 
 export const orderInput = z.object({ order_id: z.string().describe("Id from place_order") });
@@ -120,6 +126,7 @@ export type SearchInput = z.infer<typeof searchInput>;
 export type AddToCartInput = z.infer<typeof addToCartInput>;
 export type UpdateCartItemInput = z.infer<typeof updateCartItemInput>;
 export type PreviewInput = z.infer<typeof previewInput>;
+export type JoinGroupInput = z.infer<typeof joinGroupInput>;
 export type WantedLimits = Pick<
   AddToCartInput,
   "max_total" | "max_eta_minutes" | "min_spice" | "max_spice"

@@ -1,6 +1,7 @@
 import type { GenieMessage } from "@twiggy/agent/messages";
-import { Mic, Square, Volume2, VolumeX } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { languageOf } from "@twiggy/core";
+import { Mic, SendHorizontal, Square, Volume2, VolumeX } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import {
   microphoneOf,
   microphoneProblem,
@@ -22,7 +23,11 @@ interface Props {
 }
 
 /** Turns speech into the message box while the person talks. */
-function useMicrophone({ last, input, setInput, send, setListening }: Props, language: string) {
+function useMicrophone(
+  { last, input, setInput, send, setListening }: Props,
+  language: string,
+  spoke: RefObject<boolean>,
+) {
   const active = useRef<Recognition | null>(null);
   const [problem, setProblem] = useState("");
   useEffect(() => () => active.current?.abort(), []);
@@ -31,7 +36,7 @@ function useMicrophone({ last, input, setInput, send, setListening }: Props, lan
   const Microphone = microphoneOf(window);
   function start() {
     if (!Microphone) return;
-    speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
     setProblem("");
     const microphone = new Microphone();
     let spoken = "";
@@ -52,6 +57,7 @@ function useMicrophone({ last, input, setInput, send, setListening }: Props, lan
     microphone.onend = () => {
       if (active.current !== microphone) return;
       finish();
+      spoke.current = spoken.trim() !== "";
       const turn = voiceTurn(input, spoken, last);
       if (turn.send) send(turn.text);
     };
@@ -62,20 +68,23 @@ function useMicrophone({ last, input, setInput, send, setListening }: Props, lan
   return { canListen: !!Microphone, start, stop: () => active.current?.stop(), problem };
 }
 
-/** Reads each new reply aloud while it is switched on. */
-function useSpeaker({ last, ready, listening }: Props, language: string) {
+/** Who speaks to Genie hears the reply. The switch reads every reply aloud. */
+function useSpeaker({ last, ready, listening }: Props, spoke: RefObject<boolean>) {
   const [isOn, setOn] = useState(false);
   const read = useRef(last?.id);
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
   useEffect(() => {
     if (!ready || last?.role !== "assistant" || last.id === read.current) return;
     read.current = last.id;
-    if (!isOn || listening) return;
-    const answer = new SpeechSynthesisUtterance(spokenAnswer(last));
-    answer.lang = language;
+    const wantsSound = isOn || spoke.current;
+    spoke.current = false;
+    if (!wantsSound || listening || !window.speechSynthesis) return;
+    const text = spokenAnswer(last);
+    const answer = new SpeechSynthesisUtterance(text);
+    answer.lang = languageOf(text) === "hindi" ? "hi-IN" : "en-IN";
     speechSynthesis.cancel();
     speechSynthesis.speak(answer);
-  }, [ready, last, isOn, listening, language]);
+  }, [ready, last, isOn, listening, spoke]);
   function toggle() {
     speechSynthesis.cancel();
     setOn(!isOn);
@@ -86,8 +95,10 @@ function useSpeaker({ last, ready, listening }: Props, language: string) {
 export function Composer(props: Props) {
   const { last, input, setInput, send, busy, listening } = props;
   const [language, setLanguage] = useState(() => localStorage.getItem("voice") ?? "en-IN");
-  const microphone = useMicrophone(props, language);
-  const speaker = useSpeaker(props, language);
+  /** The message that waits for its reply came from the microphone. */
+  const spoke = useRef(false);
+  const microphone = useMicrophone(props, language, spoke);
+  const speaker = useSpeaker(props, spoke);
   const mustPress = !voiceTurn("", "yes", last).send;
   return (
     <>
@@ -118,8 +129,13 @@ export function Composer(props: Props) {
             {listening ? <Square /> : <Mic />}
           </button>
         )}
-        <button className="btn" type="submit" disabled={busy || listening || !input.trim()}>
-          Send
+        <button
+          className="btn"
+          type="submit"
+          aria-label="Send"
+          disabled={busy || listening || !input.trim()}
+        >
+          <SendHorizontal />
         </button>
       </form>
       <div className="row mt-2 flex-wrap">
@@ -129,7 +145,7 @@ export function Composer(props: Props) {
               ? "Listening…"
               : mustPress && microphone.canListen
                 ? "Check your order. Spoken words wait here until you press Send."
-                : "Check your order before you say yes.")}
+                : "")}
         </p>
         {(microphone.canListen || speaker.canSpeak) && (
           <div className="chips">

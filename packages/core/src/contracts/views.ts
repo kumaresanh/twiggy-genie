@@ -77,9 +77,19 @@ const orderLine = z.object({
   line_total: z.number(),
 });
 
+const groupMember = z.object({ name: z.string(), items: z.array(orderLine), total: z.number() });
+const groupRole = z.enum(["host", "friend"]);
+
 export const cartView = z.object({
   restaurant: z.object({ restaurant_id: z.string(), name: z.string() }).nullable(),
-  items: z.array(orderLine),
+  items: z.array(orderLine).describe("The user's own dishes"),
+  friends: z
+    .array(groupMember)
+    .describe("Group order: what friends added. The total includes it, and only they change it"),
+  group: z
+    .object({ group_id: z.string(), role: groupRole, host: z.string() })
+    .nullable()
+    .describe("Set in a group order. Only the host places it"),
   total: z.number(),
   eta_minutes: z.number().nullable(),
   address: z.string(),
@@ -104,6 +114,9 @@ export const orderView = z.object({
   restaurant: z.object({ restaurant_id: z.string(), name: z.string() }),
   items: z.array(orderLine),
   total: z.number(),
+  split: z
+    .array(z.object({ name: z.string(), total: z.number() }))
+    .describe("Group order: who pays what. Empty for an order of one person"),
   address: z.string(),
   eta_minutes: z.number().describe("Promised when the order was placed"),
   minutes_left: z.number().describe("Until delivery, from now. 0 when delivered or cancelled"),
@@ -131,9 +144,27 @@ export const placeOrderView = z.object({
 
 export const pastOrdersView = z.object({ orders: z.array(orderView) });
 
+export const shareView = z.object({
+  group_id: z.string(),
+  link: z.string().describe("Give this to the friends. Who has it can join"),
+  next_step: z.string(),
+});
+
+/** What the page behind the link shows. Someone who has not joined sees only whose order it is. */
+export interface GroupView {
+  host: string;
+  role: z.infer<typeof groupRole> | "visitor";
+  restaurant: CartView["restaurant"];
+  people: (z.infer<typeof groupMember> & { is_you: boolean })[];
+  total: number;
+  /** Set when the host has placed the order. */
+  order: Pick<OrderView, "status" | "minutes_left"> | null;
+}
+
 export type SearchView = z.infer<typeof searchView>;
 export type MenuView = z.infer<typeof menuView>;
 export type CartView = z.infer<typeof cartView>;
 export type PreviewView = z.infer<typeof previewView>;
 export type OrderView = z.infer<typeof orderView>;
+export type ShareView = z.infer<typeof shareView>;
 export type PlaceOrderView = z.infer<typeof placeOrderView>;

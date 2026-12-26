@@ -1,4 +1,4 @@
-import type { CartView } from "@twiggy/core";
+import { type CartView, languageOf } from "@twiggy/core";
 import { asksForAdvice, bestOf } from "../policy/advice.ts";
 import { toTake } from "../policy/offer.ts";
 import * as replies from "../prompts/replies.ts";
@@ -15,7 +15,7 @@ export async function advise(work: Work, cart: CartView): Promise<boolean> {
   const best = bestOf(dishes);
   if (!best) return false;
 
-  const language = replies.languageOf(text);
+  const language = languageOf(text);
   const facts = dishes.map((dish) => replies.chosen(dish, language));
   write(writer, facts.join("\n"));
   if (dishes.length > 1) write(writer, replies.myPick(best, language));

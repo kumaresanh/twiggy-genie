@@ -1,4 +1,5 @@
 import type { GenieMessage } from "@twiggy/agent/messages";
+import { languageOf } from "@twiggy/core";
 import { textOf } from "./trace.ts";
 
 /** Speech in and out, only with what the browser has. No recording reaches Twiggy. */
@@ -17,10 +18,14 @@ export function voiceTurn(typed: string, spoken: string, last: GenieMessage | un
 }
 
 /** Genie's own sentences, without the steps, and with amounts the way people say them. */
-export const spokenAnswer = (message: GenieMessage) =>
-  textOf(message)
-    .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, "$1 rupees")
+export function spokenAnswer(message: GenieMessage) {
+  const text = textOf(message);
+  const rupees = languageOf(text) === "hindi" ? "रुपये" : "rupees";
+  return text
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/₹\s*(\d+(?:,\d+)*(?:\.\d+)?)/g, `$1 ${rupees}`)
     .replaceAll(" × ", " ");
+}
 
 /** The part of the browser's speech recognition that Twiggy uses. */
 export interface Recognition {

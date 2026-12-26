@@ -6,6 +6,7 @@ import { latestConversation, openConversation, saveReply } from "@/server/conver
 import { problem, readBody, userRoute } from "@/server/http";
 import { addressOf, withinLimit } from "@/server/rate-limit";
 import { services } from "@/server/services";
+import { weatherIn } from "@/server/weather";
 
 export const maxDuration = 60;
 
@@ -48,6 +49,7 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
   }
   const { lease, state, history } = conversation;
 
+  const weather = await weatherIn(city);
   const mayUseAi =
     (await withinLimit(db, `ai:${addressOf(request)}`, AI_PER_ADDRESS)) &&
     (await withinLimit(db, "ai", AI_FOR_EVERYONE));
@@ -64,6 +66,7 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
       history,
       text,
       customer: { city, diet, allergens, budget },
+      weather,
       fetch: mcp.fetchAs(userId),
       onReply: (reply) => {
         const save = () => saveReply(db, { id, lease }, asked, reply);

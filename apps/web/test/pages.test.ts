@@ -150,6 +150,8 @@ const cart: CartView = {
   eta_minutes: 20,
   address: "1 Hill Road",
   budget: null,
+  friends: [],
+  group: null,
   notes: [],
 };
 
@@ -173,6 +175,7 @@ function eventStream() {
       order_id: "ord_1",
       status,
       timeline: [],
+      split: [],
       placed_at: new Date(0).toISOString(),
     };
     source.onmessage?.({ data: JSON.stringify(order) });
@@ -527,16 +530,9 @@ test("voice works under both browser names and explains a refused microphone", (
   expect(microphoneProblem("no-speech")).toContain("Try again");
 });
 
-test.each([
-  ["23:29", "dessert"],
-  ["23:30", "breakfast"],
-  ["05:30", "lunch"],
-  ["10:30", "dinner"],
-  ["15:30", "dessert"],
-])("the first example fits the hour in India at %s UTC", (time, meal) => {
-  const [first, ...others] = examples(new Date(`2026-12-24T${time}:00Z`));
-  expect(first).toContain(meal);
-  expect(others).toContain("Kam teekha noodles");
+test("the examples follow the time of day and the weather", () => {
+  expect(examples({ meal: "breakfast", mood: null })).toContain("Idli Sambar");
+  expect(examples({ meal: "dinner", mood: "rainy" })).toContain("Pav Bhaji");
 });
 
 test.each(CLIENTS)("%s gets the address and the token, and the token is in no URL", (client) => {

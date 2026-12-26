@@ -36,6 +36,13 @@
       "when": 1798058030577,
       "tag": "0004_token_order_permission",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798273947226,
+      "tag": "0005_group_orders",
+      "breakpoints": true
     }
   ]
 }

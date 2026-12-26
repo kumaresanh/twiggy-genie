@@ -1,13 +1,13 @@
 import { type Dish, type Restaurant, sanitiseName, sanitiseUntrustedText } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
-import { wordsOf } from "./query.ts";
+import { dishTerms } from "./query.ts";
 
 const MAX_AGE_MS = 60_000;
 
 export interface Catalog {
   restaurants: Map<string, Restaurant & { descriptionFiltered: boolean }>;
   dishesByRestaurant: Map<string, Dish[]>;
-  /** Every word used in a dish name. */
+  /** Every word that finds a dish. */
   dishWords: Set<string>;
 }
 
@@ -55,7 +55,7 @@ export class CatalogCache {
         dishes.map((dish) => ({ ...dish, name: sanitiseName(dish.name) })),
         (dish) => dish.restaurant_id,
       ),
-      dishWords: new Set(dishes.flatMap((dish) => wordsOf(dish.name))),
+      dishWords: new Set(dishes.flatMap((dish) => dishTerms(dish.name))),
     };
   }
 }

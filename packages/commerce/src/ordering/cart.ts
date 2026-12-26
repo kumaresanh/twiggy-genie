@@ -22,6 +22,9 @@ import {
 import { loadOrder } from "./orders.ts";
 import { assertOrderable, assertWanted } from "./rules.ts";
 
+/** People read this too, so it names no id. */
+const NOT_IN_CART = "That dish is not in the cart.";
+
 const { cartItems, dishes, restaurants } = schema;
 
 /** Replace the cart atomically. A single blocked dish leaves the original cart intact. */
@@ -32,21 +35,21 @@ export function orderAgain(
   replace: boolean,
 ) {
   return db.transaction(async (tx) => {
+    const cart = await lockCart(tx, userId);
     const customer = await loadCustomer(tx, userId);
     const order = await loadOrder(tx, userId, orderId, now());
-    const cart = await lockCart(tx, userId);
     if (cart.restaurant && !replace)
       throw new DomainError(
         "CART_RESTAURANT_CONFLICT",
         `Replace your current cart from ${cart.restaurant.name} with this order?`,
       );
-    await emptyCart(tx, cart.id);
+    await emptyCart(tx, cart);
     for (const item of order.items) {
       const { dish, restaurant } = await loadDish(tx, item.dish_id);
-      assertOrderable(dish, restaurant, customer.location, restrictionsFor(customer));
+      assertOrderable(dish, restaurant, customer, restrictionsFor(customer));
       await saveQuantity(tx, cart.id, dish.id, item.quantity);
     }
-    await markCartChanged(tx, cart.id, order.restaurant.restaurant_id);
+    await markCartChanged(tx, cart, order.restaurant.restaurant_id);
     return presentCart(await readCart(tx, userId), customer);
   });
 }
@@ -86,6 +89,7 @@ export function addToCart(
   input: AddToCartInput,
 ): Promise<CartView> {
   return db.transaction(async (tx) => {
+    let cart = await lockCart(tx, userId);
     const customer = await loadCustomer(tx, userId);
     const { dish, restaurant } = await loadDish(tx, input.dish_id);
     if (input.restaurant_id !== undefined && input.restaurant_id !== restaurant.id) {
@@ -95,13 +99,12 @@ export function addToCart(
       );
     }
     const restrictions = restrictionsFor(customer, input);
-    assertOrderable(dish, restaurant, customer.location, restrictions);
+    assertOrderable(dish, restaurant, customer, restrictions);
 
-    let cart = await lockCart(tx, userId);
     const { replaces_dish_id: replaced } = input;
     if (replaced !== undefined) {
       if (quantityIn(cart, replaced) === 0) {
-        throw new DomainError("DISH_NOT_FOUND", `${replaced} is not in the cart.`);
+        throw new DomainError("DISH_NOT_FOUND", NOT_IN_CART);
       }
       await removeLine(tx, cart.id, replaced);
       cart = { ...cart, lines: cart.lines.filter((line) => line.dish.id !== replaced) };
@@ -113,11 +116,11 @@ export function addToCart(
           `The cart already has dishes from ${cart.restaurant.name}. One order can only come from one restaurant.`,
         );
       }
-      await emptyCart(tx, cart.id);
+      await emptyCart(tx, cart);
       cart = { ...cart, lines: [] };
     }
     await saveQuantity(tx, cart.id, dish.id, quantityIn(cart, dish.id) + input.quantity);
-    await markCartChanged(tx, cart.id, restaurant.id);
+    await markCartChanged(tx, cart, restaurant.id);
     const changed = await readCart(tx, userId);
     // Checked last, on the real result. A refusal undoes the whole transaction.
     assertWanted(dish, { total: totalOf(changed), etaMinutes: etaOf(changed, customer) }, input);
@@ -131,26 +134,26 @@ export function updateCartItem(
   { dish_id, quantity, ...limits }: UpdateCartItemInput,
 ): Promise<CartView> {
   return db.transaction(async (tx) => {
-    const customer = await loadCustomer(tx, userId);
     const cart = await lockCart(tx, userId);
+    const customer = await loadCustomer(tx, userId);
     const line = cart.lines.find(({ dish }) => dish.id === dish_id);
     if (!line || !cart.restaurant) {
-      throw new DomainError("DISH_NOT_FOUND", `${dish_id} is not in the cart.`);
+      throw new DomainError("DISH_NOT_FOUND", NOT_IN_CART);
     }
     if (quantity > 0) {
       await saveQuantity(tx, cart.id, dish_id, quantity);
-      await markCartChanged(tx, cart.id, cart.restaurant.id);
+      await markCartChanged(tx, cart, cart.restaurant.id);
     } else if (cart.lines.length === 1) {
-      await emptyCart(tx, cart.id);
+      await emptyCart(tx, cart);
     } else {
       await removeLine(tx, cart.id, dish_id);
-      await markCartChanged(tx, cart.id, cart.restaurant.id);
+      await markCartChanged(tx, cart, cart.restaurant.id);
     }
     const changed = await readCart(tx, userId);
     // Less food is always allowed. More of it is checked like a new dish.
     if (quantity > line.quantity) {
       const restrictions = restrictionsFor(customer, limits);
-      assertOrderable(line.dish, cart.restaurant, customer.location, restrictions);
+      assertOrderable(line.dish, cart.restaurant, customer, restrictions);
       const after = { total: totalOf(changed), etaMinutes: etaOf(changed, customer) };
       assertWanted(line.dish, after, limits);
     }

@@ -1,6 +1,6 @@
+import type { Language } from "@twiggy/core";
 import { CITIES } from "@twiggy/core";
 import type { Topic } from "../policy/topics.ts";
-import type { Language } from "./replies.ts";
 
 /** Genie's answers about itself and Twiggy. Each says only what is true of this product. */
 export const TALK: Record<Topic, Record<Language, string>> = {

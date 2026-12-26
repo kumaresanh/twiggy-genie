@@ -1,4 +1,4 @@
-import { isSmallTalk, wordsIn } from "@twiggy/core";
+import { isSmallTalk, languageOf, wordsIn } from "@twiggy/core";
 import type { OpenQuestion } from "../memory/state.ts";
 import type { Talk, Topic } from "../policy/topics.ts";
 import * as replies from "../prompts/replies.ts";
@@ -23,7 +23,7 @@ export async function talk(
   { open, isDone }: { open: OpenQuestion | null; isDone: boolean },
 ): Promise<void> {
   const { text, state, writer } = work;
-  const language = replies.languageOf(text);
+  const language = languageOf(text);
   if (topic !== work.talkedAbout) write(writer, TALK[topic][language]);
   if (!isDone || topic === "crisis") return;
   if (open?.about === "allergy") {

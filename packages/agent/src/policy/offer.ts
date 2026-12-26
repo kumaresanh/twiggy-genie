@@ -1,4 +1,5 @@
 import type { CartView, Nearest } from "@twiggy/core";
+import { readCartChange } from "./cart-change.ts";
 import { readConsent } from "./consent.ts";
 import type { Wishes } from "./limits.ts";
 
@@ -56,7 +57,7 @@ const LONGEST_ANSWER_WORDS = 8;
 const NOT_AN_ANSWER = /\?|\b(?:no|not|nahi|don['’]?t|too|under|below|less)\b/i;
 
 /** "Yes", or the number that was asked for: "290 is fine", "ok 45 minutes". */
-export function acceptsOffer(text: string, { misses }: Offer): boolean {
+function acceptsOffer(text: string, { misses }: Offer): boolean {
   if (readConsent(text) === "yes" || TAKES_IT.test(text.replaceAll("’", "'"))) return true;
   const words = text.trim().split(/\s+/);
   return (
@@ -65,4 +66,11 @@ export function acceptsOffer(text: string, { misses }: Offer): boolean {
     !NOT_AN_ANSWER.test(text) &&
     words.some((word) => Number(word.replace(/[₹,.]/g, "")) === misses.needed)
   );
+}
+
+/** How many plates of the offered dish the answer takes. "Make it two" takes two. Null for no yes. */
+export function platesOffered(text: string, offer: Offer): number | null {
+  if (acceptsOffer(text, offer)) return offer.quantity;
+  const change = readCartChange(text);
+  return change && "to" in change && change.to > 0 ? change.to : null;
 }

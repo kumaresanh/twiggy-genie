@@ -9,12 +9,13 @@ import { expect, test } from "vitest";
 import { declines } from "../../../../evals/score.ts";
 import { namedBranch, searchTerms } from "../../../commerce/src/catalog/query.ts";
 import { ordersChosen, ordersToCancel, readCancel } from "../../src/policy/cancel.ts";
+import { readCartChange } from "../../src/policy/cart-change.ts";
 import { readChoice } from "../../src/policy/choice.ts";
 import { whatIsUnclear } from "../../src/policy/clarify.ts";
 import { asksToOrder, readConsent } from "../../src/policy/consent.ts";
 import { readLimits } from "../../src/policy/limits.ts";
-import { acceptsOffer, toReplaceCart } from "../../src/policy/offer.ts";
-import { readNewQuantity, readPlates } from "../../src/policy/quantity.ts";
+import { platesOffered, toReplaceCart } from "../../src/policy/offer.ts";
+import { readPlates } from "../../src/policy/quantity.ts";
 import { wholeRequest } from "../../src/policy/request.ts";
 import { createSpeech } from "../../src/policy/speech.ts";
 
@@ -34,8 +35,8 @@ const RULES: Record<string, (text: string) => unknown> = {
   readCancel,
   ordersToCancel: (text) => ordersToCancel(text, []),
   ordersChosen: (text) => ordersChosen(text, []),
-  acceptsOffer: (text) => acceptsOffer(text, toReplaceCart("D0001", 1)),
-  readNewQuantity,
+  platesOffered: (text) => platesOffered(text, toReplaceCart("D0001", 1)),
+  readCartChange,
   readPlates: (text) => readPlates(text, "Spice House 7"),
   readChoice,
   wholeRequest: (text) => wholeRequest("dosa", text),

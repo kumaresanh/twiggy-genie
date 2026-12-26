@@ -1,4 +1,5 @@
 import type { CartView, MenuView, OrderView, SearchView } from "@twiggy/core";
+import type { Change } from "../policy/cart-change.ts";
 import type { Avoid, Wishes } from "../policy/limits.ts";
 import type { Offer } from "../policy/offer.ts";
 
@@ -25,6 +26,8 @@ export type OpenQuestion =
   /** "Which order should I cancel?" */
   | { about: "cancel"; order_ids: string[] }
   | { about: "offer"; offer: Offer }
+  /** "Which one should I remove?" */
+  | { about: "line"; change: Change }
   | { about: "allergy" };
 
 /** What a conversation remembers between messages, besides the messages. Stored as JSON. */

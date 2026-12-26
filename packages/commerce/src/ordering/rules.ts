@@ -1,5 +1,4 @@
 import {
-  type Coordinates,
   type Dish,
   DomainError,
   isDeliverable,
@@ -8,15 +7,24 @@ import {
   restrictionProblem,
   type WantedLimits,
 } from "@twiggy/core";
+import type { Customer } from "../profiles/customer.ts";
+
+type Destination = Pick<Customer, "location" | "group">;
 
 export function restaurantProblem(
-  restaurant: Pick<Restaurant, "name" | "is_open" | "lat" | "lng">,
-  address: Coordinates,
+  restaurant: Pick<Restaurant, "id" | "name" | "is_open" | "lat" | "lng">,
+  { location, group }: Destination,
 ): DomainError | null {
+  if (group && group.restaurantId !== restaurant.id) {
+    return new DomainError(
+      "GROUP_ORDER",
+      `You are in ${group.host}’s group order, so your dishes come from the restaurant ${group.host} chose. Leave the group to order from ${restaurant.name}.`,
+    );
+  }
   if (!restaurant.is_open) {
     return new DomainError("RESTAURANT_CLOSED", `${restaurant.name} is closed right now.`);
   }
-  if (!isDeliverable(restaurant, address)) {
+  if (!isDeliverable(restaurant, location)) {
     return new DomainError(
       "OUT_OF_DELIVERY_AREA",
       `${restaurant.name} is too far away to deliver.`,
@@ -29,10 +37,11 @@ export function restaurantProblem(
 export function assertOrderable(
   dish: Dish,
   restaurant: Restaurant,
-  address: Coordinates,
+  destination: Destination,
   restrictions: Restrictions,
 ): void {
-  const problem = restaurantProblem(restaurant, address) ?? restrictionProblem(dish, restrictions);
+  const problem =
+    restaurantProblem(restaurant, destination) ?? restrictionProblem(dish, restrictions);
   if (problem) throw problem;
 }
 

@@ -14,13 +14,14 @@ import { searchRestaurants } from "./catalog/search.ts";
 import type { Context } from "./context.ts";
 import { addToCart, orderAgain, updateCartItem, viewCart } from "./ordering/cart.ts";
 import { placeOrder, previewOrder } from "./ordering/checkout.ts";
+import { joinGroup, leaveGroup, shareCart, viewGroup } from "./ordering/group.ts";
 import { cancelOrder, listOrders, trackOrder } from "./ordering/orders.ts";
-import { loadCustomer } from "./profiles/customer.ts";
+import { loadProfile } from "./profiles/customer.ts";
 import { saveProfile } from "./profiles/service.ts";
 
 /** Everything Twiggy can do. REST routes and MCP tools both call this and nothing deeper. */
-export function createCommerce(db: Database, now: () => Date = () => new Date()) {
-  const context: Context = { db, catalog: new CatalogCache(db), now };
+export function createCommerce(db: Database, now: () => Date = () => new Date(), site = "") {
+  const context: Context = { db, catalog: new CatalogCache(db), now, site };
   const bind =
     <A extends unknown[], R>(useCase: (context: Context, ...args: A) => R) =>
     (...args: A) =>
@@ -39,7 +40,11 @@ export function createCommerce(db: Database, now: () => Date = () => new Date())
     trackOrder: bind(trackOrder),
     listOrders: bind(listOrders),
     cancelOrder: bind(cancelOrder),
-    getProfile: bind(({ db }, userId: string) => loadCustomer(db, userId)),
+    shareCart: bind(shareCart),
+    viewGroup: bind(viewGroup),
+    joinGroup: bind(joinGroup),
+    leaveGroup: bind(leaveGroup),
+    getProfile: bind(({ db }, userId: string) => loadProfile(db, userId)),
     saveProfile: bind(({ db }, userId: string, input: Parameters<typeof saveProfile>[2]) =>
       saveProfile(db, userId, input),
     ),

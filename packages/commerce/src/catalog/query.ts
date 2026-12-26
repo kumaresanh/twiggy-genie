@@ -2,10 +2,11 @@ import { isSmallTalk } from "@twiggy/core";
 
 /** Words about a meal that say nothing about which dish. */
 const ANY_MEAL = new Set(
-  "food foods dish dishes meal meals lunch dinner breakfast snack snacks light halka halke halki".split(
-    " ",
-  ),
+  "food foods dish dishes meal meals lunch dinner breakfast snack snacks".split(" "),
 );
+
+/** No menu says which dishes are light, so this list is ours. */
+const LIGHT = new Set("idli upma khichdi salad sprout bowl".split(" "));
 
 /** Common Hindi words and spellings, mapped to the words used in the menu. */
 const SAME_AS = new Map([
@@ -23,6 +24,9 @@ const SAME_AS = new Map([
   ["gosht", "mutton"],
   ["meetha", "dessert"],
   ["mithai", "dessert"],
+  ["halka", "light"],
+  ["halke", "light"],
+  ["halki", "light"],
   ["sweet", "dessert"],
 ]);
 
@@ -31,6 +35,12 @@ const tokens = (text: string) => text.match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const singular = (word: string) => (word.length > 3 ? word.replace(/(?<=[^s])s$/, "") : word);
 
 export const wordsOf = (text: string) => tokens(text.toLowerCase()).map(singular);
+
+/** The words that find a dish: those in its name, and "light" where it fits. */
+export function dishTerms(name: string): string[] {
+  const words = wordsOf(name);
+  return words.some((word) => LIGHT.has(word)) ? [...words, "light"] : words;
+}
 
 /** Restaurant names use literal words. Only food searches expand synonyms. */
 export function searchTerms(query: string) {

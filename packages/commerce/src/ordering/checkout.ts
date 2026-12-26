@@ -11,32 +11,53 @@ import {
   type PreviewView,
   type Restaurant,
   type Restrictions,
+  rupees,
   sameOrderTerms,
   type TighterRestrictions,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull, or } from "drizzle-orm";
 import type { Context } from "../context.ts";
-import { type Customer, loadCustomer, restrictionsFor } from "../profiles/customer.ts";
-import { type Cart, emptyCart, etaOf, lockCart, presentCart, totalOf } from "./cart-store.ts";
+import { type Customer, hostName, loadCustomer, restrictionsFor } from "../profiles/customer.ts";
+import {
+  allLines,
+  type Cart,
+  clearCarts,
+  costOf,
+  etaOf,
+  lockCart,
+  presentCart,
+  totalOf,
+} from "./cart-store.ts";
 import { loadOrder, reasonsFor } from "./orders.ts";
 import { assertOrderable, assertTotal } from "./rules.ts";
 
-const { orderConfirmations, orderItems, orders } = schema;
+const { carts, orderConfirmations, orderItems, orderShares, orders, user } = schema;
 
 const newId = (prefix: string) => `${prefix}_${randomBytes(16).toString("base64url")}`;
 
-/** Checks every line again, because menus and profiles can change after a dish was added. */
+/** Only the host of a group order gets past this. Checks every line again, because menus and profiles can change after a dish was added. */
 function assertCartOrderable(
   cart: Cart,
   customer: Customer,
   restrictions: Restrictions,
 ): asserts cart is Cart & { restaurant: Restaurant } {
-  if (!cart.restaurant || cart.lines.length === 0) {
+  const { restaurant, lines, friends } = cart;
+  if (!restaurant || lines.length === 0) {
     throw new DomainError("CART_EMPTY", "The cart is empty.");
   }
-  for (const { dish } of cart.lines) {
-    assertOrderable(dish, cart.restaurant, customer.location, restrictions);
+  if (customer.group) {
+    const { host } = customer.group;
+    throw new DomainError(
+      "GROUP_ORDER",
+      `Your dishes are in ${host}’s group order, and ${host} places it. Your part is ${rupees(totalOf(cart))}.`,
+    );
+  }
+  for (const { dish } of lines) assertOrderable(dish, restaurant, customer, restrictions);
+  // Friends eat their own dishes, so their own profiles count.
+  for (const friend of friends) {
+    const theirs = restrictionsFor(friend);
+    for (const { dish } of friend.lines) assertOrderable(dish, restaurant, customer, theirs);
   }
 }
 
@@ -174,9 +195,10 @@ export function placeOrder(
       address: terms.address,
       etaMinutes: etaOf(cart, customer) ?? 0,
       placedAt: time,
+      shareId: cart.shareId,
     });
     await tx.insert(orderItems).values(
-      cart.lines.map(({ dish, quantity }) => ({
+      allLines(cart).map(({ dish, quantity }) => ({
         orderId,
         dishId: dish.id,
         name: dish.name,
@@ -184,7 +206,19 @@ export function placeOrder(
         quantity,
       })),
     );
-    await emptyCart(tx, cart.id);
+    if (cart.friends.length > 0) {
+      const [me] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId));
+      const host = { userId, name: hostName(me?.name ?? ""), lines: cart.lines };
+      await tx.insert(orderShares).values(
+        [host, ...cart.friends].map((person) => ({
+          orderId,
+          userId: person.userId,
+          name: person.name,
+          total: costOf(person.lines),
+        })),
+      );
+    }
+    await clearCarts(tx, or(eq(carts.id, cart.id), eq(carts.hostCartId, cart.id)));
     const order = await loadOrder(tx, userId, orderId, time);
     return {
       outcome: "placed",

@@ -1,6 +1,13 @@
 import { hindiToLatin, isSmallTalk, wordsIn } from "@twiggy/core";
 import type { KnownDish } from "../memory/state.ts";
 
+/** "What should I eat?" wants an idea. What it may be about is read by `readMoment`. */
+export const ASKS_FOR_IDEA =
+  /\bwhat\s+(?:should|can|shall|do)\s+(?:i|we)\s+(?:eat|have|order|get)\b|\bwhat(?:['’]?s|\s+is)\s+good\b|\b(?:suggest|recommend)\b|\bsurprise\s+me\b|\b(?:you|u)\s+(?:choose|decide|pick)\b|\byour\s+choice\b|\bkya\s+kha(?:u|un|oon|ye|na\s+chahiye)\b|\baap\s+(?:batao|hi\s+choose)\b/i;
+/** These leave the choice to Genie. The others want to hear the idea first. */
+export const WANTS_IT_NOW =
+  /\b(?:surprise\s+me|(?:you|u)\s+(?:choose|decide|pick)|your\s+choice|order|get|bring|mangwa\w*|manga\w*|khila\w*)\b/i;
+
 const ASKS =
   /\bwh(?:ich|at)\b.*\b(?:pick|choose|recommend|suggest|prefer|better|best|should\s+i)\b|\b(?:kaun|kon)\s?s[aei]\b|\bcompare\b/i;
 const WORDS = new Set(

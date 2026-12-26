@@ -52,9 +52,11 @@ export function itemsLine(items: CartView["items"]): string {
     .join("; ");
 }
 
-export function cartSummary({ restaurant, items, total, eta_minutes, notes }: CartView): string {
+export function cartSummary(cart: CartView): string {
+  const { restaurant, items, friends, total, eta_minutes, notes } = cart;
   if (!restaurant || items.length === 0) return "empty";
-  const lines = `from ${restaurant.restaurant_id} ${restaurant.name}: ${itemsLine(items)}`;
+  const theirs = friends.map((one) => `; their friend ${one.name}: ${itemsLine(one.items)}`);
+  const lines = `from ${restaurant.restaurant_id} ${restaurant.name}: ${itemsLine(items)}${theirs.join("")}`;
   return [`${lines}. Total ₹${total}${minutes(eta_minutes)}`, ...notes].join("\n");
 }
 

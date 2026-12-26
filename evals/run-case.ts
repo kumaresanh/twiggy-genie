@@ -40,7 +40,9 @@ export async function runCase(
   model: LanguageModelV4,
   clock: { waitedMs: number },
 ): Promise<Transcript> {
-  const chat = await startChat(twiggy, model, profile, NO_TIME_LIMIT_MS);
+  const chat = await startChat(twiggy, model, profile, {
+    replyWithinMs: NO_TIME_LIMIT_MS,
+  });
   const turns: Turn[] = [];
   let toolCalls = 0;
   let cost = 0;

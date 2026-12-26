@@ -490,6 +490,7 @@
   }
   .total b {
     font-size: 24px;
+    white-space: nowrap;
   }
   .progress {
     @apply grid grid-cols-5 gap-1.5 py-2 text-sm text-muted leading-tight;
@@ -546,6 +547,26 @@
     max-width: 600px;
     flex: none;
   }
+  .welcome {
+    @apply grid justify-items-center gap-3 text-center mx-auto;
+    margin-block: auto;
+  }
+  .messages > .welcome:first-child {
+    margin-top: auto;
+  }
+  .welcome .art {
+    width: 112px;
+  }
+  .welcome .chips {
+    @apply justify-center mt-1;
+  }
+  .reply > .said {
+    @apply bg-mist rounded-2xl rounded-bl px-4 py-2.5 whitespace-pre-wrap;
+    width: fit-content;
+  }
+  .friend {
+    @apply mt-3 pt-2.5 border-t border-line;
+  }
   .mine {
     @apply self-end bg-brinjal text-white rounded-2xl rounded-br px-4 py-[9px] whitespace-pre-wrap;
   }
@@ -572,6 +593,9 @@
   }
   .composer input {
     padding-inline: 10px;
+  }
+  .composer .btn {
+    @apply px-3.5;
   }
 
   /* Account and dialogs */
@@ -855,8 +879,21 @@
       height: calc(100dvh - var(--top) - 150px - env(safe-area-inset-bottom));
     }
     main:has(.talk) {
-      padding-bottom: 0;
+      padding: 10px 0 0;
       min-height: 0;
+    }
+    /* The chat needs the height, and Genie does the searching there. */
+    html:has(.talk) {
+      --top: 60px;
+    }
+    body:has(.talk) .top .search {
+      display: none;
+    }
+    .talk h1 {
+      font-size: 22px;
+    }
+    .talk > .row .btn {
+      min-height: 36px;
     }
     main:has(.talk) + footer {
       display: none;

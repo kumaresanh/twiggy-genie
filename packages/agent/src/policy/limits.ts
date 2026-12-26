@@ -124,6 +124,14 @@ export function addWishes(before: Wishes, { wishes, forgetsPrice }: MessageLimit
   };
 }
 
+/** "Something good" sorts a search, but does not say for what. "Something cheap" does. */
+export const hasWish = ({ sort, ...others }: Wishes) =>
+  Object.keys(others).length > 0 || (sort !== undefined && sort !== "top_rated");
+
+/** "₹600 in total" is about the whole cart, so it outlives one choice. All other wishes end with it. */
+export const lastingWishes = ({ max_price, priceFor }: Wishes): Wishes =>
+  priceFor === "cart" && max_price ? { max_price, priceFor } : {};
+
 /** The chat's safety limits, in the form the tools take. */
 export function restrictionsOf(avoid: Avoid, wished?: Diet): TighterRestrictions {
   const diet = strictest(avoid.diet, wished);

@@ -6,4 +6,6 @@ export interface Context {
   db: Database;
   catalog: CatalogCache;
   now: () => Date;
+  /** The website's address, for links. */
+  site: string;
 }

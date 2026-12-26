@@ -39,6 +39,10 @@ export function sanitiseName(raw: string): string {
     .slice(0, 80);
 }
 
+/** People choose these names themselves, and their friends' assistants read them. */
+export const personName = (raw: string): string =>
+  sanitiseName(raw.replace(/[^\p{L}\p{M}\p{N} .'-]/gu, "")).slice(0, 24);
+
 /** Keeps the sentences before the first suspicious one. What follows may continue the attack. */
 export function sanitiseUntrustedText(raw: string): SafeText {
   const sentences = raw

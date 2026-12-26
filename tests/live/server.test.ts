@@ -60,7 +60,7 @@ describe.skipIf(!site)("running site", () => {
         unknown
       >;
 
-    expect((await client.listTools()).tools).toHaveLength(10);
+    expect((await client.listTools()).tools).toHaveLength(11);
     await call("add_to_cart", { dish_id: "D0001" });
     const { confirmation_id } = await call("preview_order");
     const placed = await call("place_order", { confirmation_id });

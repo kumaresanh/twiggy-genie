@@ -1,7 +1,8 @@
-import { type CartView, hindiToLatin, type OrderView } from "@twiggy/core";
+import { type CartView, hindiToLatin, languageOf, type OrderView } from "@twiggy/core";
 import type { Said } from "../ask-model.ts";
 import type { KnownDish } from "../memory/state.ts";
 import { ASKS_ABOUT_A_DISH } from "../policy/limits.ts";
+import { toTake } from "../policy/offer.ts";
 import { asksSomething } from "../policy/speech.ts";
 import * as replies from "../prompts/replies.ts";
 import { hasPreview, type Turn } from "../tools/toolbox.ts";
@@ -17,7 +18,7 @@ const POINTS_BACK = /\b(?:it|its|this|these|they|them|yeh|ye|is\s?me|isk[aei])\b
  * could not find, the state of an order, and the facts of each dish. Returns whether it did.
  */
 export function tellFacts(
-  { text, writer }: Work,
+  { text, state, writer }: Work,
   turn: Turn,
   said: Said,
   { cart, orders }: { cart: CartView; orders: OrderView[] },
@@ -29,13 +30,20 @@ export function tellFacts(
   if (turn.tell && !isPreview) return true;
   const asked = said.leftOut.length > 0 || asksSomething(text);
   const line = asked && !isPreview ? cartOrOrder(text, turn.cart, orders) : null;
-  const language = replies.languageOf(text);
+  const language = languageOf(text);
   const latin = hindiToLatin(text);
   const pointsBack = asked && (POINTS_BACK.test(latin) || ASKS_ABOUT_A_DISH.test(latin));
   const dishes = dishesToTell(turn, cart, said, pointsBack);
   const facts = dishes.map((dish) => replies.chosen(dish, language));
   const lines = line ? [line] : facts.slice(0, MOST_TOLD);
   if (lines.length > 0) write(writer, lines.join("\n"));
+  // Words alone would leave "yes" and "make it two" without a dish.
+  const [only, another] = line ? [] : dishes;
+  const isNew = only && !turn.cart.items.some(({ dish_id }) => dish_id === only.dish_id);
+  if (isNew && !another && !isPreview) {
+    state.open = { about: "offer", offer: toTake(only.dish_id) };
+    turn.question = replies.ADD_IT[language];
+  }
   return lines.length > 0;
 }
 
@@ -50,7 +58,10 @@ function dishesToTell(turn: Turn, before: CartView, said: Said, pointsBack: bool
   }
   const newestOfName = new Map(known.map((dish) => [dish.name, dish]));
   const named = [...newestOfName.values()].filter(({ name }) => said.text.includes(name));
-  if (named.length > 0 || !pointsBack) return named;
+  if (named.length > 0) return named;
+  // It searched, and then only said something kind. The best result is what it can offer.
+  const [best] = turn.outcome && !said.question ? shown : [];
+  if (!pointsBack) return known.filter(({ dish_id }) => dish_id === best);
   if (turn.cart.items.length > 0) return inside(turn.cart);
   return known.filter(({ dish_id }) => shown.includes(dish_id));
 }

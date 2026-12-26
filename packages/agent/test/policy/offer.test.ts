@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { acceptsOffer, type Offer, wishesAfter } from "../../src/policy/offer.ts";
+import { type Offer, platesOffered, wishesAfter } from "../../src/policy/offer.ts";
 
 const costsMore: Offer = {
   dish_id: "D0020",
@@ -25,7 +25,7 @@ test.each([
   "₹290 chalega",
   "I’ll take your first suggestion",
 ])("%j takes the dish that costs ₹290", (text) => {
-  expect(acceptsOffer(text, costsMore)).toBe(true);
+  expect(platesOffered(text, costsMore)).toBe(1);
 });
 
 test.each([
@@ -35,9 +35,13 @@ test.each([
   "not 290",
   "something under 290",
   "is it 290?",
-  "make it two",
   "take your time",
   "ok, show me pizza",
 ])("%j does not", (text) => {
-  expect(acceptsOffer(text, costsMore)).toBe(false);
+  expect(platesOffered(text, costsMore)).toBeNull();
+});
+
+test("make it two takes two plates of the offered dish", () => {
+  expect(platesOffered("make it two", costsMore)).toBe(2);
+  expect(platesOffered("remove it", costsMore)).toBeNull();
 });

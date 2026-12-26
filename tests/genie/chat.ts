@@ -1,6 +1,7 @@
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { createGenie, type GenieReply, NEW_CONVERSATION } from "@twiggy/agent";
 import type { GenieMessage } from "@twiggy/agent/messages";
+import type { Weather } from "@twiggy/core";
 import { newUser, type Twiggy } from "../contract/harness.ts";
 
 type ToolPart = Extract<GenieMessage["parts"][number], { type: `tool-${string}` }>;
@@ -10,7 +11,11 @@ export async function startChat(
   twiggy: Twiggy,
   model: LanguageModelV4,
   profile: Record<string, unknown> = {},
-  replyWithinMs?: number,
+  {
+    codeFirst = true,
+    replyWithinMs,
+    weather = null,
+  }: { codeFirst?: boolean; replyWithinMs?: number; weather?: Weather | null } = {},
 ) {
   const { commerce, endpoint, clock } = twiggy;
   const { token } = await newUser(commerce, profile);
@@ -18,6 +23,7 @@ export async function startChat(
   if (!owner) throw new Error("The test user has no token.");
   const { userId } = owner;
   const genie = createGenie(model, {
+    codeFirst,
     now: () => new Date(Date.now() + clock.offsetMs),
     ...(replyWithinMs !== undefined && { replyWithinMs }),
   });
@@ -38,6 +44,7 @@ export async function startChat(
         history,
         state,
         customer,
+        weather,
         fetch: endpoint.fetchAs(userId),
         onReply: (finished) => {
           reply = finished;

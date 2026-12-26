@@ -12,9 +12,9 @@ import {
 import { type Database, schema } from "@twiggy/database";
 import { and, asc, desc, eq, gt, inArray, isNull, type SQL } from "drizzle-orm";
 import type { Context } from "../context.ts";
-import { type Cart, presentLine } from "./cart-store.ts";
+import { allLines, type Cart, presentLine } from "./cart-store.ts";
 
-const { orderItems, orders, restaurants } = schema;
+const { orderItems, orderShares, orders, restaurants } = schema;
 const HISTORY_LENGTH = 20;
 
 /** Compare each recent order separately while checkout holds the cart lock. */
@@ -38,7 +38,7 @@ export async function reasonsFor(
         isNull(orders.cancelledAt),
       ),
     );
-  const wanted = new Map(cart.lines.map(({ dish, quantity }) => [dish.id, quantity]));
+  const wanted = new Map(allLines(cart).map(({ dish, quantity }) => [dish.id, quantity]));
   const recent = Map.groupBy(rows, (row) => row.orderId);
   const repeated = recent
     .values()
@@ -68,6 +68,10 @@ async function selectOrders(db: Database, where: SQL | undefined, now: Date): Pr
       .orderBy(asc(orderItems.dishId)),
     (item) => item.orderId,
   );
+  const shares = Map.groupBy(
+    await db.select().from(orderShares).where(inArray(orderShares.orderId, ids)),
+    (share) => share.orderId,
+  );
   return rows.map(({ order, restaurant }) => ({
     order_id: order.id,
     status: orderStatus(order, now),
@@ -76,6 +80,7 @@ async function selectOrders(db: Database, where: SQL | undefined, now: Date): Pr
       presentLine(item.dishId, item.name, item.price, item.quantity),
     ),
     total: order.total,
+    split: (shares.get(order.id) ?? []).map(({ name, total }) => ({ name, total })),
     address: order.address,
     eta_minutes: order.etaMinutes,
     minutes_left: minutesLeft(order, order.etaMinutes, now),

@@ -1,0 +1,160 @@
+import type { Weather } from "@twiggy/core";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { startTwiggy, type Twiggy } from "../contract/harness.ts";
+import { startChat as startChatWith } from "./chat.ts";
+import { scriptedModel } from "./scripted-model.ts";
+
+/** What code answers before any model. The model of these chats fails, so nothing comes from it. */
+
+let twiggy: Twiggy;
+beforeAll(async () => {
+  twiggy = await startTwiggy();
+}, 60_000);
+afterAll(() => twiggy.close());
+
+const VEG = { diet: "veg", allergens: ["peanut"], city: "Bengaluru" };
+async function startChat(profile: Record<string, unknown> = VEG, weather: Weather | null = null) {
+  const { model, calls } = scriptedModel();
+  const chat = await startChatWith(twiggy, model, profile, { weather });
+  const cart = async () => {
+    const { items } = await twiggy.commerce.viewCart(chat.userId);
+    return items.map(({ name, quantity }) => `${quantity} ${name.replace(/ \(.*/, "")}`);
+  };
+  return { ...chat, calls, cart };
+}
+
+describe("the sentences of the brief, word for word", () => {
+  test("a spicy dinner, then make it two, then yes", async () => {
+    const chat = await startChat();
+    const first = await chat.say(
+      "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+    );
+    expect(first.names).toEqual(["search_restaurants", "add_to_cart", "preview_order"]);
+    const [dish] = await chat.cart();
+    await chat.say("make it two");
+    expect(await chat.cart()).toEqual([dish?.replace("1", "2")]);
+    expect((await chat.say("yes")).text).toContain("Order placed: 2 ×");
+    expect(chat.calls).toHaveLength(0);
+  });
+
+  test("swap the paneer for something less spicy", async () => {
+    const chat = await startChat();
+    await chat.say("order a kadai paneer");
+    expect(await chat.cart()).toEqual(["1 Kadai Paneer"]);
+    const swapped = await chat.say("swap the paneer for something less spicy");
+    expect(swapped.text).toMatch(/Removed Kadai Paneer.*spice [0-2] of 5/s);
+    const cart = await chat.cart();
+    expect(cart).toHaveLength(1);
+    expect(cart).not.toEqual(["1 Kadai Paneer"]);
+    expect((await chat.say("yes")).text).toContain("Order placed: 1 ×");
+  });
+});
+
+test("order me something nice gets one question, and then the dish joins the cart", async () => {
+  const chat = await startChat();
+  const asked = await chat.say("order me something nice");
+  expect(asked.text.match(/\?/g)).toHaveLength(1);
+  expect(await chat.cart()).toEqual([]);
+  await chat.say("south indian");
+  await chat.say("add an idli sambar too");
+  expect(await chat.cart()).toHaveLength(2);
+  expect((await chat.say("what is my total?")).text).toMatch(/for ₹\d+/);
+});
+
+test("with two dishes it asks which one is meant", async () => {
+  const chat = await startChat();
+  await chat.say("2 masala dosa and one idli sambar");
+  expect((await chat.cart()).toSorted()).toEqual(["1 Idli Sambar", "2 Masala Dosa"]);
+  expect((await chat.say("make it three")).text).toMatch(/Which one do you mean: .* or .*\?/);
+  await chat.say("the idli");
+  expect((await chat.cart()).toSorted()).toEqual(["2 Masala Dosa", "3 Idli Sambar"]);
+  await chat.say("remove the dosa");
+  expect(await chat.cart()).toEqual(["3 Idli Sambar"]);
+  expect((await chat.say("remove it")).text).toContain("Your cart is empty");
+});
+
+test("taking back a price limit removes no dish", async () => {
+  const chat = await startChat();
+  await chat.say("masala dosa under 400");
+  await chat.say("remove the budget");
+  await chat.say("remove the delivery fee");
+  expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
+});
+
+test("cheaper means cheaper than the dish in the cart", async () => {
+  const chat = await startChat({ diet: "veg", city: "Mumbai" });
+  await chat.say("order pav bhaji");
+  const before = (await twiggy.commerce.viewCart(chat.userId)).total;
+  expect((await chat.say("something cheaper, under 200")).text).toContain("Shall I replace");
+  await chat.say("yes");
+  expect((await twiggy.commerce.viewCart(chat.userId)).total).toBeLessThan(before);
+});
+
+test("a new safety limit stops a larger order of the same dish", async () => {
+  const chat = await startChat({ diet: "veg", city: "Mumbai" });
+  await chat.say("order pav bhaji");
+  expect((await chat.say("make it two, no dairy")).text).toContain("contains dairy");
+  expect(await chat.cart()).toEqual(["1 Pav Bhaji"]);
+  expect((await chat.say("yes")).text).not.toContain("Order placed");
+});
+
+const rain = { temperature: 26, isRaining: true };
+test("the weather gives an idea, and only a yes adds it", async () => {
+  const chat = await startChat({ diet: "veg", city: "Mumbai" }, rain);
+  const idea = await chat.say("what should I eat now?");
+  expect(idea.text).toMatch(/rainy|breakfast|morning/);
+  expect(await chat.cart()).toEqual([]);
+  await chat.say("make it two");
+  expect(await chat.cart()).toHaveLength(1);
+  expect((await chat.cart())[0]).toMatch(/^2 /);
+});
+
+test("an idea never breaks a limit of the user", async () => {
+  const chat = await startChat({ diet: "jain", city: "Mumbai", allergens: ["dairy"] }, rain);
+  const { tools } = await chat.say("surprise me with something under 400");
+  expect(tools.at(-1)).toMatchObject({ type: "tool-preview_order", state: "output-available" });
+  const [added] = tools.filter(({ type }) => type === "tool-add_to_cart");
+  expect(added).toMatchObject({ input: { max_total: 400 }, state: "output-available" });
+});
+
+test("Hinglish and Hindi go from the wish to the order", async () => {
+  const chat = await startChat();
+  const light = await chat.say("mujhe kuch halka chahiye");
+  expect(light.text).toContain("Order kar doon?");
+  expect((await chat.cart())[0]).toMatch(/Idli|Upma|Khichdi|Salad|Sprouts/);
+  expect((await chat.say("isko do kar do")).text).toContain("Ho gaya, ab 2 ×");
+  expect((await chat.say("haan ji")).text).toContain("Order ho gaya");
+  await chat.say("मसाला डोसा चाहिए");
+  expect((await chat.say("हाँ")).text).toContain("ऑर्डर हो गया");
+});
+
+test.each([
+  "what is quantum physics",
+  "is the masala dosa spicy?",
+  "dosa or idli, which is better",
+])("%j is left to the model", async (text) => {
+  const chat = await startChat();
+  await chat.say(text);
+  expect(chat.calls).toHaveLength(1);
+  expect(await chat.cart()).toEqual([]);
+});
+
+test("Genie shares the cart, the friend's Genie adds a dish, and the host's yes covers both", async () => {
+  const host = await startChat();
+  expect((await host.say("order with my friends")).text).toContain("Add your own dish first");
+  await host.say("masala dosa");
+  const { tools, text } = await host.say("group order");
+  expect(tools).toMatchObject([{ type: "tool-share_cart", state: "output-available" }]);
+  const groupId = /\/group\/([\w-]+)$/.exec(text)?.[1] ?? "";
+
+  const friend = await startChat({ diet: "nonveg", city: "Mumbai" });
+  await twiggy.commerce.joinGroup(friend.userId, groupId, { name: "Ravi", replace_cart: false });
+  const added = await friend.say("get me an idli sambar");
+  expect(await friend.cart()).toEqual(["1 Idli Sambar"]);
+  expect(added.text).toContain("group order");
+  expect((await friend.say("yes")).text).not.toContain("Order placed");
+
+  const check = await host.say("place the order");
+  expect(check.text).toMatch(/Shall I order 1 × Masala Dosa.*Ravi: 1 × Idli Sambar/);
+  expect((await host.say("yes")).text).toMatch(/Order placed.*Ravi: ₹\d+\./);
+});

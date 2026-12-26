@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { DishArt } from "@/components/ui/dish-art";
 import { price } from "@/components/ui/food";
 import { failure, request, useAction } from "@/components/ui/request";
-import { Lines, useCart } from "@/features/cart/cart";
+import { Friends, Lines, useCart } from "@/features/cart/cart";
 import { Notes } from "@/features/catalogue/cards";
 import { Confirm, Snapshot, warning } from "./confirm";
 import { sameCart } from "./snapshot";
@@ -53,13 +53,14 @@ export function Checkout({ limits }: { limits: string }) {
           <section className="panel">
             <h2>{cart.restaurant.name}</h2>
             <Lines items={cart.items} edit />
+            <Friends friends={cart.friends} />
             <Link className="back" href={href}>
               <Plus />
               Add more
             </Link>
           </section>
         </div>
-        <Review key={JSON.stringify(cart.items)} limits={limits} cart={cart} />
+        <Review key={JSON.stringify([cart.items, cart.friends])} limits={limits} cart={cart} />
       </div>
     </div>
   );
@@ -79,8 +80,7 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
         .then((result) => {
           if (!active) return;
           setPreview(result);
-          const { items, total, address, budget, restaurant, eta_minutes, notes } = result;
-          update({ items, total, address, budget, restaurant, eta_minutes, notes });
+          update(result);
         })
         .catch((error) => {
           if (active) setProblem(failure(error));

@@ -49,6 +49,7 @@ function judge(id: string, reply: string, dishId?: string, quantity = 1) {
       status: "PLACED",
       restaurant: { restaurant_id, name: restaurants.get(restaurant_id)?.name ?? "" },
       items: [{ dish_id: dishId, name, price, quantity, line_total: total }],
+      split: [],
       total,
       address: task.profile.city,
       eta_minutes: 20,

@@ -2,7 +2,7 @@ import { availableModels, createGenie, withFallback } from "@twiggy/agent";
 import { type Commerce, createCommerce } from "@twiggy/commerce";
 import { connectDatabase, type Database } from "@twiggy/database";
 import { createMcpEndpoint } from "@twiggy/mcp-server";
-import { type Auth, createAuth } from "./auth";
+import { type Auth, createAuth, siteUrl } from "./auth";
 
 interface Services {
   db: Database;
@@ -18,7 +18,7 @@ async function start(): Promise<Services> {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is not set. See apps/web/.env.example.");
   const { db } = await connectDatabase(url);
-  const commerce = createCommerce(db);
+  const commerce = createCommerce(db, undefined, siteUrl());
   return {
     db,
     commerce,

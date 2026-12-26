@@ -3,7 +3,7 @@ import type { PlaceOrderView } from "@twiggy/core";
 import { explainReconfirmation } from "@twiggy/core";
 import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
-import { Lines } from "@/features/cart/cart";
+import { Friends, Lines } from "@/features/cart/cart";
 import { clock, secondsLeft } from "./time";
 
 type Confirmation = NonNullable<PlaceOrderView["second_confirmation"]>;
@@ -13,6 +13,7 @@ export function Snapshot({ check }: { check: Confirmation }) {
     <>
       <h3>{check.restaurant?.name}</h3>
       <Lines items={check.items} />
+      <Friends friends={check.friends} />
       <p className="total">
         {check.address}, about {check.eta_minutes} min <b>{price(check.total)}</b>
       </p>

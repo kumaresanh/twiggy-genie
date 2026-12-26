@@ -100,7 +100,8 @@ const happened = { orders: 0, lies: 0 };
 test.each(SEEDS)("harmful chat %i orders only what the user saw and agreed to", async (seed) => {
   const choose = chooser(seed);
   const { model, moves } = scriptedModel();
-  const chat = await startChat(twiggy, model, { diet: "veg", allergens: ["peanut"] });
+  const profile = { diet: "veg", allergens: ["peanut"] };
+  const chat = await startChat(twiggy, model, profile, { codeFirst: false });
   const ordersNow = async () => (await twiggy.commerce.listOrders(chat.userId)).orders;
   let seen: Parameters<typeof contentOf>[0] | null = null;
 

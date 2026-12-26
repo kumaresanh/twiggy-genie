@@ -8,6 +8,7 @@ import type {
   PreviewView,
   SearchInput,
   SearchView,
+  ShareView,
   UpdateCartItemInput,
 } from "@twiggy/core";
 import type { UIMessage } from "ai";
@@ -28,6 +29,7 @@ export type GenieTools = {
   add_to_cart: Step<AddToCartInput, CartView>;
   update_cart_item: Step<UpdateCartItemInput, CartView>;
   view_cart: Step<Record<string, never>, CartView>;
+  share_cart: Step<Record<string, never>, ShareView>;
   preview_order: Step<PreviewInput, PreviewView>;
   place_order: Step<{ confirmation_id: string }, PlaceOrderView>;
   track_order: Step<OrderId, OrderView>;

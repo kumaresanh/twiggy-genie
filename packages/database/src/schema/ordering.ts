@@ -1,6 +1,7 @@
 import type { City, Diet } from "@twiggy/core";
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   doublePrecision,
@@ -32,6 +33,14 @@ export const carts = pgTable("carts", {
   userId: userReference().unique(),
   restaurantId: text("restaurant_id").references(() => restaurants.id),
   version: integer("version").notNull().default(0),
+  /** The secret in the link of a group order. Who has the link can join. */
+  shareId: text("share_id").unique(),
+  /** Set in a friend's cart: its dishes belong to the order of this cart. */
+  hostCartId: text("host_cart_id").references((): AnyPgColumn => carts.id, {
+    onDelete: "set null",
+  }),
+  /** The name a friend chose for the group. */
+  nickname: text("nickname"),
 });
 
 const dishReference = () =>
@@ -92,8 +101,24 @@ export const orders = pgTable(
     etaMinutes: integer("eta_minutes").notNull(),
     placedAt: timestamp("placed_at", { withTimezone: true }).notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** The link of the group that ordered this, so that friends can follow it. */
+    shareId: text("share_id").unique(),
   },
   (table) => [index("orders_user_placed_idx").on(table.userId, table.placedAt)],
+);
+
+/** Who pays what in a group order. */
+export const orderShares = pgTable(
+  "order_shares",
+  {
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    userId: userReference(),
+    name: text("name").notNull(),
+    total: integer("total").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.orderId, table.userId] })],
 );
 
 /** Name and price are copied so past orders never change with the menu. */

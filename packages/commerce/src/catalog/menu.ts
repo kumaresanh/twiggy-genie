@@ -20,7 +20,7 @@ export async function getMenu({ db, catalog }: Context, reader: Reader, restaura
     throw new DomainError("RESTAURANT_NOT_FOUND", `There is no restaurant ${restaurantId}.`);
   }
   const restrictions = restrictionsFor(customer);
-  const placeProblem = restaurantProblem(restaurant, customer.location);
+  const placeProblem = restaurantProblem(restaurant, customer);
   return {
     restaurant: presentRestaurant(restaurant),
     dishes: (dishesByRestaurant.get(restaurantId) ?? []).map((dish) => {

@@ -1,5 +1,5 @@
 "use client";
-import type { CartView, OrderView } from "@twiggy/core";
+import type { CartView } from "@twiggy/core";
 import { MAX_QUANTITY } from "@twiggy/core";
 import { Minus, Plus } from "lucide-react";
 import {
@@ -16,6 +16,9 @@ import { price } from "@/components/ui/food";
 import { login, RequestError, request, useAction } from "@/components/ui/request";
 import { addDish, setQuantity } from "./items";
 
+/** How often a group order looks for what the others have added. */
+export const POLL_MS = 4_000;
+
 function useCartState(initial: CartView | null) {
   const [cart, setCart] = useState(initial);
   const [notice, notify] = useState("");
@@ -31,6 +34,14 @@ function useCartState(initial: CartView | null) {
     if (current === version.current) update(latest);
   }, [update]);
   const { busy, error, run } = useAction();
+  const isGroup = !!cart?.group;
+  useEffect(() => {
+    if (!isGroup) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh().catch(() => {});
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [isGroup, refresh]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => notify(""), 2500);
@@ -208,7 +219,21 @@ export function Again({ id }: { id: string }) {
   );
 }
 
-export function Lines({ items, edit = false }: { items: OrderView["items"]; edit?: boolean }) {
+/** What each person in a group order added, and what it costs them. */
+export function Friends({ friends }: { friends: CartView["friends"] }) {
+  return friends.map(({ name, items, total }, index) => (
+    // Two friends can have the same name, and nobody changes place in this list.
+    // biome-ignore lint/suspicious/noArrayIndexKey: see above
+    <section className="friend" key={index}>
+      <h3 className="row">
+        {name} <span className="money">{total > 0 ? price(total) : "Still choosing"}</span>
+      </h3>
+      <Lines items={items} />
+    </section>
+  ));
+}
+
+export function Lines({ items, edit = false }: { items: CartView["items"]; edit?: boolean }) {
   const { quantity, error } = useCartActions();
   return (
     <>

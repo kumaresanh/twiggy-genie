@@ -1,7 +1,11 @@
 import {
   type AllergenProfile,
   type CartView,
+  dishFamily,
   explainReconfirmation,
+  type Language,
+  type Moment,
+  momentIn,
   type Nearest,
   NO_LABEL,
   nearestSentence,
@@ -24,11 +28,19 @@ export const BROKEN =
 export const CUT_OFF = "Sorry, I was cut off there. Ask me again if something is missing.";
 export const CHECK_ORDERS =
   "I could not confirm that order. Please look at your orders before trying again.";
-export const NOT_ORDERED =
-  "Okay, nothing was ordered. Your cart is still here if you want to change it.";
+export const NOT_ORDERED: Record<Language, string> = {
+  english: "Okay, nothing was ordered. Your cart is still here if you want to change it.",
+  hinglish: "Theek hai, kuch order nahi hua. Badalna ho to aapka cart yahin hai.",
+  hindi: "ठीक है, कुछ ऑर्डर नहीं हुआ। बदलना हो तो आपका कार्ट यहीं है।",
+};
 export const NOT_ORDERED_YET = 'Nothing is ordered yet. Say "place the order" to see it again.';
 export const SEE_ABOVE = "Here is what I found.";
 export const WHICH_ONE = "Tell me which one you want.";
+export const LIST: Record<Language, string> = {
+  english: `${SEE_ABOVE} ${WHICH_ONE}`,
+  hinglish: "Yeh mila. Kaunsa chahiye?",
+  hindi: "यह मिला। कौन सा चाहिए?",
+};
 
 /** The search says itself what is missing, closed or close to fitting. */
 export function found({ match, notes }: SearchView): string {
@@ -54,19 +66,60 @@ export const QUESTION: Record<Unclear, Record<Language, string>> = {
     hindi: "आपका कार्ट खाली है, तो बदलने के लिए कुछ नहीं है। कौन सी डिश चाहिए?",
   },
 };
+/** The city shows that the weather is real. When the user named the meal, the hour says nothing. */
+export function idea(moment: Moment, city: string | null, language: Language): string {
+  if (!city) {
+    const { meal } = moment;
+    return {
+      english: `My idea for ${meal}:`,
+      hinglish: `Mera idea, ${meal} ke liye:`,
+      hindi: "मेरा सुझाव:",
+    }[language];
+  }
+  const when = momentIn(moment, language);
+  return {
+    english: `My idea for this ${when} in ${city}:`,
+    hinglish: `Mera idea, ${city} ki ${when} ke liye:`,
+    hindi: `${city} की ${when} के लिए मेरा सुझाव:`,
+  }[language];
+}
+export function whatKind(dish: KnownDish, moment: Moment, language: Language): string {
+  const when = momentIn(moment, language);
+  const name = dishFamily(dish.name);
+  return {
+    english: `What are you in the mood for: ${name} for this ${when}, something spicy, something light, or a cuisine like Chinese or South Indian?`,
+    hinglish: `Kya khane ka mann hai: is ${when} mein ${name}, kuch teekha, kuch halka, ya Chinese ya South Indian jaisa kuch?`,
+    hindi: `क्या खाने का मन है: इस ${when} में ${name}, कुछ तीखा, कुछ हल्का, या चाइनीज़ या साउथ इंडियन जैसा कुछ?`,
+  }[language];
+}
 export const WHICH_ALLERGY =
   "I want to get your allergy right. Which food should I leave out? If there is none, say none.";
 
 const listOf = (foods: string[]) => foods.join(", ").replaceAll("_", " ");
 
 /** Said back at once, so a misunderstanding shows before anything is in the cart. */
-export function leavingOut({ known, unverified }: AllergenProfile): string {
+export function leavingOut({ known, unverified }: AllergenProfile, language: Language): string {
   const foods = [...known, ...unverified];
-  const limit = unverified.length
-    ? ` ${NO_LABEL} ${unverified.join(", ")}, so I can only check dish names. Please ask the restaurant too.`
-    : "";
-  const undo = ` If that is wrong, say "${listOf(foods.slice(0, 1))} is fine".`;
-  return `Got it, I will leave out ${listOf(foods)}.${limit}${undo}`;
+  const [avoided, unsure] = [listOf(foods), unverified.join(", ")];
+  const undo = `"${listOf(foods.slice(0, 1))} is fine"`;
+  const { got, limit, wrong } = {
+    english: {
+      got: `Got it, I will leave out ${avoided}.`,
+      limit: ` ${NO_LABEL} ${unsure}, so I can only check dish names. Please ask the restaurant too.`,
+      wrong: ` If that is wrong, say ${undo}.`,
+    },
+    hinglish: {
+      got: `Theek hai, ${avoided} nahi doonga.`,
+      limit: ` Menu mein ${unsure} ka label nahi hota, main sirf dish ka naam dekh sakta hoon. Restaurant se bhi poochiye.`,
+      wrong: ` Agar yeh galat hai to boliye ${undo}.`,
+    },
+    hindi: {
+      got: `ठीक है, ${avoided} नहीं दूँगा।`,
+      limit: ` मेन्यू में ${unsure} का लेबल नहीं होता, मैं सिर्फ़ डिश का नाम देख सकता हूँ। रेस्टोरेंट से भी पूछिए।`,
+      wrong: ` अगर यह ग़लत है तो बोलिए ${undo}।`,
+    },
+  }[language];
+  return `${got}${unsure && limit}${wrong}`;
 }
 
 export const stillLeavingOut = ({ known, unverified }: AllergenProfile) =>
@@ -88,12 +141,15 @@ export const STALE = {
   CART_CHANGED: "The order changed after that preview, so nothing was ordered.",
 } as const;
 
-const platesOf = (items: CartView["items"]) =>
+const listPlates = (items: CartView["items"]) =>
   items.map(({ name, quantity }) => `${quantity} × ${name}`).join(", ");
+/** The host's yes also covers what friends added, so it is always said. */
+const platesOf = ({ items, friends }: Pick<CartView, "items" | "friends">) =>
+  [listPlates(items), ...friends.map((one) => `${one.name}: ${listPlates(one.items)}`)].join("; ");
 
 /** Stands under every preview, so the question and the total are also there in words. */
-export function askToOrder({ restaurant, items, total }: CartView, language: Language): string {
-  const [plates, place, cost] = [platesOf(items), restaurant?.name, rupees(total)];
+export function askToOrder(cart: CartView, language: Language): string {
+  const [plates, place, cost] = [platesOf(cart), cart.restaurant?.name, rupees(cart.total)];
   return {
     english: `Shall I order ${plates} from ${place} for ${cost}?`,
     hinglish: `${place} se ${plates}, total ${cost}. Order kar doon?`,
@@ -101,32 +157,61 @@ export function askToOrder({ restaurant, items, total }: CartView, language: Lan
   }[language];
 }
 
-export function placed({ items, restaurant, total, eta_minutes }: OrderView): string {
-  return `Order placed: ${platesOf(items)} from ${restaurant.name}, ${rupees(total)}. It should arrive in about ${eta_minutes} minutes. I will post updates here.`;
+export function placed(order: OrderView, language: Language): string {
+  const { items, restaurant, total, eta_minutes: eta, split } = order;
+  const [plates, cost] = [listPlates(items), rupees(total)];
+  const shares = split.map((one) => ` ${one.name}: ${rupees(one.total)}.`).join("");
+  return {
+    english: `Order placed: ${plates} from ${restaurant.name}, ${cost}. It should arrive in about ${eta} minutes. I will post updates here.${shares}`,
+    hinglish: `Order ho gaya: ${restaurant.name} se ${plates}, ${cost}. Lagbhag ${eta} minute mein aayega. Updates yahin doonga.${shares}`,
+    hindi: `ऑर्डर हो गया: ${restaurant.name} से ${plates}, ${cost}। लगभग ${eta} मिनट में आएगा। अपडेट यहीं दूँगा।${shares}`,
+  }[language];
 }
 
-export const askAgain = (second: NonNullable<PlaceOrderView["second_confirmation"]>) =>
-  `Nothing is ordered yet. ${explainReconfirmation(second)} Shall I still place it?`;
+/** Why a second yes is needed stays in the words that the website shows beside it. */
+export const askAgain = (
+  second: NonNullable<PlaceOrderView["second_confirmation"]>,
+  language: Language,
+) =>
+  ({
+    english: `Nothing is ordered yet. ${explainReconfirmation(second)} Shall I still place it?`,
+    hinglish: `Abhi order nahi hua. ${explainReconfirmation(second)} Phir bhi order kar doon?`,
+    hindi: `अभी ऑर्डर नहीं हुआ। ${explainReconfirmation(second)} फिर भी ऑर्डर कर दूँ?`,
+  })[language];
 
 export const notPlaced = (reason: string) => `Nothing was ordered. ${reason}`;
 export const notReady = (reason: string) => `This cart cannot be ordered yet. ${reason}`;
 
-export const quantityChanged = (name: string, quantity: number) =>
-  `Done, ${quantity} × ${name} now.`;
-export const ADDED = "Added that one.";
+export const quantityChanged = (name: string, quantity: number, language: Language) =>
+  ({
+    english: `Done, ${quantity} × ${name} now.`,
+    hinglish: `Ho gaya, ab ${quantity} × ${name}.`,
+    hindi: `हो गया, अब ${quantity} × ${name}।`,
+  })[language];
 
+const either = (dishes: { name: string }[]) => dishes.map(({ name }) => name).join(" or ");
 const namesOf = (dishes: { name: string }[]) => dishes.map(({ name }) => name).join(", ");
-export const removed = (dishes: { name: string }[]) => `Removed ${namesOf(dishes)}.`;
-
-export type Language = "english" | "hinglish" | "hindi";
-
-const HINGLISH =
-  /\b(?:hai|hain|ho|kaise|kaun|tum|tu|teri|tera|aap|yaar|bhai|aaj|gaya|namaste|kya|mujhe|chahiye|haan|karo|kardo|dikhao|batao|wala|wali|kuch|khana|teekha|teekhi|nahi|nahin|aur|mera|meri|abhi|jaldi|sasta|ke|ka|ki|se)\b/i;
-
-export function languageOf(text: string): Language {
-  if (/[\u0900-\u097f]/.test(text)) return "hindi";
-  return HINGLISH.test(text) ? "hinglish" : "english";
-}
+export const removed = (dishes: { name: string }[], language: Language) =>
+  ({
+    english: `Removed ${namesOf(dishes)}.`,
+    hinglish: `${namesOf(dishes)} hata diya.`,
+    hindi: `${namesOf(dishes)} हटा दिया।`,
+  })[language];
+export const whichLine = (dishes: { name: string }[], language: Language) =>
+  ({
+    english: `Which one do you mean: ${either(dishes)}?`,
+    hinglish: `Kaunsi dish: ${namesOf(dishes)}?`,
+    hindi: `कौन सी डिश: ${namesOf(dishes)}?`,
+  })[language];
+/** The facts of the new dish follow the name of the old one, so the user sees what changed. */
+export const swapped = (old: string, dish: KnownDish, language: Language) =>
+  `${removed([{ name: old }], language)} ${chosen(dish, language)}`;
+export const nothingToSwap = (old: string, restaurant: string, language: Language) =>
+  ({
+    english: `${restaurant} has nothing like that for you, so ${old} stays.`,
+    hinglish: `${restaurant} mein aisa kuch nahi hai, isliye ${old} rehne diya.`,
+    hindi: `${restaurant} में ऐसा कुछ नहीं है, इसलिए ${old} रहने दिया।`,
+  })[language];
 
 /** What Twiggy knows about a dish. The model never says these facts, so it cannot get them wrong. */
 export function chosen(dish: KnownDish, language: Language): string {
@@ -228,7 +313,20 @@ export function whichOrder(newestFirst: OrderView[]): string {
     : `Which order should I cancel: ${orders.join(" or ")}?`;
 }
 
-export function cart({ restaurant, items, total }: CartView): string {
+export function cart(view: CartView): string {
+  const { restaurant, items, total, group } = view;
   if (!restaurant || items.length === 0) return "Your cart is empty. What would you like to eat?";
-  return `Your cart from ${restaurant.name}: ${platesOf(items)}. The total is ${rupees(total)}. Say "place the order" when you are ready.`;
+  const next =
+    group?.role === "friend"
+      ? `${group.host} places the order.`
+      : 'Say "place the order" when you are ready.';
+  return `Your cart from ${restaurant.name}: ${platesOf(view)}. The total is ${rupees(total)}. ${next}`;
 }
+
+/** The link stands alone at the end, so that it can be copied and opened. */
+export const groupLink = (link: string, language: Language) =>
+  ({
+    english: `Send this link to your friends. They add their own dishes, checked for their own diet and allergies. When everybody is done, say "place the order". Only you can place it.\n${link}`,
+    hinglish: `Yeh link doston ko bhejiye. Woh apni dish khud chunenge, apni diet aur allergy ke hisaab se. Sab ho jaye to boliye "order kar do". Order sirf aap kar sakte hain.\n${link}`,
+    hindi: `यह लिंक दोस्तों को भेजिए। वे अपनी डिश ख़ुद चुनेंगे, अपनी डाइट और एलर्जी के हिसाब से। सब हो जाए तो बोलिए "ऑर्डर कर दो"। ऑर्डर सिर्फ़ आप कर सकते हैं।\n${link}`,
+  })[language];

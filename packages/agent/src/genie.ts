@@ -1,4 +1,5 @@
 import type { LanguageModelV4 } from "@ai-sdk/provider";
+import { languageOf, type Weather } from "@twiggy/core";
 import { createUIMessageStream, generateId } from "ai";
 import { declinePreview, placeOrder } from "./actions/checkout.ts";
 import { type Work, write } from "./actions/step.ts";
@@ -21,6 +22,7 @@ export interface GenieRequest {
   history: GenieMessage[];
   state: ConversationState;
   customer: GenieCustomer;
+  weather: Weather | null;
   /** Reaches the MCP server as this user. */
   fetch: typeof globalThis.fetch;
   /** Runs before the stream closes, so a saved reply is there when the user answers it. */
@@ -42,6 +44,11 @@ function readAnswer(text: string) {
 }
 
 interface GenieOptions {
+  /**
+   * Code answers what is clear, and the model gets the rest. Off, the model sees every message, as in
+   * the tests of what code does with a model that makes mistakes.
+   */
+  codeFirst?: boolean;
   now?: () => Date;
   replyWithinMs?: number;
 }
@@ -53,7 +60,7 @@ interface GenieOptions {
  */
 export function createGenie(
   model: LanguageModelV4,
-  { now = () => new Date(), replyWithinMs = REPLY_WITHIN_MS }: GenieOptions = {},
+  { codeFirst = true, now = () => new Date(), replyWithinMs = REPLY_WITHIN_MS }: GenieOptions = {},
 ) {
   return function reply(request: GenieRequest) {
     const { text } = request;
@@ -71,7 +78,7 @@ export function createGenie(
         const consent = open?.about === "preview" ? readAnswer(text) : "neither";
         try {
           if (consent === "no" && !readCancel(text)) {
-            write(writer, replies.NOT_ORDERED);
+            write(writer, replies.NOT_ORDERED[languageOf(text)]);
           } else {
             const giveUp = AbortSignal.timeout(replyWithinMs);
             const twiggy = await connectTwiggy(request.fetch);
@@ -80,7 +87,8 @@ export function createGenie(
               if (consent === "no") await declinePreview(work);
               else if (open?.about === "preview" && consent === "yes") {
                 await placeOrder(work, open.confirmation_id);
-              } else await answer(work, open, request, { model, now: now(), giveUp, usage });
+              } else
+                await answer(work, open, request, { model, codeFirst, now: now(), giveUp, usage });
             } finally {
               toolCalls = twiggy.calls;
               await twiggy.close();

@@ -1,6 +1,8 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
+import { type City, dishesFor, type Moment, momentIn } from "@twiggy/core";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { DishArt } from "@/components/ui/dish-art";
 import { failure, useAction } from "@/components/ui/request";
 import { ChatCart, useCart } from "@/features/cart/cart";
 import { Bag, CartPanel } from "@/features/cart/panel";
@@ -12,17 +14,26 @@ import { lastReply, latestChat, openChat, sendTurn } from "./session";
 import { summary, textOf } from "./trace";
 
 type Session = { chat: ReturnType<typeof openChat>; question: string };
+type Around = { city: City; moment: Moment };
 
-function Welcome({ send, busy }: { send: (text: string) => void; busy: boolean }) {
-  const [questions] = useState(() => examples(new Date()));
+function Welcome({
+  city,
+  moment,
+  send,
+  busy,
+}: Around & { send: (text: string) => void; busy: boolean }) {
   return (
-    <div className="reply">
-      <p>
-        Hi. Tell me what you’d like, how much you want to spend, and how soon. I’ll never order
+    <div className="welcome">
+      <DishArt name={dishesFor(moment)[0] ?? ""} />
+      <h2>
+        What sounds good this {momentIn(moment, "english")} in {city}?
+      </h2>
+      <p className="text-muted">
+        Say a dish, a taste, a price or a time, in English, हिन्दी or Hinglish. Nothing is ordered
         without your yes.
       </p>
-      <div className="chips mt-3">
-        {questions.map((question) => (
+      <div className="chips">
+        {examples(moment).map((question) => (
           <button
             className="pill whitespace-normal"
             type="button"
@@ -34,6 +45,11 @@ function Welcome({ send, busy }: { send: (text: string) => void; busy: boolean }
           </button>
         ))}
       </div>
+      {moment.mood && (
+        <p className="fine">
+          Weather by <a href="https://open-meteo.com/">Open-Meteo</a>
+        </p>
+      )}
     </div>
   );
 }
@@ -106,7 +122,11 @@ function useConversation(session: Session) {
   };
 }
 
-function Conversation({ session, reset }: { session: Session; reset: () => void }) {
+function Conversation({
+  session,
+  reset,
+  ...around
+}: Around & { session: Session; reset: () => void }) {
   const conversation = useConversation(session);
   const { messages, last, send, sending, status, problem, chatId } = conversation;
   const [listening, setListening] = useState(false);
@@ -135,7 +155,7 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
           </button>
         </div>
         <div className="messages" ref={box} aria-live="polite">
-          {!messages.length && <Welcome send={send} busy={busy} />}
+          {!messages.length && <Welcome {...around} send={send} busy={busy} />}
           {messages.map((message) =>
             message.role === "user" ? (
               <p className="mine" key={message.id}>
@@ -173,7 +193,7 @@ function Conversation({ session, reset }: { session: Session; reset: () => void 
   );
 }
 
-export function Genie() {
+export function Genie(around: Around) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState("");
   const { refresh } = useCart();
@@ -206,6 +226,7 @@ export function Genie() {
         <Conversation
           key={session.chat.id}
           session={session}
+          {...around}
           reset={() => setSession({ chat: openChat(), question: "" })}
         />
       ) : error ? (

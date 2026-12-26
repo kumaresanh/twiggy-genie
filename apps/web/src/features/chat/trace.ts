@@ -73,6 +73,8 @@ export function trace(part: Step) {
       return part.input.quantity ? `Changed quantity to ${part.input.quantity}` : "Removed a dish";
     case "tool-view_cart":
       return `Checked your cart, ${price(part.output.total)}`;
+    case "tool-share_cart":
+      return "Made a link for your friends";
     case "tool-preview_order":
       return `Order checked, ${price(part.output.total)}. Waiting for your yes`;
     case "tool-place_order":
@@ -129,6 +131,7 @@ export function summary(message: GenieMessage) {
   );
   return {
     calls,
+    group: results.findLast((part) => part.type === "tool-share_cart")?.output,
     search: last ? undefined : search,
     preview,
     placed,

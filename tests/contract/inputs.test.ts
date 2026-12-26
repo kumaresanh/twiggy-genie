@@ -30,6 +30,7 @@ test("every tool has a policy for unknown arguments", async () => {
     ["search_restaurants", {}, "query, cuisine"],
     ["get_menu", { restaurant_id: "R001" }, "restaurant_id"],
     ["view_cart", {}, "no arguments"],
+    ["share_cart", {}, "reject"],
     ["add_to_cart", dish, "reject"],
     ["update_cart_item", { ...dish, quantity: 0 }, "reject"],
     ["preview_order", {}, "reject"],
@@ -45,7 +46,7 @@ test("every tool has a policy for unknown arguments", async () => {
     expect(failed, name).toBe(policy === "reject");
     if (failed) {
       expect(body.code).toBe("INVALID_INPUT");
-      expect(body.message).toMatch(/budget.*This tool takes .*max_total/);
+      expect(body.message).toMatch(/budget.*This tool takes (?:no arguments|.*max_total)/);
     } else if (policy !== "ignore") {
       expect(body.notes.join()).toContain(`Ignored: budget. This tool takes ${policy}`);
     }

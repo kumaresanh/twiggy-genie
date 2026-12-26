@@ -12,12 +12,12 @@ const SMALL_TALK = new Set(
     "arrive arrives bring deliver delivered delivery eat eating everything feel feeling find get give go going help know let like list look looking love made make need order ordering orders place say see send serve serves shall should show suggest suggestion suggestions recommend recommended tell think try want wanna",
     "budget cost fine forget limit matter matters money paisa paise price prices problem tension",
     "colleagues dozen family friend friends guests home husband kids more office party people person persons plate plates portion portions serving servings team tomorrow wife",
-    "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now cool correct done ok okay okk perfect please pls plz really right special starving sure surprise tasty thank thanks today tonight yep yeah yea yummy",
+    "afternoon best big delicious different evening good great hello hey hi hot hungry mood morning new nice now cool correct done ok okay okk perfect please pls plz really right special starving sure surprise tasty thank thanks today tonight very yep yeah yea yummy",
     // Menus here do not say which course a dish is.
-    "course courses main mains starter starters swap",
+    "course courses dish dishes main mains starter starters swap",
     "fan he her him his she",
-    "between compare comparison difference idea ideas kaise safe versus vs",
-    "accha acha achha aur batao bhai bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein ise isko jee ji ka kar karo ke khana khane khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
+    "between choose compare comparison decide difference idea ideas kaise pick safe versus vs",
+    "aaj accha acha achha aur bahut batao bhai bhej bhejo bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein isme ise isko usme jee ji ka kar karna karni karo ke khana khane khau khaun khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
     "dikha dikhao garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",
   ].flatMap((line) => line.split(" ")),
 );

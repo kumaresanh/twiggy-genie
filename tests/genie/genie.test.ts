@@ -30,7 +30,7 @@ beforeEach(() => {
 /** Each message comes with what the pretend model does in reply. */
 async function startChat(twiggy: Twiggy, profile?: Record<string, unknown>) {
   const { model, moves, calls } = scriptedModel();
-  const chat = await startChatWith(twiggy, model, profile);
+  const chat = await startChatWith(twiggy, model, profile, { codeFirst: false });
   return {
     userId: chat.userId,
     state: () => chat.state,
@@ -253,7 +253,7 @@ test("swapping keeps one preview, of the final cart", async () => {
   const chat = await startChat(twiggy);
   await chat.say("order a mysore dosa", menu, add(MYSORE_DOSA), "Done.");
   const swap = await chat.say(
-    "swap it for something less spicy",
+    "it is too much for me, a plain one is better",
     menu,
     swapFor(PLAIN_DOSA, MYSORE_DOSA),
     "A milder one.",
@@ -523,10 +523,10 @@ test("make it two works without a model, and so does the usual", async () => {
   expect((await cartOf(chat.userId)).total).toBe(686);
 });
 
-test("a long message still gets a plain search", async () => {
+test("a long message is cut between two words and still finds the dish", async () => {
   const chat = await startChat(twiggy);
   const reply = await chat.say(`idli ${"and something nice for my family ".repeat(12)}`);
-  expect(statesOf(reply)).toEqual(["output-available"]);
+  expect(reply.text).toContain("Shall I order 1 × Idli Sambar");
 });
 
 test("when Twiggy cannot be reached, a no still withdraws the preview", async () => {
@@ -748,7 +748,7 @@ test("the closest dish is not offered again when it is in the cart", async () =>
   await chat.say("order pav bhaji", search("pav bhaji"), add("D1226"), "Done.");
   // The model looks below the price in the cart, although the user said 200.
   const cheaper = { search_restaurants: { query: "pav bhaji", max_price: 135 } };
-  const reply = await chat.say("something cheaper, under 200", cheaper, "Which one?");
+  const reply = await chat.say("is there a pav bhaji under 200?", cheaper, "Which one?");
   expect(reply.text).not.toContain("Shall I take it?");
   await chat.say("yes");
   expect((await cartOf(chat.userId)).items).toMatchObject([{ dish_id: "D1226", quantity: 1 }]);
@@ -982,7 +982,7 @@ describe("what a real AI got wrong on 24 December", () => {
   test("a wish that Genie cannot follow gets a question, not a lecture", async () => {
     const chat = await startChat(twiggy);
     await chat.say("show me rice dishes", search("rice"), "Here.");
-    const reply = await chat.say("surprise me then", "I have already ordered it for you.");
+    const reply = await chat.say("make me happy", "I have already ordered it for you.");
     expect(reply.text).toContain("What are you in the mood for");
     expect(reply.text).not.toContain("I can only tell you");
   });
@@ -1250,6 +1250,7 @@ describe("talk that is not about a dish", () => {
 
   test("a rainy evening is a wish for food", async () => {
     const reply = await (await startChat(twiggy)).say("what do you recommend for a rainy evening?");
-    expect(reply.text).toContain("Here is what I found");
+    expect(reply.text).toMatch(/My idea for this rainy .*Pav Bhaji.*Shall I add it\?/s);
+    expect(reply.state.open).toMatchObject({ about: "offer" });
   });
 });

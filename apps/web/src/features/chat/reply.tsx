@@ -3,6 +3,7 @@ import { useCart } from "@/features/cart/cart";
 import { Results } from "@/features/catalogue/cards";
 import { Confirm, Snapshot } from "@/features/checkout/confirm";
 import { sameCart } from "@/features/checkout/snapshot";
+import { Invite } from "@/features/group/invite";
 import { OrderCard } from "@/features/orders/tracking";
 import { inputLines, newest, type Step, summary, textOf, trace, writtenBy } from "./trace";
 
@@ -45,17 +46,23 @@ export function Reply({
   enabled: boolean;
   send: (text: string) => void;
 }) {
-  const { calls, search, preview, placed, valid } = summary(message);
+  const { calls, group, search, preview, placed, valid } = summary(message);
   const { cart } = useCart();
   const check = preview ?? placed?.second_confirmation;
   const order = placed?.order && newest(messages, placed.order);
   return (
     <article className="reply space-y-2.5">
       <Trace calls={calls} writer={writtenBy(message)} />
-      <p className="whitespace-pre-wrap">{textOf(message)}</p>
+      <p className="said">{textOf(message)}</p>
+      {group && <Invite id={group.group_id} />}
       {check?.items && (
         <section className="preview">
           <Snapshot check={check} />
+          {enabled && valid && cart?.group && !sameCart(check, cart) && (
+            <button type="button" className="btn w-full" onClick={() => send("Place the order")}>
+              Your friends changed the order. See it again
+            </button>
+          )}
           {enabled && valid && sameCart(check, cart) && (
             <Confirm
               key={check.confirmation_id}
