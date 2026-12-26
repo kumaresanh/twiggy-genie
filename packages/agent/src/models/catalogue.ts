@@ -30,9 +30,10 @@ interface ModelEntry {
 }
 
 /**
- * Tried in this order. The next model answers when one is used up or away. Prices read on
- * 25 Dec 2026 from vercel.com/ai-gateway/models, and on 23 Dec 2026 from
- * console.groq.com/docs/models and ai.google.dev/gemini-api/docs/pricing.
+ * Tried in this order. The next model answers when one is used up or away. On Groq's free plan
+ * each model has its own limit, so one more model means more answers. Prices read on 25 and
+ * 26 Dec 2026 from vercel.com/ai-gateway/models and console.groq.com/docs/models, and on
+ * 23 Dec 2026 from ai.google.dev/gemini-api/docs/pricing.
  */
 const MODELS: readonly ModelEntry[] = [
   { id: "claude-haiku-5-5", provider: "anthropic", price: { input: 0.1, output: 0.5 } },
@@ -40,6 +41,7 @@ const MODELS: readonly ModelEntry[] = [
   { id: "openai/gpt-oss-120b", provider: "groq", price: { input: 0.33, output: 0.71 } },
   { id: "gemini-3.5-flash-lite", provider: "google", price: { input: 0.3, output: 2.5 } },
   { id: "openai/gpt-oss-20b", provider: "groq", price: { input: 0.17, output: 0.36 } },
+  { id: "qwen/qwen3.8-27b", provider: "groq", price: { input: 0.8, output: 4 } },
   { id: "gemini-3.1-flash-lite", provider: "google", price: { input: 0.25, output: 1.5 } },
 ];
 

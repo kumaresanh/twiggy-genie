@@ -12,6 +12,13 @@ export interface Offer {
   misses: Pick<Nearest, "limit" | "needed"> | null;
 }
 
+export const toTake = (dish_id: string): Offer => ({
+  dish_id,
+  quantity: 1,
+  replace_cart: false,
+  misses: null,
+});
+
 export const toReplaceCart = (dish_id: string, quantity: number): Offer => ({
   dish_id,
   quantity,

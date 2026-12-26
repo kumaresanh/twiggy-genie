@@ -1,0 +1,29 @@
+import { hindiToLatin, isSmallTalk, wordsIn } from "@twiggy/core";
+import type { KnownDish } from "../memory/state.ts";
+
+const ASKS =
+  /\bwh(?:ich|at)\b.*\b(?:pick|choose|recommend|suggest|prefer|better|best|should\s+i)\b|\b(?:kaun|kon)\s?s[aei]\b|\bcompare\b/i;
+const WORDS = new Set(
+  "pick choose prefer better compare both dono kaun kaunsa kaunse kaunsi kon konsa konse konsi sa first second lu loon lun do".split(
+    " ",
+  ),
+);
+const TWO = /\b(?:two|2|both|dono)\b|\bfirst\b.*\bsecond\b/i;
+
+/**
+ * "Which one would you pick?" or "compare the first two" about the list on the screen: how many of
+ * its dishes are meant. Null when the message names anything else, like a dish or "cheapest".
+ */
+export function asksForAdvice(text: string, listed: number): number | null {
+  const latin = hindiToLatin(text).toLowerCase();
+  const isAdvice =
+    ASKS.test(latin) && wordsIn(latin).every((word) => WORDS.has(word) || isSmallTalk(word));
+  if (!isAdvice || listed === 0) return null;
+  return TWO.test(latin) ? Math.min(2, listed) : listed;
+}
+
+/** The best rated one, and the cheaper of two equals. Code picks, so the reason is always true. */
+export const bestOf = (dishes: KnownDish[]): KnownDish | undefined =>
+  dishes
+    .filter(({ rating }) => rating !== undefined)
+    .toSorted((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.price - b.price)[0];

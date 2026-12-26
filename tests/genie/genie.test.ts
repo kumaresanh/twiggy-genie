@@ -1059,6 +1059,34 @@ describe("the AI chooses and asks, code tells", () => {
     expect(reply.text).toMatch(/Rice.* from .*spice \d of 5/);
   });
 
+  test("asked for advice, code picks the best rated dish, and only a yes adds it", async () => {
+    const chat = await startChat(twiggy);
+    await chat.say("show me rice dishes", search("rice"), "Here.");
+    const { shown, known } = chat.state();
+    const seen = shown.slice(0, 3).flatMap((id) => known.filter(({ dish_id }) => dish_id === id));
+    const highest = Math.max(...seen.map(({ rating }) => rating ?? 0));
+    // A model on Groq answered this question by adding a dish, without a reason.
+    const reply = await chat.say("which one would you pick and why?", add(PLAIN_DOSA), "This one!");
+    expect(reply.names).toEqual([]);
+    expect(reply.text).toMatch(/My pick is .*, because none of these is rated higher\./);
+    expect(reply.text).toContain("Shall I add it?");
+    expect((await cartOf(chat.userId)).items).toHaveLength(0);
+    expect((await chat.say("yes")).names).toEqual(["add_to_cart", "preview_order"]);
+    const [item] = (await cartOf(chat.userId)).items;
+    expect(seen.find(({ dish_id }) => dish_id === item?.dish_id)?.rating).toBe(highest);
+    const again = await chat.say("dono mein se kaunsa better hai?");
+    expect(again.text).toMatch(/Main .* chununga/);
+    expect(await ordersOf(chat.userId)).toHaveLength(0);
+  });
+
+  test("the name of a course is not a food that menus lack", async () => {
+    const chat = await startChat(twiggy);
+    const reply = await chat.say("one starter and one main under 600", search("starter"), "Here.");
+    expect(reply.text).not.toContain("No menu here mentions");
+    const swap = await chat.say("swap the main for something less spicy");
+    expect(swap.text).not.toContain("No menu here mentions");
+  });
+
   test("facts come in the language of the message", async () => {
     const chat = await startChat(twiggy);
     const order = [menu, add(MYSORE_DOSA), "Yeh achha hai."] as const;

@@ -165,6 +165,19 @@ export function chosen(dish: KnownDish, language: Language): string {
   return facts[language].filter(Boolean).join("");
 }
 
+/** "None is rated higher" stays true when two are equal. */
+export const myPick = ({ name }: KnownDish, language: Language) =>
+  ({
+    english: `My pick is ${name}, because none of these is rated higher.`,
+    hinglish: `Main ${name} chununga, kyunki inmein se kisi ki rating isse zyada nahi hai.`,
+    hindi: `मैं ${name} चुनूँगा, क्योंकि इनमें से किसी की रेटिंग इससे ज़्यादा नहीं है।`,
+  })[language];
+export const ADD_IT: Record<Language, string> = {
+  english: "Shall I add it?",
+  hinglish: "Cart mein daal doon?",
+  hindi: "कार्ट में डाल दूँ?",
+};
+
 export const ONLY_FACTS =
   "I can only tell you what Twiggy's menus and your orders say, and they do not answer that. Tell me a dish, a taste or a price, and I will look.";
 

@@ -1,5 +1,6 @@
 import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { hindiToLatin, mentionsUnknownAllergy, parseAllergens, takeAvoided } from "@twiggy/core";
+import { advise } from "./actions/advise.ts";
 import { cancelOrders } from "./actions/cancel.ts";
 import { changeQuantity, takeOffer } from "./actions/cart.ts";
 import { preview } from "./actions/checkout.ts";
@@ -61,6 +62,7 @@ export async function answer(
   if (open?.about === "offer" && acceptsOffer(text, open.offer)) {
     return takeOffer(work, cart, open.offer);
   }
+  if (await advise(work, cart)) return;
   const lastReply = request.history.findLast(({ role }) => role === "assistant");
   // A "yes" that answers no question means the cart, and must not end in "Enjoy your meal!".
   const agrees = readConsent(text) === "yes" && !(lastReply && /\?\s*$/.test(textOf(lastReply)));
