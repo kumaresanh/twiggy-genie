@@ -227,7 +227,8 @@
     padding: 28px 0 28px 32px;
   }
   .ask h1 {
-    font-size: 34px;
+    font-size: 32px;
+    line-height: 1.15;
   }
   .ask input {
     @apply flex-1 min-w-0 h-[50px] px-4 bg-white border-[1.5px] border-brinjal rounded-[10px];
@@ -773,12 +774,7 @@
     .ask h1 {
       font-size: 27px;
     }
-    .ask form {
-      flex-wrap: wrap;
-    }
-    .ask input,
     .ask .btn {
-      flex-basis: 100%;
       min-height: 50px;
     }
     .ask .chips,

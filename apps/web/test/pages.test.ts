@@ -15,7 +15,7 @@ import { addDish, setQuantity } from "../src/features/cart/items.ts";
 import { Notes } from "../src/features/catalogue/cards.tsx";
 import { distinctMeals, groupMenu } from "../src/features/catalogue/groups.ts";
 import { takeQuestion } from "../src/features/chat/ask.tsx";
-import { examples } from "../src/features/chat/examples.ts";
+import { examples } from "../src/features/chat/examples.tsx";
 import { lastReply, openChat, sendTurn } from "../src/features/chat/session.ts";
 import {
   inputLines,

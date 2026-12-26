@@ -1,4 +1,4 @@
-import { CITY_CENTRES, type City, type Weather } from "@twiggy/core";
+import { CITY_CENTRES, type City, momentAt, type Weather } from "@twiggy/core";
 import { z } from "zod";
 
 /**
@@ -28,3 +28,5 @@ export async function weatherIn(city: City): Promise<Weather | null> {
     return null;
   }
 }
+
+export const momentOf = async (city: City) => momentAt(new Date(), await weatherIn(city));

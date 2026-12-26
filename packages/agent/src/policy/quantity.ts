@@ -16,8 +16,12 @@ export function readPlates(text: string, place: string): number {
   const plates = words.find((word, index) => {
     const next = words[index + 1];
     const countsFood = next !== undefined && (/^plates?$/.test(next) || !isSmallTalk(next));
-    const isCount = countsFood || words[index - 1] === "for" || TIMES.test(word);
-    return isCount && Number.isInteger(amountOf(word));
+    const countsPeople = /\b(?:for|(?:party|family|group|team) of)$/.test(
+      words.slice(0, index).join(" "),
+    );
+    const isCount = countsFood || countsPeople || TIMES.test(word);
+    // "A dinner for 4": the "a" says nothing.
+    return isCount && Number.isInteger(amountOf(word)) && amountOf(word) !== 1;
   });
   return amountOf(plates) || 1;
 }

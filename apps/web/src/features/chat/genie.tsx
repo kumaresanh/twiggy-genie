@@ -1,6 +1,6 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
-import { type City, dishesFor, type Moment, momentIn } from "@twiggy/core";
+import { type City, dishesFor, type Moment } from "@twiggy/core";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { DishArt } from "@/components/ui/dish-art";
 import { failure, useAction } from "@/components/ui/request";
@@ -8,7 +8,7 @@ import { ChatCart, useCart } from "@/features/cart/cart";
 import { Bag, CartPanel } from "@/features/cart/panel";
 import { takeQuestion } from "./ask";
 import { Composer } from "./composer";
-import { examples } from "./examples";
+import { Examples, greeting } from "./examples";
 import { Reply } from "./reply";
 import { lastReply, latestChat, openChat, sendTurn } from "./session";
 import { summary, textOf } from "./trace";
@@ -25,31 +25,12 @@ function Welcome({
   return (
     <div className="welcome">
       <DishArt name={dishesFor(moment)[0] ?? ""} />
-      <h2>
-        What sounds good this {momentIn(moment, "english")} in {city}?
-      </h2>
+      <h2>{greeting(moment, city)}</h2>
       <p className="text-muted">
         Say a dish, a taste, a price or a time, in English, हिन्दी or Hinglish. Nothing is ordered
         without your yes.
       </p>
-      <div className="chips">
-        {examples(moment).map((question) => (
-          <button
-            className="pill whitespace-normal"
-            type="button"
-            disabled={busy}
-            key={question}
-            onClick={() => send(question)}
-          >
-            {question}
-          </button>
-        ))}
-      </div>
-      {moment.mood && (
-        <p className="fine">
-          Weather by <a href="https://open-meteo.com/">Open-Meteo</a>
-        </p>
-      )}
+      <Examples moment={moment} ask={send} busy={busy} />
     </div>
   );
 }

@@ -34,6 +34,7 @@ test.each([
   ["it is raining, what should I eat?", { meal: "dinner", mood: "rainy" }, true],
   ["suggest something for breakfast", { meal: "breakfast", mood: null }, true],
   ["baarish mein kya khaun", { meal: "dinner", mood: "rainy" }, true],
+  ["ghar ka khana", { meal: "dinner", mood: "cosy" }, true],
   ["surprise me", now, false],
 ])("%j means %j", (text, moment, isNamed) => {
   expect(readMoment(text, now)).toMatchObject({ moment, isNamed });
@@ -42,7 +43,7 @@ test.each([
 test("every idea is on a menu", () => {
   const names = dishes.map(({ name }) => name);
   for (const meal of ["breakfast", "lunch", "snack", "dinner", "night"] as const) {
-    for (const mood of ["rainy", "hot", "cold", "festive"] as const) {
+    for (const mood of ["rainy", "hot", "cold", "festive", "cosy"] as const) {
       for (const idea of dishesFor({ meal, mood })) {
         expect(names.some((name) => name.startsWith(idea))).toBe(true);
       }

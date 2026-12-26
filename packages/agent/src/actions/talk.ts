@@ -1,5 +1,6 @@
 import { isSmallTalk, languageOf, wordsIn } from "@twiggy/core";
 import type { OpenQuestion } from "../memory/state.ts";
+import { ASKS_FOR_IDEA } from "../policy/advice.ts";
 import type { Talk, Topic } from "../policy/topics.ts";
 import * as replies from "../prompts/replies.ts";
 import { ENDS_THERE, HUNGRY, TALK } from "../prompts/talk.ts";
@@ -11,7 +12,9 @@ const STOPS: ReadonlySet<Topic> = new Set(["crisis", "harmful", "private"]);
 
 /** The part of the message that still needs an answer, or nothing. */
 export const leftAfter = ({ topic, rest }: Talk) =>
-  (topic && STOPS.has(topic)) || wordsIn(rest).every(isSmallTalk) ? "" : rest;
+  (topic && STOPS.has(topic)) || (wordsIn(rest).every(isSmallTalk) && !ASKS_FOR_IDEA.test(rest))
+    ? ""
+    : rest;
 
 /**
  * Answers what is not about a dish. What Genie was waiting for comes again afterwards, so that the

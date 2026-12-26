@@ -4,6 +4,9 @@ import type { KnownDish } from "../memory/state.ts";
 /** "What should I eat?" wants an idea. What it may be about is read by `readMoment`. */
 export const ASKS_FOR_IDEA =
   /\bwhat\s+(?:should|can|shall|do)\s+(?:i|we)\s+(?:eat|have|order|get)\b|\bwhat(?:['’]?s|\s+is)\s+good\b|\b(?:suggest|recommend)\b|\bsurprise\s+me\b|\b(?:you|u)\s+(?:choose|decide|pick)\b|\byour\s+choice\b|\bkya\s+kha(?:u|un|oon|ye|na\s+chahiye)\b|\baap\s+(?:batao|hi\s+choose)\b/i;
+/** After an idea: "no, something else". */
+export const WANTS_OTHER_IDEA =
+  /^\W*(?:(?:no|nah|nope|nahi|naa?)\W+)?(?:not\s+(?:that|this)(?:\s+one)?\W+)?(?:(?:show|give|suggest|tell)\s+(?:me\s+)?)?(?:(?:something|anything|what)\s+else|another\s+(?:idea|suggestion)|kuch\s+(?:aur|or|dusra))(?:\s+(?:please|batao|dikhao|do))?\W*$/i;
 /** These leave the choice to Genie. The others want to hear the idea first. */
 export const WANTS_IT_NOW =
   /\b(?:surprise\s+me|(?:you|u)\s+(?:choose|decide|pick)|your\s+choice|order|get|bring|mangwa\w*|manga\w*|khila\w*)\b/i;

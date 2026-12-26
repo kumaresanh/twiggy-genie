@@ -3,6 +3,7 @@ import {
   type CartView,
   dishFamily,
   explainReconfirmation,
+  hindiToLatin,
   type Language,
   type Moment,
   momentIn,
@@ -43,8 +44,17 @@ export const LIST: Record<Language, string> = {
 };
 
 /** The search says itself what is missing, closed or close to fitting. */
-export function found({ match, notes }: SearchView): string {
-  const forPeople = notes.filter((note) => note !== SEARCH_ONE_DISH);
+export function found({ match, notes }: SearchView, said: string): string {
+  const latin = hindiToLatin(said).toLowerCase();
+  // The model may search for a word that the user never said. Then its absence is no news.
+  const isTheirs = (note: string) =>
+    match !== "alternatives" ||
+    !note.includes("“") ||
+    [...note.matchAll(/“([^”]+)”/g)].some(([, word = ""]) =>
+      // The note has "berry" where the user wrote "berries".
+      latin.includes(word.slice(0, 4)),
+    );
+  const forPeople = notes.filter((note) => note !== SEARCH_ONE_DISH && isTheirs(note));
   if (match === "alternatives") forPeople.push("These dishes fit your diet and limits.");
   return forPeople.join(" ");
 }
@@ -291,6 +301,9 @@ export function statusOf({ restaurant, status, minutes_left }: OrderView): strin
   const left = minutes_left > 0 ? ` About ${minutes_left} minutes left.` : "";
   return `Your order from ${restaurant.name} ${PROGRESS[status]}.${left}`;
 }
+
+export const contentsOf = (order: OrderView) =>
+  `Your latest order: ${listPlates(order.items)}, ${rupees(order.total)}. ${statusOf(order)}`;
 
 export const NO_ORDERS = "You have no orders yet. Tell me what you would like to eat.";
 

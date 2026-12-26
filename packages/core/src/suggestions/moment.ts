@@ -21,6 +21,7 @@ const MOODS = {
   hot: ["Quinoa Salad", "Bhel Puri", "Lemon Rice", "Sprouts Chaat"],
   cold: ["Dal Makhani", "Aloo Paratha", "Veg Manchurian", "Millet Khichdi"],
   festive: ["Hyderabadi Chicken Biryani", "Paneer Biryani", "Veg Dum Biryani", "Rasmalai"],
+  cosy: ["Dal Makhani", "Millet Khichdi", "Butter Chicken", "Paneer Butter Masala"],
 };
 export type Meal = keyof typeof MEALS;
 export type Mood = keyof typeof MOODS;
@@ -76,6 +77,7 @@ const WEATHERS: Record<Mood, Record<Language, string>> = {
   hot: { english: "hot ", hinglish: "garam ", hindi: "गरम " },
   cold: { english: "cold ", hinglish: "thandi ", hindi: "ठंडी " },
   festive: { english: "festive ", hinglish: "khaas ", hindi: "ख़ास " },
+  cosy: { english: "cosy ", hinglish: "sukoon wali ", hindi: "सुकून वाली " },
 };
 /** "rainy evening", in the language of the reply. */
 export const momentIn = ({ meal, mood }: Moment, language: Language) =>
@@ -86,6 +88,10 @@ const SAYS_MOOD: [Mood, RegExp][] = [
   ["hot", /\b(?:summer|garmi|(?:hot|sunny)\s+(?:day|weather|afternoon|evening|outside))\b/gi],
   ["cold", /\b(?:winter|chilly|thand[ai]?|sardi|cold(?:\s+(?:day|weather|outside))?)\b/gi],
   ["festive", /\b(?:birthday|party|celebrat\w*|anniversary)\b/gi],
+  [
+    "cosy",
+    /\b(?:comfort(?:ing)?|co[sz]y|homely|home-?\s?style|ghar\s*(?:ka|jaisa|wala)|homemade)\b/gi,
+  ],
 ];
 const SAYS_MEAL: [Meal, RegExp][] = [
   ["breakfast", /\b(?:breakfast|nashta|naashta)\b/gi],
@@ -96,7 +102,7 @@ const SAYS_MEAL: [Meal, RegExp][] = [
 ];
 const ABOUT_WEATHER = /\b(?:weather|mausam)\b/gi;
 /** "Baarish ho rahi hai", "bahut garmi hai", "it is raining outside". */
-const AROUND_IT = /\b(?:ho\s+rah[aei]|rah[aei]|bahut|itn[aei]|outside|bahar)\b/gi;
+const AROUND_IT = /\b(?:ho\s+rah[aei]|rah[aei]|bahut|itn[aei]|outside|bahar|food|meals?)\b/gi;
 
 /**
  * "Something for a rainy evening" says more than the clock and the forecast. `rest` is the message

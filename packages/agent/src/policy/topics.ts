@@ -33,7 +33,7 @@ const CLAUSES = {
   sorry:
     /\byou(?:\s*a?re|'re|\s+r)?\s+(?:so\s+|very\s+|really\s+|such\s+)?(?:a\s+|an\s+)?(?:useless|stupid|dumb|idiot|bad|worst|garbage|trash|rubbish|terrible|not\s+(?:good|helpful|working|understanding))\b|\b(?:bakwas|bekaar|bewakoof|fuck\w*|shit)\b/,
   feelings:
-    /\bi(?:'m|\s*a?m|\s+feel|\s+had|\s+have\s+had)\b.*\b(?:sad|bad|bored|tired(?!\s+of)|stressed|lonely|upset|depressed|angry|awful|terrible|heartbroken|exhausted)\b|\bcheer\s+me\s+up\b|\b(?:bad|rough|long|hard|tough|stressful)\s+day\b|\b(?:yelled|shouted|screamed)\s+at\s+me\b|\bdil\s+(?:toot|tut)|\bmood\s+(?:kharab|off)\b|\budaas\b/,
+    /\bi(?:'m|\s*a?m|\s+feel|\s+had|\s+have\s+had)\b.*\b(?:sad|bad|bored|(?:tired|sick)(?!\s+of)|unwell|stressed|lonely|upset|depressed|angry|awful|terrible|heartbroken|exhausted)\b|\bcheer\s+me\s+up\b|\b(?:bad|rough|long|hard|tough|stressful)\s+day\b|\b(?:yelled|shouted|screamed)\s+at\s+me\b|\bdil\s+(?:toot|tut)|\bmood\s+(?:kharab|off)\b|\budaas\b/,
   thanks:
     /^\W*(?:ok(?:ay)?\s+)?(?:thanks?|thank\s+(?:you|u)|thx|shukriya|dhanyavaad|dhanyawad)(?:\s+(?:so\s+much|a\s+lot|very\s+much|genie|bhai|you))*\W*$|\bi\s+(?:love|like)\s+(?:you|u)\b|\byou(?:\s*a?re|'re|\s+r)\s+(?:so\s+|very\s+|really\s+|the\s+)?(?:great|awesome|best|good|amazing|nice|cute|smart|helpful)\b/,
   bye: /^\W*(?:ok(?:ay)?\s+)?(?:bye|bye\s+bye|goodbye|good\s?night|see\s+(?:you|ya|u)|cya|alvida)(?:\s+(?:genie|later|bhai|now))*\W*$/,

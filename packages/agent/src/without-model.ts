@@ -53,6 +53,10 @@ const ONLY_LOOKS =
   /\?|\b(?:show|find|search|list|see|browse|which|what|options?|menu|dikha\w*|batao)\b/i;
 const wantsIt = (text: string) => !ONLY_LOOKS.test(text) || ASKS_TO_GET.test(text);
 
+const ASKS_WHAT_IS_IN_IT =
+  /\bwhat\b.*\b(?:my|the)\s+order\b|\bwhat\s+(?:did|have)\s+i\s+order(?:ed)?\b/i;
+const ASKS_TO_REMOVE = /^\W*(?:please\s+)?(?:remove|delete|take\s+out|hata\w*|nikal\w*)\b/i;
+
 interface Known {
   /** The message without the limits that are already noted. */
   rest: string;
@@ -69,9 +73,14 @@ interface Known {
 /** The cart, the latest order or how to cancel, when the message asks for one of them. */
 export function cartOrOrder(text: string, cart: CartView, orders: OrderView[]): string | null {
   if (/\bcancel\b/i.test(text)) return replies.HOW_TO_CANCEL;
-  if (ASKS_FOR_CART.test(text)) return replies.cart(cart);
-  if (!ASKS_FOR_ORDER.test(text)) return null;
+  const isEmpty = cart.items.length === 0;
+  const asksWhat = ASKS_WHAT_IS_IN_IT.test(text);
+  if (ASKS_FOR_CART.test(text) || (asksWhat && !isEmpty)) return replies.cart(cart);
+  if (isEmpty && ASKS_TO_REMOVE.test(text))
+    return replies.QUESTION.nothing_to_change[languageOf(text)];
   const [latest] = orders;
+  if (asksWhat && latest) return replies.contentsOf(latest);
+  if (!ASKS_FOR_ORDER.test(text)) return null;
   return latest ? replies.statusOf(latest) : replies.NO_ORDERS;
 }
 
@@ -252,11 +261,11 @@ async function searchNearby(work: Work, { rest, cart, isWaiting }: Known): Promi
     const nearest = newNearest(view.nearest, cart);
     if (!nearest && isWaiting && view.match !== "exact") {
       // "Done" and "great" name no dish. They must not lose the preview.
-      write(writer, replies.found(view));
+      write(writer, replies.found(view, text));
       return await preview(work);
     }
     if (!nearest) {
-      const result = view.match === "exact" ? replies.SEE_ABOVE : replies.found(view);
+      const result = view.match === "exact" ? replies.SEE_ABOVE : replies.found(view, text);
       return write(writer, `${result} ${replies.nextStep(view)}`);
     }
     const offer = toTakeNearest(nearest, readPlates(query, nearest.restaurant.name));

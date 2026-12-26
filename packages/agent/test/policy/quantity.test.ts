@@ -11,6 +11,8 @@ test.each([
   ["masala dosa x3", 3],
   ["max 2 dosas", 2],
   ["half dozen vada", 6],
+  ["plan a dinner for 4 people", 4],
+  ["snacks for a party of 10", 10],
   ["one more masala dosa", 1],
   ["a masala dosa", 1],
   ["idli under 50", 1],

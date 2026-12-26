@@ -163,7 +163,7 @@ export async function createToolbox(twiggy: Twiggy, turn: Turn) {
         const nearest = newNearest(view.nearest, turn.cart);
         ask(nearest ? toTakeNearest(nearest, 1) : null, nearest ? takeNearest(nearest) : null);
         if (view.match !== "exact") {
-          turn.tell = found(view);
+          turn.tell = found(view, turn.text);
           turn.next = nextStep(view);
         }
         return view;

@@ -4,13 +4,15 @@ import { DishArt } from "@/components/ui/dish-art";
 import { describe } from "@/components/ui/food";
 import { Again } from "@/features/cart/cart";
 import { AskGenie } from "@/features/chat/ask";
+import { greeting } from "@/features/chat/examples";
 import { catalogue } from "@/server/viewer";
+import { momentOf } from "@/server/weather";
 import { Browse } from "./browse";
 import { distinctMeals } from "./groups";
 
 export default async function Home() {
   const { city, reader, userId, profile, commerce } = await catalogue();
-  const places = await commerce.listRestaurants(reader);
+  const [places, moment] = await Promise.all([commerce.listRestaurants(reader), momentOf(city)]);
   const past = userId
     ? distinctMeals(
         (await commerce.listOrders(userId)).orders.filter(
@@ -25,8 +27,8 @@ export default async function Home() {
       <div className="wrap">
         <section className="ask">
           <div>
-            <h1>What are you hungry for?</h1>
-            <AskGenie />
+            <h1>{greeting(moment, city)}</h1>
+            <AskGenie moment={moment} />
           </div>
           <div className="feast">
             {[

@@ -1,5 +1,7 @@
 "use client";
+import type { Moment } from "@twiggy/core";
 import { useState } from "react";
+import { Examples } from "./examples";
 
 const key = "twiggy.ask";
 
@@ -13,7 +15,7 @@ export function takeQuestion() {
   }
 }
 
-export function AskGenie() {
+export function AskGenie({ moment }: { moment: Moment }) {
   const [error, setError] = useState("");
 
   function ask(question: string) {
@@ -41,22 +43,14 @@ export function AskGenie() {
           maxLength={500}
           autoComplete="off"
           aria-label="Tell Genie what you want"
-          placeholder="Something spicy under ₹300, in 30 minutes"
+          placeholder="Veg, spicy, under ₹300"
         />
         <button className="btn" type="submit">
           Ask Genie
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
-      <div className="chips">
-        {["Something spicy under ₹300", "Mild and dairy free", "A dessert under ₹150"].map(
-          (question) => (
-            <button type="button" className="pill" key={question} onClick={() => ask(question)}>
-              {question}
-            </button>
-          ),
-        )}
-      </div>
+      <Examples moment={moment} ask={ask} />
     </>
   );
 }

@@ -484,6 +484,12 @@ test("something else than what was asked for is offered, not added", async () =>
   expect((await cartOf(chat.userId)).items).toHaveLength(1);
 });
 
+test("a word that only the model searched for is not reported as missing", async () => {
+  const chat = await startChat(twiggy);
+  const { text } = await chat.say("what goes with a dosa?", search("buttermilk"), "Nothing.");
+  expect(text).not.toContain("buttermilk");
+});
+
 test("a model that keeps adding the same dish adds it once", async () => {
   const chat = await startChat(twiggy);
   await chat.say("dosa", menu, ...Array.from({ length: 6 }, () => add(MYSORE_DOSA)));

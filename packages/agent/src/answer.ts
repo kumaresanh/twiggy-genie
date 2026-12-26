@@ -21,7 +21,7 @@ import type { GenieRequest } from "./genie.ts";
 import { dishesInOrder, type OpenQuestion, remember } from "./memory/state.ts";
 import { usualOrder } from "./memory/usual.ts";
 import { hasNothingToAvoid, isGreeting, whatIsUnclear } from "./policy/clarify.ts";
-import { asksToOrder, readConsent } from "./policy/consent.ts";
+import { asksToOrder, asksToOrderCart, readConsent } from "./policy/consent.ts";
 import { addAvoid, addWishes, hasWish, type MessageLimits, readLimits } from "./policy/limits.ts";
 import { platesOffered } from "./policy/offer.ts";
 import { asksSomething } from "./policy/speech.ts";
@@ -69,7 +69,8 @@ export async function answer(
   if (!rest) return;
   if (rest !== text) return answer({ ...work, text: rest }, null, request, asking);
 
-  const quantity = open?.about === "offer" && platesOffered(text, open.offer);
+  const meansCart = cart.items.length > 0 && asksToOrderCart(text);
+  const quantity = open?.about === "offer" && !meansCart && platesOffered(text, open.offer);
   if (quantity) return takeOffer(work, cart, { ...open.offer, quantity });
   if (await shareCart(work, cart)) return;
   if (await advise(work, cart)) return;

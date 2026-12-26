@@ -117,6 +117,35 @@ test("an idea never breaks a limit of the user", async () => {
   expect(added).toMatchObject({ input: { max_total: 400 }, state: "output-available" });
 });
 
+test("something else is another idea, and nothing is added without a yes", async () => {
+  const chat = await startChat();
+  const first = await chat.say("I am sick, what should I eat?");
+  expect(first.text).toMatch(/sorry to hear.*My idea.*Shall I add it\?/s);
+  const second = await chat.say("no, something else");
+  expect(second.text).toContain("My idea");
+  const dishIn = (text: string) => /My idea for .*?: (.+?) from/.exec(text)?.[1];
+  expect(dishIn(second.text)).toBeDefined();
+  expect(dishIn(second.text)).not.toBe(dishIn(first.text));
+  expect(await chat.cart()).toEqual([]);
+});
+
+test("a price for a group is the price of all plates together", async () => {
+  const chat = await startChat();
+  const { text } = await chat.say("plan a dinner for 4 people under 1500");
+  expect((await chat.cart())[0]).toMatch(/^4 /);
+  expect(Number(/for ₹([\d,]+)\?/.exec(text)?.[1]?.replace(",", ""))).toBeLessThanOrEqual(1500);
+});
+
+test("place the order is no yes to replacing the dishes in the cart", async () => {
+  const chat = await startChat({ diet: "veg", city: "Mumbai" });
+  await chat.say("order pav bhaji");
+  expect((await chat.say("something cheaper, under 200")).text).toContain("Shall I replace");
+  expect((await chat.say("place the order")).text).toContain("Shall I order 1 × Pav Bhaji");
+  expect((await chat.say("yes")).text).toContain("Order placed");
+  expect((await chat.say("what is in my order?")).text).toMatch(/latest order: 1 × Pav Bhaji/);
+  expect((await chat.say("remove the dessert")).text).toContain("Your cart is empty");
+});
+
 test("Hinglish and Hindi go from the wish to the order", async () => {
   const chat = await startChat();
   const light = await chat.say("mujhe kuch halka chahiye");

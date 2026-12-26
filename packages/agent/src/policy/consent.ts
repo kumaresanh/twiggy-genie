@@ -43,6 +43,15 @@ export function readConsent(text: string): Consent {
   return CLEAR_NO.test(words) ? "no" : "neither";
 }
 
+const NAMES_THE_ORDER = /\b(?:place|confirm|book|send|my|the|this) order\b|\bcheck ?out\b/;
+/** "Place the order" means what is in the cart, and is no yes to "Shall I replace your dishes?". */
+export function asksToOrderCart(text: string): boolean {
+  const words = wordsIn(text).join(" ");
+  return (
+    asksToOrder(text) && NAMES_THE_ORDER.test(words) && !new RegExp(`\\b${YES}\\b`).test(words)
+  );
+}
+
 /** "Place the order" with a full cart asks for a preview. A bare "yes" may answer something else. */
 export function asksToOrder(text: string): boolean {
   const words = wordsIn(text).join(" ");
