@@ -13,7 +13,8 @@ const POLITE =
 const PLEASE = "(?: (?:please|bhai|yaar|na))*";
 const TO_AMOUNT = [
   new RegExp(`^${POLITE}(?:make|change) (.+?)(?: to)? (\\w+)(?: plates?)?${PLEASE}$`),
-  new RegExp(`^${POLITE}(?:(.*?) )??(\\w+) ka?r (?:do|dijiye|dena)$`),
+  new RegExp(`^${POLITE}(?:(.*?) )??(\\w+)(?: plates?)? ka?r (?:do|dijiye|dena)$`),
+  new RegExp(`^${POLITE}()(\\w+) plates?${PLEASE}$`),
 ];
 const MORE = [
   new RegExp(`^${POLITE}(?:add |give me |get me )?(\\w+) (more|less|extra)(?: (.+?))?${PLEASE}$`),

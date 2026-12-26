@@ -42,6 +42,8 @@ test.each([
 });
 
 test("make it two takes two plates of the offered dish", () => {
-  expect(platesOffered("make it two", costsMore)).toBe(2);
+  for (const two of ["make it two", "do plate kar do", "2 plates please"]) {
+    expect(platesOffered(two, costsMore)).toBe(2);
+  }
   expect(platesOffered("remove it", costsMore)).toBeNull();
 });
