@@ -1,4 +1,4 @@
-import { dishFamily, parseSearchQuery } from "@twiggy/core";
+import { dishFamily, GUIDE, HIGH_VALUE_RUPEES, parseSearchQuery, rupees } from "@twiggy/core";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
 
@@ -75,6 +75,17 @@ test("a cart tells how much of its time is cooking, by the slowest dish, and how
     (id) => dishes.find((dish: { dish_id: string }) => dish.dish_id === id).prep_minutes,
   );
   expect(body.eta_minutes - body.travel_minutes).toBe(Math.max(...cooking));
+});
+
+test("any assistant can read how Twiggy works, with the numbers that the rules use", async () => {
+  const { token } = await newUser(twiggy.commerce);
+  const { client } = await connect(twiggy, token);
+  const { resources } = await client.listResources();
+  expect(resources.map(({ uri }) => uri)).toEqual(["twiggy://guide"]);
+  const { contents } = await client.readResource({ uri: "twiggy://guide" });
+  const [page] = contents as { text: string }[];
+  for (const text of Object.values(GUIDE)) expect(page?.text).toContain(text);
+  expect(page?.text).toContain(rupees(HIGH_VALUE_RUPEES));
 });
 
 test("an evaluation token stops working after a day", async () => {

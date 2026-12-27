@@ -3,6 +3,7 @@ import {
   type CartView,
   dishFamily,
   explainReconfirmation,
+  GUIDE,
   hindiToLatin,
   type Language,
   type Moment,
@@ -308,12 +309,11 @@ export const contentsOf = (order: OrderView) =>
 
 export const NO_ORDERS = "You have no orders yet. Tell me what you would like to eat.";
 
-const CANCEL_RULE = "An order can be cancelled until cooking starts.";
-export const HOW_TO_CANCEL = `${CANCEL_RULE} To cancel yours, say: cancel my order.`;
+export const HOW_TO_CANCEL = `${GUIDE.cancelling} To cancel yours, say: cancel my order.`;
 export const NO_ORDER_TO_CANCEL = "There is no order that can be cancelled.";
 export const NOTHING_CANCELLED = "Okay, I cancelled nothing.";
 export function tooLate(order: OrderView): string {
-  return `${statusOf(order)}${order.status === "CANCELLED" ? "" : ` ${CANCEL_RULE}`}`;
+  return `${statusOf(order)}${order.status === "CANCELLED" ? "" : ` ${GUIDE.cancelling}`}`;
 }
 export const earlierOrderStays = ({ restaurant }: OrderView) =>
   `Nothing new was ordered. Your earlier order from ${restaurant.name} stays. To cancel that one, say: cancel my order from ${restaurant.name}.`;

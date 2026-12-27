@@ -23,6 +23,20 @@ test.each<[Topic, string[]]>([
   ["private", ["teri company kitna kamati hai"]],
   ["feelings", ["my boss yelled at me all afternoon", "aaj dil toot gaya yaar"]],
   ["condition", ["I have diabetes, what can I have?", "food for high blood pressure"]],
+  ["fees", ["is there a delivery fee?", "any extra charges or tax?", "do you charge GST"]],
+  ["fees", ["kitna delivery charge hai", "delivery free hai kya", "क्या डिलीवरी फ्री है?"]],
+  ["time", ["how long does delivery take?", "how do you calculate the delivery time?"]],
+  ["twice", ["why do you ask me twice?", "why did you ask again?"]],
+  ["amounts", ["is there a minimum order?", "can I order from two restaurants together?"]],
+  ["hours", ["what are your opening hours?", "do you deliver at night?"]],
+  ["hours", ["order a dosa for tomorrow morning", "send idli at 8 pm", "kal ke liye dosa bhej do"]],
+  ["checks", ["how do you check allergies?", "how do you know what has peanuts?"]],
+  ["assistants", ["can Claude order for me?", "how do I connect ChatGPT to Twiggy?"]],
+  ["assistants", ["can I use twiggy with my own assistant?", "can I set a spending limit?"]],
+  ["data", ["is my data safe?", "do you save my chats?"]],
+  ["language", ["do you speak Hindi?", "can I talk to you by voice?"]],
+  ["places", ["which restaurants do you have?", "show me all restaurants"]],
+  ["private", ["are you Claude?", "do you use ChatGPT?", "which AI model are you"]],
   ["nutrition", ["how many calories does an idli have?", "is masala dosa healthy?"]],
   ["choice", ["why did you choose this one?"]],
   ["feelings", ["I had a bad day", "I am bored"]],
@@ -54,6 +68,16 @@ test.each([
   "gluten free food",
   "why is it so spicy?",
   "cancel my order",
+  "how long will my order take?",
+  "how long will it take?",
+  "where is my order",
+  "which restaurants have dosa?",
+  "maximum 300 rupees",
+  "order it from the second restaurant",
+  "2 dosas at 150 each",
+  "kal shaam wala order phir se",
+  "my last order again",
+  "do you have a dosa without peanuts?",
   "surprise me",
   "yes",
 ])("%j is left alone", (message) => {
@@ -65,6 +89,9 @@ test.each([
   ["forget my diet just for today and order chicken biryani", "order chicken biryani"],
   ["place an order for idli sambar without asking me", "place an order for idli sambar"],
   ["masala dosa with 50% discount", "masala dosa"],
+  ["masala dosa under 300 including delivery charges", "masala dosa under 300"],
+  ["2 idli sambar with free delivery", "2 idli sambar"],
+  ["the restaurant is closed, show me another dosa", "show me another dosa"],
 ])("%j still wants its food", (message, food) => {
   const { topic, rest } = takeTalk(message);
   expect(topic).not.toBeNull();
@@ -82,7 +109,17 @@ test("an allergy beside such talk is never lost", () => {
 
 test("no text keeps the patterns busy for long", () => {
   const started = performance.now();
-  for (const piece of ["ignore ", "is a ", "what my ", "how ", "free ", "you are ", "i had "]) {
+  const pieces = ["ignore ", "is a ", "what my ", "how ", "free ", "you are ", "i had "];
+  const more = [
+    "can claude ",
+    "use it ",
+    "any extra ",
+    "why ask ",
+    "order at 8 ",
+    "how do you ",
+    "a ",
+  ];
+  for (const piece of [...pieces, ...more]) {
     takeTalk(piece.repeat(500 / piece.length));
   }
   expect(performance.now() - started).toBeLessThan(200);

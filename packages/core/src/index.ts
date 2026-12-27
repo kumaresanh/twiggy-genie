@@ -21,6 +21,7 @@ export { mentionsUnknownAllergy, takeAvoided } from "./dietary/avoided.ts";
 export * from "./dietary/diet.ts";
 export * from "./dietary/restrictions.ts";
 export * from "./errors.ts";
+export { GUIDE, GUIDE_PAGE } from "./guide.ts";
 export * from "./language/hindi.ts";
 export * from "./language/language.ts";
 export * from "./language/numbers.ts";

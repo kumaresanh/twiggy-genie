@@ -1,5 +1,5 @@
 import { CHECK_AGAIN } from "@twiggy/agent/messages";
-import type { Weather } from "@twiggy/core";
+import { GUIDE, type Weather } from "@twiggy/core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startTwiggy, type Twiggy } from "../contract/harness.ts";
 import { startChat as startChatWith } from "./chat.ts";
@@ -78,7 +78,8 @@ test("taking back a price limit removes no dish", async () => {
   const chat = await startChat();
   await chat.say("masala dosa under 400");
   await chat.say("remove the budget");
-  await chat.say("remove the delivery fee");
+  for (const words of ["remove the delivery fee", "cancel the packing charge", "skip the tax"])
+    expect((await chat.say(words)).text).toContain(GUIDE.fees);
   expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
 });
 
@@ -156,6 +157,19 @@ test.each([
   const { tools } = await chat.say(text);
   expect(tools.at(-1)).toMatchObject({ type: "tool-preview_order", state: "output-available" });
   expect((await chat.cart())[0]).toMatch(dish);
+});
+
+test("a question about Twiggy gets its answer, and the open question comes back", async () => {
+  const chat = await startChat();
+  await chat.say("order a masala dosa");
+  const reply = await chat.say("is there a delivery fee?");
+  expect(reply.text).toContain(GUIDE.fees);
+  expect(reply.names).toEqual(["preview_order"]);
+  expect((await chat.say("why do you ask twice?")).text).toContain(GUIDE.second_yes);
+  const later = await chat.say("order an idli sambar for tomorrow");
+  expect(later.text).toContain(GUIDE.hours);
+  expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
+  expect(chat.calls).toHaveLength(0);
 });
 
 test("the button of an old check shows the order again and never orders by itself", async () => {

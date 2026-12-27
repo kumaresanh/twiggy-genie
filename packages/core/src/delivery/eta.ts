@@ -3,7 +3,7 @@ import type { Coordinates } from "./cities.ts";
 const EARTH_DIAMETER_KM = 12_742;
 /** Roads are longer than the straight line between two points. */
 const ROAD_FACTOR = 1.3;
-const RIDER_SPEED_KMH = 25;
+export const RIDER_SPEED_KMH = 25;
 /** Large enough to cross any of our cities, far too small to reach another one. */
 const MAX_DELIVERY_KM = 30;
 

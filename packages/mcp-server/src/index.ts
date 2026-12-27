@@ -9,6 +9,7 @@ import {
   WebStandardStreamableHTTPServerTransport,
 } from "@modelcontextprotocol/server";
 import { type Access, CART_ONLY, type Commerce, commerceFor } from "@twiggy/commerce";
+import { GUIDE_PAGE } from "@twiggy/core";
 import { tools } from "./tools/index.ts";
 
 const INSTRUCTIONS = `Twiggy delivers food in six Indian cities. Prices are in rupees.
@@ -61,6 +62,17 @@ export function createMcpEndpoint(commerce: Commerce) {
     );
     const allowed = commerceFor(commerce, access);
     for (const register of tools(canOrder)) register(server, allowed, clientId);
+    server.registerResource(
+      "guide",
+      "twiggy://guide",
+      {
+        title: "How Twiggy works",
+        description:
+          "Fees, delivery times, hours, allergies, cancelling and when a second yes is needed",
+        mimeType: "text/markdown",
+      },
+      ({ href }) => ({ contents: [{ uri: href, mimeType: "text/markdown", text: GUIDE_PAGE }] }),
+    );
     return server;
   }
 

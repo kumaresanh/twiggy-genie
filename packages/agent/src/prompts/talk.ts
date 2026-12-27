@@ -1,5 +1,13 @@
 import type { Language } from "@twiggy/core";
-import { CITIES } from "@twiggy/core";
+import {
+  CITIES,
+  GUIDE,
+  HIGH_VALUE_RUPEES,
+  MAX_QUANTITY,
+  REPEAT_WINDOW_MINUTES,
+  RIDER_SPEED_KMH,
+  rupees,
+} from "@twiggy/core";
 import type { Topic } from "../policy/topics.ts";
 
 /** Genie's answers about itself and Twiggy. Each says only what is true of this product. */
@@ -56,17 +64,81 @@ export const TALK: Record<Topic, Record<Language, string>> = {
       "इसके लिए माफ़ कीजिए। इस चैट में कोई इंसान नहीं आ सकता, और मैं रिफ़ंड नहीं दे सकता: यहाँ के ऑर्डर डेमो हैं और आपका कोई पैसा नहीं लगता। मैं बता सकता हूँ कि ऑर्डर कहाँ है, या खाना बनने से पहले उसे रद्द कर सकता हूँ।",
   },
   payment: {
-    english:
-      "Twiggy is a demo, so you pay nothing and no real food arrives. Everything before that works like a real order.",
+    english: GUIDE.payment,
     hinglish:
       "Twiggy ek demo hai, isliye aap kuch pay nahi karte aur asli khana nahi aata. Baaki sab asli order jaisa chalta hai.",
     hindi:
       "ट्विगी एक डेमो है, इसलिए आप कुछ नहीं चुकाते और असली खाना नहीं आता। बाकी सब असली ऑर्डर जैसा चलता है।",
   },
   area: {
-    english: `Twiggy is in ${CITIES.join(", ")}. You can change your city in your profile.`,
+    english: GUIDE.cities,
     hinglish: `Twiggy ${CITIES.join(", ")} mein hai. City aap apni profile mein badal sakte hain.`,
     hindi: `ट्विगी ${CITIES.join(", ")} में है। शहर आप अपनी प्रोफ़ाइल में बदल सकते हैं।`,
+  },
+  fees: {
+    english: GUIDE.fees,
+    hinglish:
+      "Yahan koi delivery fee, packing ya platform charge nahi hai, aur upar se koi tax bhi nahi. Total sirf menu ke price ka jod hai, aur haan kehne se pehle aapko dikhta hai.",
+    hindi:
+      "यहाँ कोई डिलीवरी फ़ीस, पैकिंग या प्लेटफ़ॉर्म चार्ज नहीं है, और ऊपर से कोई टैक्स भी नहीं। कुल रकम सिर्फ़ मेन्यू के दामों का जोड़ है, और हाँ कहने से पहले आपको दिखती है।",
+  },
+  time: {
+    english: GUIDE.time,
+    hinglish: `Time matlab sabse der mein banne wali dish ka cooking time, aur aap tak ka raasta. Raasta doori se nikalta hai, ${RIDER_SPEED_KMH} km per hour ke hisaab se, isliye traffic usme nahi hai.`,
+    hindi: `समय यानी सबसे देर में बनने वाली डिश के पकने का समय, और आप तक का रास्ता। रास्ता दूरी से निकलता है, ${RIDER_SPEED_KMH} किमी प्रति घंटे के हिसाब से, इसलिए ट्रैफ़िक उसमें नहीं है।`,
+  },
+  twice: {
+    english: GUIDE.second_yes,
+    hinglish: `Main doosri baar tab poochhta hoon jab total ${rupees(HIGH_VALUE_RUPEES)} ya aapke budget se upar ho, ya jab aapne pichhle ${REPEAT_WINDOW_MINUTES} minute mein bilkul yahi order kiya ho.`,
+    hindi: `मैं दूसरी बार तब पूछता हूँ जब कुल रकम ${rupees(HIGH_VALUE_RUPEES)} या आपके बजट से ऊपर हो, या जब आपने पिछले ${REPEAT_WINDOW_MINUTES} मिनट में बिल्कुल यही ऑर्डर किया हो।`,
+  },
+  amounts: {
+    english: GUIDE.amounts,
+    hinglish: `Koi minimum order nahi hai. Ek dish ${MAX_QUANTITY} tak le sakte hain, aur ek order ek hi restaurant se aata hai.`,
+    hindi: `कोई न्यूनतम ऑर्डर नहीं है। एक डिश ${MAX_QUANTITY} तक ले सकते हैं, और एक ऑर्डर एक ही रेस्टोरेंट से आता है।`,
+  },
+  hours: {
+    english: GUIDE.hours,
+    hinglish:
+      "Twiggy abhi deliver karta hai, baad ke liye order plan nahi ho sakta. Har restaurant ka apna time hai, aur sirf khule hue restaurant order lete hain.",
+    hindi:
+      "ट्विगी अभी डिलीवर करता है, बाद के लिए ऑर्डर तय नहीं हो सकता। हर रेस्टोरेंट का अपना समय है, और सिर्फ़ खुले रेस्टोरेंट ऑर्डर लेते हैं।",
+  },
+  checks: {
+    english: GUIDE.allergies,
+    hinglish:
+      "Twiggy har dish ke label aur naam ko aapki mana ki hui cheezon se milata hai, aur jo mile use hata deta hai. Jab menu mein kisi cheez ka label hi nahi hota, to woh bata deta hai. Menu mein kuch chhoot sakta hai, aur kitchen yahan kisi ko nahi dikhta, isliye restaurant se bhi poochh lijiye.",
+    hindi:
+      "ट्विगी हर डिश के लेबल और नाम को आपकी मना की हुई चीज़ों से मिलाता है, और जो मिले उसे हटा देता है। जब मेन्यू में किसी चीज़ का लेबल ही नहीं होता, तो वह बता देता है। मेन्यू में कुछ छूट सकता है, और रसोई यहाँ किसी को नहीं दिखती, इसलिए रेस्टोरेंट से भी पूछ लीजिए।",
+  },
+  assistants: {
+    english: GUIDE.assistants,
+    hinglish:
+      "Jo assistant token ke saath MCP server use kar sakte hain, jaise Claude aur Cursor, woh aapke liye yahan order kar sakte hain. Page ke neeche “Connect your assistant” kholiye. Woh order kar sakta hai ya nahi, aur kitna kharch kar sakta hai, yeh aap tay karte hain.",
+    hindi:
+      "जो असिस्टेंट टोकन के साथ MCP सर्वर इस्तेमाल कर सकते हैं, जैसे Claude और Cursor, वे आपके लिए यहाँ ऑर्डर कर सकते हैं। पेज के नीचे “Connect your assistant” खोलिए। वह ऑर्डर कर सकता है या नहीं, और कितना ख़र्च कर सकता है, यह आप तय करते हैं।",
+  },
+  data: {
+    english: GUIDE.data,
+    hinglish:
+      "Aapki profile, orders aur chats aapke account mein rehte hain. Group order mein doston ko aapki dishes aur naam dikhta hai, baaki customers ko kuch nahi. Genie ke AI ko aapke messages, orders, city, diet, mana ki hui cheezein aur budget milta hai, par account ka naam, email ya address nahi.",
+    hindi:
+      "आपकी प्रोफ़ाइल, ऑर्डर और चैट आपके अकाउंट में रहते हैं। ग्रुप ऑर्डर में दोस्तों को आपकी डिश और नाम दिखता है, बाकी ग्राहकों को कुछ नहीं। जिनी के AI को आपके मैसेज, ऑर्डर, शहर, डाइट, मना की हुई चीज़ें और बजट मिलता है, पर अकाउंट का नाम, ईमेल या पता नहीं।",
+  },
+  language: {
+    english:
+      "You can write in English, Hindi or Hinglish, and I answer the same way. In most browsers you can also press the microphone and speak.",
+    hinglish:
+      "Aap English, Hindi ya Hinglish mein likh sakte hain, aur main waise hi jawab deta hoon. Zyadatar browser mein aap microphone daba kar bol bhi sakte hain.",
+    hindi:
+      "आप अंग्रेज़ी, हिंदी या हिंग्लिश में लिख सकते हैं, और मैं वैसे ही जवाब देता हूँ। ज़्यादातर ब्राउज़र में आप माइक्रोफ़ोन दबाकर बोल भी सकते हैं।",
+  },
+  places: {
+    english:
+      "The home page shows every restaurant in your city. Tell me a dish or a cuisine, and I look through all of them.",
+    hinglish:
+      "Home page par aapki city ke saare restaurant dikhte hain. Mujhe dish ya cuisine bataiye, main sab mein dhoondhta hoon.",
+    hindi: "होम पेज पर आपके शहर के सारे रेस्टोरेंट दिखते हैं। मुझे डिश या कुज़ीन बताइए, मैं सब में ढूँढता हूँ।",
   },
   account: {
     english:
