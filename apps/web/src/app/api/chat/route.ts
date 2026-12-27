@@ -5,6 +5,7 @@ import { z } from "zod";
 import { latestConversation, openConversation, saveReply } from "@/server/conversations";
 import { problem, readBody, userRoute } from "@/server/http";
 import { addressOf, withinLimit } from "@/server/rate-limit";
+import { replyLine } from "@/server/reply-log";
 import { services } from "@/server/services";
 import { weatherIn } from "@/server/weather";
 
@@ -70,6 +71,7 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
       weather,
       fetch: mcp.fetchAs(userId),
       onReply: (reply) => {
+        console.info(replyLine(reply.message));
         const save = () => saveReply(db, { id, lease }, asked, reply);
         // An order may just have been placed, so one failed write is worth a second try.
         return save().catch(save).finally(saved.resolve);

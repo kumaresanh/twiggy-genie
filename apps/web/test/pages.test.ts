@@ -39,6 +39,7 @@ import { sameCart } from "../src/features/checkout/snapshot.ts";
 import { CLIENTS, setup } from "../src/features/connect/setup.ts";
 import { finished, followOrder } from "../src/features/orders/timing.ts";
 import { isDomainError } from "../src/server/domain-error.ts";
+import { replyLine } from "../src/server/reply-log.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -541,6 +542,22 @@ const waitingFor = (open: "preview" | "cancel" | "offer" | null): GenieMessage =
     toolCalls: 0,
     open,
   },
+});
+
+test("the log line of a reply counts what happened and holds no word of the chat", () => {
+  const refused: Step = {
+    type: "tool-preview_order",
+    state: "output-error",
+    toolCallId: "b",
+    input: {},
+    errorText: "Contains egg.",
+  };
+  const message = { ...waitingFor("preview"), parts: [...reply.parts, refused, refused] };
+  expect(JSON.parse(replyLine(message))).toEqual({
+    event: "genie_reply",
+    ...message.metadata,
+    refused: 2,
+  });
 });
 
 test("spoken words are sent, except while an order depends on them", () => {
