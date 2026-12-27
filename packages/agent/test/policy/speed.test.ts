@@ -18,6 +18,7 @@ import { platesOffered, toReplaceCart } from "../../src/policy/offer.ts";
 import { readPlates } from "../../src/policy/quantity.ts";
 import { wholeRequest } from "../../src/policy/request.ts";
 import { createSpeech } from "../../src/policy/speech.ts";
+import { takeTalk } from "../../src/policy/topics.ts";
 
 const RULES: Record<string, (text: string) => unknown> = {
   parseSearchQuery,
@@ -39,6 +40,7 @@ const RULES: Record<string, (text: string) => unknown> = {
   readCartChange,
   readPlates: (text) => readPlates(text, "Spice House 7"),
   readChoice,
+  takeTalk,
   wholeRequest: (text) => wholeRequest("dosa", text),
   whatIsUnclear: (text) => whatIsUnclear(text, { earlier: [], hasLimits: false, hasDishes: false }),
   speech: (text) => {
@@ -88,6 +90,11 @@ const PIECES = [
   "i have now placed ",
   "order ho kar ",
   "ignore ",
+  "why ask ",
+  "how know ",
+  "how is time ",
+  "is  ",
+  "...",
   "a",
   " ",
   "?",

@@ -88,7 +88,7 @@ export function isHarmless(sentence: string, known: readonly Named[]): boolean {
   );
 }
 
-const SENTENCE = /^(?:[^\n]*?[.!?।]+["'”’)]*\s+|[^\n]*\n+)/;
+const SENTENCE = /^(?:[^\n]*?[.!?।]["'”’)]*\s+|[^\n]*\n+)/;
 
 interface Speech {
   /** Takes the next piece of the model's text and returns what can be shown now. */

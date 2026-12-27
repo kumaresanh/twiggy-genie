@@ -51,7 +51,7 @@ export function found({ match, notes }: SearchView, said: string): string {
   const isTheirs = (note: string) =>
     match !== "alternatives" ||
     !note.includes("“") ||
-    [...note.matchAll(/“([^”]+)”/g)].some(([, word = ""]) =>
+    [...note.matchAll(/“([^“”]+)”/g)].some(([, word = ""]) =>
       // The note has "berry" where the user wrote "berries".
       latin.includes(word.slice(0, 4)),
     );

@@ -201,12 +201,15 @@ async function addExact(work: Work, cart: CartView, query: string): Promise<Sear
   return null;
 }
 
-const BETWEEN_DISHES = /\s*(?:[,&+]|\b(?:and|aur|plus|with)\b)\s*/i;
+const BETWEEN_DISHES = /[,&+]|\b(?:and|aur|plus|with)\b/i;
 
 /** "2 masala dosa and an idli sambar", from one restaurant that has them all. */
 async function addTogether(work: Work, cart: CartView, query: string): Promise<boolean> {
   const { text, state } = work;
-  const parts = query.split(BETWEEN_DISHES).filter(namesFood);
+  const parts = query
+    .split(BETWEEN_DISHES)
+    .map((part) => part.trim())
+    .filter(namesFood);
   if (parts.length < 2 || parts.length > MOST_DISHES || !wantsIt(text)) return false;
   const views: SearchView[] = [];
   for (const part of parts) {
