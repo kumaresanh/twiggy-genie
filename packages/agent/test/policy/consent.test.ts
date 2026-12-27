@@ -20,6 +20,10 @@ test.each([
   "हाँ",
   "जी, कर दो",
   "हाँ जी ऑर्डर कर दीजिए",
+  "haa",
+  "thik h",
+  "ha ji",
+  "ha kar do order",
 ])("%j is a yes", (text) => {
   expect(readConsent(text)).toBe("yes");
 });
@@ -55,6 +59,8 @@ test.each([
   "नहीं धन्यवाद",
   "मत मंगाओ",
   "नहीं, रहने दो",
+  "no wait not this",
+  "nahi rehnedo",
 ])("%j is a no", (text) => {
   expect(readConsent(text)).toBe("no");
 });
@@ -130,3 +136,10 @@ test("an unfinished 'ok so' is not a yes", () => {
 test("a friendly 'order kar do na' is a yes", () => {
   expect(readConsent("haan bhai order kar do na")).toBe("yes");
 });
+
+test.each(["ha", "ha ha", "ha ha ok", "haha", "wahi de do", "ok add", "haan add kardo"])(
+  "%j could mean something else, so it orders nothing",
+  (text) => {
+    expect(readConsent(text)).toBe("neither");
+  },
+);

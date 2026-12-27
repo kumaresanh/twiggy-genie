@@ -1,6 +1,6 @@
-import type { CartView, Nearest } from "@twiggy/core";
+import { type CartView, type Nearest, wordsIn } from "@twiggy/core";
 import { readCartChange } from "./cart-change.ts";
-import { readConsent } from "./consent.ts";
+import { isPlainSpoken, readConsent } from "./consent.ts";
 import type { Wishes } from "./limits.ts";
 
 /** A question that code asked. Accepting it adds this dish and nothing else, and ends in a preview. */
@@ -53,12 +53,16 @@ export function wishesAfter(wishes: Wishes, { misses }: Offer): Wishes {
 /** Code offered one dish, so "your suggestion" can only be that one. */
 const TAKES_IT =
   /^\W*(?:ok(?:ay)?\W+)?(?:i\s*(?:'|wi)?ll\s+)?take\s+(?:your|the)\s+(?:first\s+)?suggestion\W*$/i;
+/** "Ok add", "haan daal do" and "wahi de do". For an order these are no yes, only for the cart. */
+const ADDS_IT =
+  /^(?:(?:ok|okay|yes|haa?n?|ji|please|bhai|theek hai) )*(?:(?:add|daal|laga)(?: (?:it|this|that|please)| ?ka?r ?do| ?do)?|(?:wahi|yeh?) (?:de|kar|bhej|laga) ?do)$/;
 const LONGEST_ANSWER_WORDS = 8;
 const NOT_AN_ANSWER = /\?|\b(?:no|not|nahi|don['’]?t|too|under|below|less)\b/i;
 
 /** "Yes", or the number that was asked for: "290 is fine", "ok 45 minutes". */
 function acceptsOffer(text: string, { misses }: Offer): boolean {
   if (readConsent(text) === "yes" || TAKES_IT.test(text.replaceAll("’", "'"))) return true;
+  if (isPlainSpoken(text) && ADDS_IT.test(wordsIn(text).join(" "))) return true;
   const words = text.trim().split(/\s+/);
   return (
     misses !== null &&

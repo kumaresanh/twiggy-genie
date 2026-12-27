@@ -175,7 +175,7 @@ test("an empty search says the true reason", () => {
     ...NO_DISHES,
     applied: { ...NO_DISHES.applied, words: all },
   });
-  const missing = { ...words("biryani"), notes: [noSuchWord(["biryani"])] };
+  const missing = { ...words("biryani"), notes: [noSuchWord(["biryani"], false)] };
   expect(whyEmpty(missing)).toBe("We can’t find “biryani” here yet.");
   expect(whyEmpty(words("idli", "dosa"))).toBe("No single dish matches “idli dosa”.");
   expect(whyEmpty(NO_DISHES)).toBe("Nothing here fits this search yet.");

@@ -1,8 +1,11 @@
 import { isSmallTalk } from "./small-talk.ts";
 
-/** Everyday words that are one letter away from a food. "No beer" is not about beef. */
+/**
+ * Everyday words and other foods that are one letter away from a food. "No beer" is not about beef,
+ * and "chaap" is no chaat. The search asks without the "s" of a plural, so "frie" means fries.
+ */
 const EVERYDAY = new Set(
-  "batter been beer beet better bitter button came carb card chaat custard dish finger fork game heat madam mild money mutter pani panic pasta pita same silk soda wish work".split(
+  "adai batter been beer beet better bitter butler button came carb card carry chaap chaat chart chore chose curly custard dish finger fired flied fork frie game heat larger madam mild money mutter pani panic pasta pita roman same silk soda wish work".split(
     " ",
   ),
 );

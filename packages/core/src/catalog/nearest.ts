@@ -15,13 +15,16 @@ export const lacksRestaurant = ({ notes }: { notes: string[] }) =>
   notes.some((note) => note.startsWith(NO_SUCH_RESTAURANT));
 
 const NO_SUCH_WORD = "No menu here mentions ";
-export const noSuchWord = (words: string[]) =>
-  `${NO_SUCH_WORD}${words.map((word) => `“${word}”`).join(" or ")}.`;
+const ONLY_ELSEWHERE = " Restaurants in other places have it, but they do not deliver to you.";
+export const noSuchWord = (words: string[], isElsewhere: boolean) =>
+  `${NO_SUCH_WORD}${words.map((word) => `“${word}”`).join(" or ")}.${isElsewhere ? ONLY_ELSEWHERE : ""}`;
+export const isOnlyElsewhere = ({ notes }: { notes: string[] }) =>
+  notes.some((note) => note.endsWith(ONLY_ELSEWHERE));
 export const missingWords = ({ notes }: { notes: string[] }) =>
   notes.find((note) => note.startsWith(NO_SUCH_WORD)) ?? null;
 /** For a text that comes after the same news about more words. */
 export const withoutMissingWords = (text: string) =>
-  text.replace(new RegExp(`${NO_SUCH_WORD}[^.]*\\.\\s*`), "");
+  text.replace(new RegExp(`${NO_SUCH_WORD}[^.]*\\.(?:${ONLY_ELSEWHERE})?\\s*`), "");
 
 /** Advice for an assistant that searches. Genie does not repeat it to people. */
 export const SEARCH_ONE_DISH = "Search for one dish at a time.";

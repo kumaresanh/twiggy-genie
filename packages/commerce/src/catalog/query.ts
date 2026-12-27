@@ -1,4 +1,4 @@
-import { isSmallTalk } from "@twiggy/core";
+import { closestWords, isSmallTalk } from "@twiggy/core";
 
 /** Words about a meal that say nothing about which dish. */
 const ANY_MEAL = new Set(
@@ -15,8 +15,15 @@ const SAME_AS = new Map([
   ["byriani", "biryani"],
   ["briyani", "biryani"],
   ["panner", "paneer"],
+  ["panir", "paneer"],
   ["dossa", "dosa"],
+  ["idly", "idli"],
+  ["wada", "vada"],
+  ["poori", "puri"],
   ["chawal", "rice"],
+  ["alu", "aloo"],
+  ["daal", "dal"],
+  ["chikan", "chicken"],
   ["murgh", "chicken"],
   ["murg", "chicken"],
   ["anda", "egg"],
@@ -44,12 +51,26 @@ export function dishTerms(name: string): string[] {
   return words.some((word) => LIGHT.has(word)) ? [...words, "light"] : words;
 }
 
-/** Restaurant names use literal words. Only food searches expand synonyms. */
-export function searchTerms(query: string) {
+const SHORTEST_TYPO = 5;
+/**
+ * "Chiken" is chicken. A word that could mean two dishes, or none, stays as it is, and so do words
+ * that are short or begin differently: "whole" is not chole, and "ride" not rice.
+ */
+function spelledRight(word: string, menuWords: Set<string>): string {
+  if (menuWords.has(word) || word.length < SHORTEST_TYPO) return word;
+  const alike = closestWords(word, menuWords).filter((other) => other[0] === word[0]);
+  const [meant = word, ...others] = alike;
+  return others.length === 0 ? meant : word;
+}
+
+/** Restaurant names use literal words. Only food searches expand synonyms and forgive a typo. */
+export function searchTerms(query: string, menuWords: Set<string>) {
   const literal = tokens(query.toLowerCase().replace(NOT_HEAVY, " light "))
     .filter((word) => !isSmallTalk(word) && !ANY_MEAL.has(word))
     .map(singular);
-  const food = [...new Set(literal.map((word) => SAME_AS.get(word) ?? word))];
+  const food = [
+    ...new Set(literal.map((word) => SAME_AS.get(word) ?? spelledRight(word, menuWords))),
+  ];
   return { literal, food };
 }
 

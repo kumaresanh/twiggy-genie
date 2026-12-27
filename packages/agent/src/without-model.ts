@@ -1,5 +1,6 @@
 import {
   type CartView,
+  isOnlyElsewhere,
   isSmallTalk,
   lacksRestaurant,
   languageOf,
@@ -42,13 +43,13 @@ const ASKS_FOR_LAST =
 const ASKS_FOR_CART =
   /\b(?:what|show|see|check|view|kya|kitna|how\s+much)\b.*\b(?:cart|basket|total|bill)\b|^\W*(?:my\s+)?(?:cart|total|bill)\W*$|\b(?:total|bill)\s+(?:kitna|kya)\b/i;
 const ASKS_FOR_ORDER =
-  /\btrack\b|\b(?:where|when|status|kahan|kab)\b.*\b(?:order|food|delivery|khana|it)\b|\border\s+(?:status|kahan|kab)\b/i;
+  /\btrack\b|\b(?:where|when|status|kahan?|kab)\b.*\b(?:order|food|delivery|khana|it)\b|\border\s+(?:status|kahan?|kab)\b/i;
 /** "Can you get me a dosa?" is a request, although it ends in a question mark. */
 const ASKS_TO_GET =
   /\b(?:can|could|will|would|may)\s+(?:you|u|i|we)\s+(?:please\s+)?(?:get|order|bring|have|give|send|add)\b/i;
 /** With one of these, unknown words are most likely a dish that nobody here has. */
 const ASKS_FOR_FOOD =
-  /\b(?:want|order|get|need|give|bring|crav\w+|eat|find|show|add|try|chahiye|manga\w*|khana|khila\w*|dikha\w*)\b/i;
+  /\b(?:want|order|get|need|give|bring|crav\w+|eat|find|show|add|try|chahiye|manga\w*|de\s?do|dena|mil(?:eg[ai]|t[ai])|available|in\s+stock|hai(?:\s+kya)?\W*$|bhej\w*|khana|khila\w*|dikha\w*)\b/i;
 /** Then every wish of the chat counts, and not only those in this message. */
 const LEAVES_IT_OPEN =
   /\b(?:you\s+(?:choose|pick|decide)|your\s+choice|surprise\s+me|any(?:thing|\s+one)|kuch\s+bhi)\b/i;
@@ -173,7 +174,9 @@ const knownWords = (view: SearchView) => new Set(view.applied.words).size - unkn
  * words, and then nobody says why the wish itself is not possible.
  */
 const isUnderstood = (view: SearchView) =>
-  lacksRestaurant(view) || !(missingWords(view) || view.notes.includes(SEARCH_ONE_DISH));
+  lacksRestaurant(view) ||
+  isOnlyElsewhere(view) ||
+  !(missingWords(view) || view.notes.includes(SEARCH_ONE_DISH));
 
 function learn({ state }: Work, view: SearchView) {
   const found = dishesInSearch(view);
@@ -263,7 +266,8 @@ export async function answerWithoutModel(work: Work, known: Known): Promise<void
 /** "Tell me about quantum physics": no menu knows one of its words, and it asks for no food. */
 function isAboutSomethingElse(query: string, view: SearchView): boolean {
   const words = wordsIn(query).filter(isContent);
-  return words.length > 1 && unknownWords(view) >= words.length && !ASKS_FOR_FOOD.test(query);
+  const isUnknown = unknownWords(view) >= words.length && !isOnlyElsewhere(view);
+  return words.length > 1 && isUnknown && !ASKS_FOR_FOOD.test(query);
 }
 
 async function searchNearby(work: Work, known: Known): Promise<void> {
@@ -296,16 +300,16 @@ async function tellNearby(
   { rest, cart, isWaiting }: Known,
   view: SearchView,
 ): Promise<void> {
-  const { text, state, writer } = work;
+  const { state, writer } = work;
   state.shown = learn(work, view).map(({ dish_id }) => dish_id);
   const nearest = newNearest(view.nearest, cart);
   if (!nearest && isWaiting && !isExact(view)) {
     // "Done" and "great" name no dish. They must not lose the preview.
-    write(writer, replies.found(view, text));
+    write(writer, replies.found(view));
     return preview(work);
   }
   if (!nearest) {
-    const result = isExact(view) ? replies.SEE_ABOVE : replies.found(view, text);
+    const result = isExact(view) ? replies.SEE_ABOVE : replies.found(view);
     return write(writer, `${result} ${replies.nextStep(view)}`);
   }
   const offer = toTakeNearest(nearest, readPlates(rest, nearest.restaurant.name));

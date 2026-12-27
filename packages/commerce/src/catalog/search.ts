@@ -24,6 +24,7 @@ import { presentDish, presentRestaurant } from "./present.ts";
 import { dishTerms, namedBranch, searchTerms, wordsOf } from "./query.ts";
 
 const DISHES_PER_RESTAURANT = 3;
+const MOST_CLOSED = 5;
 const MOST_REASONS = 3;
 
 type Shown = ReturnType<typeof presentDish>;
@@ -123,15 +124,15 @@ export async function searchRestaurants(
   reader: Reader,
   input: SearchInput,
 ): Promise<SearchView> {
-  const [customer, { restaurants, dishesByRestaurant, dishWords }] = await Promise.all([
+  const [customer, { restaurants, dishesByRestaurant, dishWords, menuWords }] = await Promise.all([
     catalogCustomer(db, reader),
     catalog.get(),
   ]);
   const { query, limits } = parseSearchQuery(input.query ?? "", input);
   const restrictions = restrictionsFor(customer, limits);
-  const cuisine = searchTerms(input.cuisine ?? "").food;
+  const cuisine = searchTerms(input.cuisine ?? "", menuWords).food;
   const { branch, rest } = namedBranch(query, restaurants.values());
-  const terms = searchTerms(rest);
+  const terms = searchTerms(rest, menuWords);
   const wordCount = terms.food.length;
 
   const exact: Candidate[] = [];
@@ -186,6 +187,8 @@ export async function searchRestaurants(
   const best = ranked(match === "exact" ? exact : others, input.sort ?? limits.sort);
   const nearest = match === "exact" ? [] : closest(missed, limits);
   const missing = [...new Set([...cuisine, ...terms.food])].filter((word) => !offered.has(word));
+  // In a group order only one restaurant counts, so nothing is known about the others.
+  const isElsewhere = !customer.group && missing.every((word) => menuWords.has(word));
   const { known, unverified } = restrictions.allergens;
   // "Idli and masala dosa": both are there, but no dish is both.
   const isSeveralDishes =
@@ -214,9 +217,9 @@ export async function searchRestaurants(
     notes: [
       ...(branch && !branchFound ? [noSuchRestaurant(branch)] : []),
       ...(closedMatches.length > 0
-        ? [`Closed right now: ${closedMatches.slice(0, 5).join(", ")}.`]
+        ? [closedNow(closedMatches.slice(0, MOST_CLOSED), match === "exact")]
         : []),
-      ...(missing.length > 0 ? [noSuchWord(missing)] : []),
+      ...(missing.length > 0 ? [noSuchWord(missing, isElsewhere)] : []),
       ...(match === "exact"
         ? []
         : isSeveralDishes
@@ -231,6 +234,13 @@ export async function searchRestaurants(
       ...verificationNotes(restrictions),
     ],
   };
+}
+
+/** Says that a dish exists, when only closed restaurants have it. */
+function closedNow(names: string[], isOnOpenMenus: boolean): string {
+  if (isOnOpenMenus) return `Closed right now: ${names.join(", ")}.`;
+  const [has, are] = names.length > 1 ? ["have", "are"] : ["has", "is"];
+  return `${names.join(", ")} ${has} it, but ${are} closed right now.`;
 }
 
 function isInReach(

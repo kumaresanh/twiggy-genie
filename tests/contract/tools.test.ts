@@ -385,7 +385,9 @@ test("is honest when nothing matches", async () => {
   const delhi = await signedIn({ city: "Delhi" });
   const { body } = await delhi.call("search_restaurants", { query: "chicken biryani" });
   expect(body.match).toBe("alternatives");
-  expect(body.notes).toContain("No menu here mentions “biryani”.");
+  expect(body.notes).toContain(
+    "No menu here mentions “biryani”. Restaurants in other places have it, but they do not deliver to you.",
+  );
   const twice = await delhi.call("search_restaurants", { query: "sushi", cuisine: "Sushi" });
   expect(twice.body.notes).toContain("No menu here mentions “sushi”.");
 });

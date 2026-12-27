@@ -45,10 +45,11 @@ export const LIST: Record<Language, string> = {
 };
 
 /** The search says itself what is missing, closed or close to fitting. */
-export function found({ match, notes }: SearchView, said: string): string {
-  const latin = hindiToLatin(said).toLowerCase();
-  // The model may search for a word that the user never said. Then its absence is no news.
+export function found({ match, notes }: SearchView, said?: string): string {
+  const latin = said === undefined ? null : hindiToLatin(said).toLowerCase();
+  // With `said` a model has searched, maybe for a word that the user never said. Its absence is no news.
   const isTheirs = (note: string) =>
+    latin === null ||
     match !== "alternatives" ||
     !note.includes("“") ||
     [...note.matchAll(/“([^“”]+)”/g)].some(([, word = ""]) =>

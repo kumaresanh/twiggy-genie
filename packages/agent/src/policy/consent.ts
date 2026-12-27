@@ -4,15 +4,18 @@ import { wordsIn } from "@twiggy/core";
 type Consent = "yes" | "no" | "neither";
 
 const YES =
-  "(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|haan? ?ji|haa?n|ji|theek hai|thik hai|chalega|bilkul|pakka)";
+  "(?:yes|yeah|yep|yup|sure|ok|okay|confirm|confirmed|haa?n? ?ji|haan?|han|ji|th(?:ee|i)k (?:hai|h)|chalega|bilkul|pakka)";
 const PLACE =
-  "(?:go ahead|go for it|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|ka?r(?: ?do| ?dijiye)?|now)(?: na)?|ka?r ?do(?: na)?|ka?r ?dijiye|bhej ?(?:do|dijiye)|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
-/** These can start an answer. At the end they mean that more is coming: "ok so". */
-const LINK = "(?:and|then|so)";
+  "(?:go ahead|go for it|do it|proceed|checkout|check out|(?:place|confirm|book|send|order) (?:it|this|my order|the order|this order|order)|(?:ye |yeh )?order (?:karo|ka?r(?: ?do| ?dijiye)?|now)(?: na)?|ka?r ?do(?: (?:na|order))?|ka?r ?dijiye|bhej ?(?:do|dijiye)|manga ?(?:do|lo)|mangwa ?(?:do|lo))";
+/**
+ * These can start an answer. At the end they mean that more is coming: "ok so". "Ha" alone can be a
+ * laugh, so it is only a yes with more: "ha kar do".
+ */
+const LINK = "(?:and|then|so|ha(?! ha))";
 const POLITE =
   "(?:please|now|thanks|thank you|genie|bro|bhai|looks good|sounds good|perfect|great|that s (?:right|correct|fine|all))";
 const NO =
-  "(?:no|nope|nah|nahi|na|cancel|stop|wait|hold on|don t|do not|not now|not yet|never mind|nevermind|leave it|rehne do|(?:order )?mat (?:karo|karna|mangao|mangwao)|(?:order )?nahi (?:chahiye|karna))";
+  "(?:no|nope|nah|nahi|na|cancel|stop|wait|hold on|don t|do not|not now|not yet|never mind|nevermind|leave it|not (?:this|that)(?: one)?|(?:order )?rehne ?do|(?:order )?mat (?:karo|karna|mangao|mangwao)|(?:order )?nahi (?:chahiye|karna))";
 const NO_TAIL =
   "(?:please|thanks|thank you|it|that|this|the order|my order|order|place|karo|now|yet|genie|bhai)";
 
@@ -20,7 +23,8 @@ const CLEAR_YES = new RegExp(
   `^(?:(?:${POLITE}|${LINK}) )*(?:${YES}|${PLACE})(?:(?: ${LINK})? (?:${YES}|${PLACE}|${POLITE}))*$`,
 );
 /** "Ok, thanks" and "ok, that's all" can also end a chat, so they are not enough to order. */
-const GOODBYE = /^(?:(?:ok|okay|sure|theek hai|thik hai|thanks|thank you|that s all|bhai|bro) ?)+$/;
+const GOODBYE =
+  /^(?:(?:ok|okay|sure|th(?:ee|i)k (?:hai|h)|thanks|thank you|that s all|bhai|bro) ?)+$/;
 const SAYS_THANKS = /\b(?:thanks|thank you|that s all)\b/;
 const ORDER_NOW = new RegExp(
   `^(?:(?:${POLITE}|${LINK}|${YES}) )*${PLACE}(?: (?:${PLACE}|${POLITE}))*$`,

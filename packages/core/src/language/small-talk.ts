@@ -21,6 +21,9 @@ const SMALL_TALK = new Set(
     "aaj accha acha achha aur bahut batao bhai bhej bhejo bhi bhook bhookh bilkul bro chahiye dijiye dude genie haan hai ho hum humein isme ise isko usme jee ji ka kar karna karni karo ke khana khane khau khaun khila khilao ki ko kuch kya lagi man mangao mangwa mangwao mein mera meri mujhe namaste se sir wala wali ya yaar yar yeh",
     "rating ratings rated stars",
     "dikha dikhao dila dilao dilwa garam hoon jaye jayega mil milega milegi sakta sakti sakte thoda thodi zara",
+    // How people type in a hurry
+    "available stock gimme gonna h ha haa hn n other plzz somthing sumthing thik theek tonite u ur wait",
+    "aaya aaye aayi bhejna bhejdo bhejde bhuk chalo daal daaldo de dede dedo dena der dijiyega fir ghar hatado hua hui kaha kahan karde kardena kardo kitna kitne kitni krdo lagado lagao laga lagega lagegi lao log logo manga mangado mangana mangwado mangwana pe phir plat rehne rehno wahi woh",
   ].flatMap((line) => line.split(" ")),
 );
 

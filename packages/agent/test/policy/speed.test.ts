@@ -22,7 +22,7 @@ import { takeTalk } from "../../src/policy/topics.ts";
 
 const RULES: Record<string, (text: string) => unknown> = {
   parseSearchQuery,
-  searchTerms,
+  searchTerms: (text) => searchTerms(text, new Set(["chicken", "biryani", "masala"])),
   namedBranch: (text) => namedBranch(text, [{ name: "Dosa Junction 7" }]),
   dishFamily,
   declines,

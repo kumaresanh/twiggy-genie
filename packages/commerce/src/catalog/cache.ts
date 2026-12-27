@@ -1,6 +1,6 @@
 import { type Dish, type Restaurant, sanitiseName, sanitiseUntrustedText } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
-import { dishTerms } from "./query.ts";
+import { dishTerms, wordsOf } from "./query.ts";
 
 const MAX_AGE_MS = 60_000;
 
@@ -9,6 +9,8 @@ export interface Catalog {
   dishesByRestaurant: Map<string, Dish[]>;
   /** Every word that finds a dish. */
   dishWords: Set<string>;
+  /** The same, and the cuisines. A typo is read as one of these. */
+  menuWords: Set<string>;
 }
 
 /**
@@ -42,6 +44,8 @@ export class CatalogCache {
       this.#db.select().from(schema.restaurants).orderBy(schema.restaurants.id),
       this.#db.select().from(schema.dishes).orderBy(schema.dishes.id),
     ]);
+    const dishWords = new Set(dishes.flatMap((dish) => dishTerms(dish.name)));
+    const cuisines = new Set(restaurants.flatMap(({ cuisine }) => wordsOf(cuisine)));
     return {
       restaurants: new Map(
         restaurants.map((row) => {
@@ -55,7 +59,8 @@ export class CatalogCache {
         dishes.map((dish) => ({ ...dish, name: sanitiseName(dish.name) })),
         (dish) => dish.restaurant_id,
       ),
-      dishWords: new Set(dishes.flatMap((dish) => dishTerms(dish.name))),
+      dishWords,
+      menuWords: dishWords.union(cuisines),
     };
   }
 }

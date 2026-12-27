@@ -231,6 +231,58 @@ test("what no menu has is said once, also when the model searched for less of it
   expect(text.match(/No menu here mentions/g)).toHaveLength(1);
 });
 
+const NONVEG = { diet: "nonveg", allergens: [], city: "Hyderabad" };
+test.each([
+  ["gimme chiken biryani fast im so hungry", NONVEG, ["1 Hyderabadi Chicken Biryani"]],
+  ["chiken biriyani 2 plat mangwa do jaldi", NONVEG, ["2 Hyderabadi Chicken Biryani"]],
+  ["ek dosa aur do idli bhejna", VEG, ["1 Masala Dosa", "2 Idli Sambar"]],
+  ["chalo ek dosa manga do", VEG, ["1 Masala Dosa"]],
+])("%j: a typo or a hurried word still finds the dish", async (text, profile, dishes) => {
+  const chat = await startChat(profile);
+  await chat.say(text);
+  expect(await chat.cart()).toEqual(dishes);
+  expect(chat.calls).toHaveLength(0);
+});
+
+test.each([
+  ["make 2", "2 Hyderabadi Chicken Biryani"],
+  ["2 plat dedo", "2 Hyderabadi Chicken Biryani"],
+  ["ek plate laga do", "1 Hyderabadi Chicken Biryani"],
+])("%j changes the plates, and orders nothing", async (text, line) => {
+  const chat = await startChat(NONVEG);
+  await chat.say("chicken biryani");
+  const { names } = await chat.say(text);
+  expect(names).not.toContain("place_order");
+  expect(await chat.cart()).toEqual([line]);
+  expect((await chat.say("ha kar do order")).names).toContain("place_order");
+});
+
+test.each([
+  ["butter chicken hai kya", "Chennai", /Tadka Junction 78 has it, but is closed right now\./],
+  ["gulab jamun dedo 3", "Hyderabad", /“gulab” or “jamun”\. Restaurants in other places have it/],
+  ["kuch meetha khana hai", "Hyderabad", /“dessert”\. Restaurants in other places have it/],
+])("%j in %s says why it cannot be ordered", async (text, city, reason) => {
+  const chat = await startChat({ ...NONVEG, city });
+  expect((await chat.say(text)).text).toMatch(reason);
+  expect(chat.calls).toHaveLength(0);
+  expect(await chat.cart()).toEqual([]);
+});
+
+test("ice cream is food that nobody here has", async () => {
+  const chat = await startChat(NONVEG);
+  const { text } = await chat.say("ice cream hai");
+  expect(text).toContain("No menu here mentions “ice” or “cream”.");
+});
+
+test("an idea joins the cart with wahi de do, and only a yes orders it", async () => {
+  const chat = await startChat();
+  await chat.say("chalo kuch aur batao");
+  const { names } = await chat.say("wahi de do");
+  expect(names).toContain("preview_order");
+  expect(names).not.toContain("place_order");
+  expect(await chat.cart()).toHaveLength(1);
+});
+
 test("a feeling is no food, so it gets no list of dishes", async () => {
   const chat = await startChat();
   chat.moves.push("Your boss was 100% wrong.");

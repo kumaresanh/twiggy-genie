@@ -22,7 +22,7 @@ const NOTHING_TO_AVOID =
 export const hasNothingToAvoid = (text: string) => NOTHING_TO_AVOID.test(hindiToLatin(text));
 
 /** "Where is my order?" says what it wants, although it names no food. */
-const ASKS_FOR_FACTS = /\b(?:where|when|how|status|track|kahan|kab)\b/i;
+const ASKS_FOR_FACTS = /\b(?:where|when|how|status|track|kahan?|kab)\b/i;
 
 export function isGreeting(text: string): boolean {
   const words = wordsIn(text);

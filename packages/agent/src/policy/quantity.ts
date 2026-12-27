@@ -2,7 +2,7 @@ import { isSmallTalk, numberWord, parseSearchQuery, wordsIn } from "@twiggy/core
 
 /** Also "2x idli" and "idli x2". */
 const TIMES = /^(?:x\d{1,2}|\d{1,2}x)$/;
-const COUNTED = /^(?:plates?|people|persons?|guests?|friends?|colleagues|kids|log|logon)$/;
+const COUNTED = /^(?:plat|plates?|people|persons?|guests?|friends?|colleagues|kids|log|logon)$/;
 /** "Two", "do", "2" and "x2". Undefined for a word that is no number. */
 export const amountOf = (word = "") =>
   /^\d{1,2}$/.test(word) || TIMES.test(word) ? Number(word.replace("x", "")) : numberWord(word);

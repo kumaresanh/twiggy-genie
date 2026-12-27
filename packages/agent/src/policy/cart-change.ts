@@ -13,8 +13,9 @@ const POLITE =
 const PLEASE = "(?: (?:please|bhai|yaar|na))*";
 const TO_AMOUNT = [
   new RegExp(`^${POLITE}(?:make|change) (.+?)(?: to)? (\\w+)(?: plates?)?${PLEASE}$`),
+  new RegExp(`^${POLITE}(?:make|need|want)()(?: it)? (\\w+)(?: plates?)?${PLEASE}$`),
   new RegExp(`^${POLITE}(?:(.*?) )??(\\w+)(?: plates?)? ka?r (?:do|dijiye|dena)$`),
-  new RegExp(`^${POLITE}()(\\w+) plates?${PLEASE}$`),
+  new RegExp(`^${POLITE}()(\\w+) plat(?:es?)?(?: (?:laga|kar|de|bhej) ?do)?${PLEASE}$`),
 ];
 const MORE = [
   new RegExp(`^${POLITE}(?:add |give me |get me )?(\\w+) (more|less|extra)(?: (.+?))?${PLEASE}$`),
@@ -25,7 +26,7 @@ const REMOVE = [
   new RegExp(
     `^${POLITE}(?:remove|delete|drop|take (?:out|off|away)|get rid of|hatao|hata do|nikalo|nikal do) (.+?)(?: from (?:my |the )?(?:cart|order|basket))?${PLEASE}$`,
   ),
-  new RegExp(`^${POLITE}(.+?) (?:hatao|hata do|hata dijiye|nikalo|nikal do)$`),
+  new RegExp(`^${POLITE}(.+?) (?:hatao|hata ?do|hata dijiye|nikalo|nikal ?do|rehne ?do)$`),
   new RegExp(`^${POLITE}(?:clear|empty) (?:my |the )?(cart|basket)${PLEASE}$`),
   /^(?:(it|ise|isko|ye|yeh) )?(?:remove|hatao|hata do)$/,
 ];
