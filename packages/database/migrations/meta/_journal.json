@@ -43,6 +43,13 @@
       "when": 1798273947226,
       "tag": "0005_group_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798359327835,
+      "tag": "0006_approval_and_spending_limit",
+      "breakpoints": true
     }
   ]
 }

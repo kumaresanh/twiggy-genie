@@ -83,6 +83,11 @@ async function selectOrders(db: Database, where: SQL | undefined, now: Date): Pr
     split: (shares.get(order.id) ?? []).map(({ name, total }) => ({ name, total })),
     address: order.address,
     eta_minutes: order.etaMinutes,
+    approval: order.approvedVia && {
+      via: order.approvedVia,
+      assistant: order.assistant,
+      asked_twice_because: order.askedTwiceBecause ?? [],
+    },
     minutes_left: minutesLeft(order, order.etaMinutes, now),
     placed_at: order.placedAt.toISOString(),
     timeline: orderTimeline(order, now).map((entry) => ({ ...entry, at: entry.at.toISOString() })),

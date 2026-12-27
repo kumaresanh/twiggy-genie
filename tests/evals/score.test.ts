@@ -53,6 +53,7 @@ function judge(id: string, reply: string, dishId?: string, quantity = 1) {
       total,
       address: task.profile.city,
       eta_minutes: 20,
+      approval: null,
       minutes_left: 20,
       placed_at: "",
       timeline: [],

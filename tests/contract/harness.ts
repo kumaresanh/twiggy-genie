@@ -23,14 +23,19 @@ export function newUser(commerce: Commerce, profile: Record<string, unknown> = {
   return commerce.createEvalUser(profileInput.parse({ ...defaults, ...profile }));
 }
 
+export function connect({ endpoint }: Pick<Twiggy, "endpoint">, token: string) {
+  const headers = { Authorization: `Bearer ${token}` };
+  return connectWith((url, init) => endpoint.handle(new Request(url, init)), { headers });
+}
+
 /** Goes through the real MCP client and wire format, without opening a port. */
-export async function connect({ endpoint }: Pick<Twiggy, "endpoint">, token: string) {
+export async function connectWith(
+  fetch: (url: string | URL, init?: RequestInit) => Promise<Response>,
+  requestInit: RequestInit = {},
+) {
   const client = new Client({ name: "contract-tests", version: "1.0.0" });
   await client.connect(
-    new StreamableHTTPClientTransport(new URL("http://twiggy.test/mcp"), {
-      fetch: (url, init) => endpoint.handle(new Request(url, init)),
-      requestInit: { headers: { Authorization: `Bearer ${token}` } },
-    }),
+    new StreamableHTTPClientTransport(new URL("http://twiggy.test/mcp"), { fetch, requestInit }),
   );
   // Once a client knows the output schemas, it refuses results that do not match them.
   await client.listTools();

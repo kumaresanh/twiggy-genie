@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
 import { request, useAction } from "@/components/ui/request";
 import { Again, Friends, Lines } from "@/features/cart/cart";
+import { ApprovedBy } from "./approval";
 import { date, finished, followOrder, stage } from "./timing";
 
 const headlines: Record<OrderStatus, string> = {
@@ -85,7 +86,8 @@ export function OrderCard({
 export function Tracking({ initial }: { initial: OrderView }) {
   const { order, cancel, error } = useTracking(initial);
   const action = useAction();
-  const { status, placed_at, restaurant, address, items, total, eta_minutes, split } = order;
+  const { status, placed_at, restaurant, address, items, total, eta_minutes, split, approval } =
+    order;
   const time = new Date(Date.parse(placed_at) + eta_minutes * 60000).toLocaleTimeString("en-IN", {
     hour: "numeric",
     minute: "2-digit",
@@ -137,6 +139,7 @@ export function Tracking({ initial }: { initial: OrderView }) {
           Total <b>{price(total)}</b>
         </p>
       </section>
+      {approval && <ApprovedBy {...approval} />}
     </div>
   );
 }

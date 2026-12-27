@@ -17,6 +17,7 @@ import {
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
 import { and, eq, gt, isNull, or } from "drizzle-orm";
+import { type Access, assertWithinLimit } from "../access-tokens/service.ts";
 import type { Context } from "../context.ts";
 import { type Customer, hostName, loadCustomer, restrictionsFor } from "../profiles/customer.ts";
 import {
@@ -33,6 +34,9 @@ import { loadOrder, reasonsFor } from "./orders.ts";
 import { assertOrderable, assertTotal } from "./rules.ts";
 
 const { carts, orderConfirmations, orderItems, orderShares, orders, user } = schema;
+
+/** A login on the website itself. */
+const ON_THE_WEBSITE: Access = { via: "website", canOrder: true, token: null };
 
 const newId = (prefix: string) => `${prefix}_${randomBytes(16).toString("base64url")}`;
 
@@ -90,6 +94,7 @@ export function previewOrder(
   { db, now }: Context,
   userId: string,
   input: PreviewInput,
+  access = ON_THE_WEBSITE,
 ): Promise<PreviewView> {
   return db.transaction(async (tx) => {
     const cart = await lockCart(tx, userId);
@@ -99,6 +104,7 @@ export function previewOrder(
     assertCartOrderable(cart, customer, restrictions);
     const terms = termsOf(cart, customer);
     assertTotal(terms.total, input.max_total);
+    await assertWithinLimit(tx, access, terms.total);
     const reasons = await reasonsFor(tx, cart, terms, customer.budget, time);
     // Only a first yes can create a pending second ask. Placing an order advances the cart version.
     const pending = reasons.length
@@ -139,6 +145,7 @@ export function placeOrder(
   { db, now }: Context,
   userId: string,
   confirmationId: string,
+  access = ON_THE_WEBSITE,
 ): Promise<PlaceOrderView> {
   return db.transaction(async (tx) => {
     // The cart lock makes simultaneous requests wait here and then find the id already used.
@@ -159,6 +166,7 @@ export function placeOrder(
     };
     const restrictions = restrictionsFor(customer, extra);
     assertCartOrderable(cart, customer, restrictions);
+    await assertWithinLimit(tx, access, terms.total);
 
     await tx
       .update(orderConfirmations)
@@ -196,6 +204,10 @@ export function placeOrder(
       etaMinutes: etaOf(cart, customer) ?? 0,
       placedAt: time,
       shareId: cart.shareId,
+      approvedVia: access.via,
+      askedTwiceBecause: confirmation.isSecondAsk ? reasons : [],
+      assistant: access.token?.name ?? null,
+      accessTokenId: access.token?.id ?? null,
     });
     await tx.insert(orderItems).values(
       allLines(cart).map(({ dish, quantity }) => ({

@@ -1,10 +1,10 @@
-import { withOrderPermission } from "@twiggy/commerce";
+import { commerceFor } from "@twiggy/commerce";
 import { schema } from "@twiggy/database";
 import { seedCatalog } from "@twiggy/database/seed";
 import { DATASET_FOLDER } from "@twiggy/database/setup";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
-import { connect, newUser, startTwiggy, type Twiggy } from "./harness.ts";
+import { connect, connectWith, newUser, startTwiggy, type Twiggy } from "./harness.ts";
 
 let twiggy: Twiggy;
 beforeAll(async () => {
@@ -43,6 +43,13 @@ test("ordering again rechecks the profile and leaves the cart intact on refusal"
   });
   expect(await commerce.viewCart(userId)).toEqual(original);
 });
+
+async function owner(profile?: Record<string, unknown>) {
+  const { token } = await newUser(twiggy.commerce, profile);
+  const found = await twiggy.commerce.resolveAccessToken(token);
+  if (!found) throw Error("Missing test user");
+  return found;
+}
 
 async function previewed({ call }: Session, quantity = 1) {
   await call("add_to_cart", { dish_id: "D0001", quantity });
@@ -261,9 +268,9 @@ test("a cart-only token cannot place or cancel through MCP or commerce", async (
   const full = await newUser(commerce);
   const user = await commerce.resolveAccessToken(full.token);
   if (!user) throw Error("Missing test user");
-  expect(user.canOrder).toBe(true);
+  expect(user.access.canOrder).toBe(true);
   const { userId } = user;
-  const limited = await commerce.issueAccessToken(userId, "Shopping", false);
+  const limited = await commerce.issueAccessToken(userId, "Shopping", { canOrder: false });
   const normal = await commerce.issueAccessToken(userId, "Ordering");
   expect(await commerce.listAccessTokens(userId)).toEqual(
     expect.arrayContaining([
@@ -279,9 +286,9 @@ test("a cart-only token cannot place or cancel through MCP or commerce", async (
   expect(names).not.toContain("cancel_order");
   const confirmation_id = await previewed(session);
   expect((await session.call("preview_order")).body.next_step).toContain("website");
-  const access = await commerce.resolveAccessToken(limited.token);
-  if (!access) throw Error("Missing token");
-  const restricted = withOrderPermission(commerce, access.canOrder);
+  const found = await commerce.resolveAccessToken(limited.token);
+  if (!found) throw Error("Missing token");
+  const restricted = commerceFor(commerce, found.access);
   const denied = { code: "ORDERING_DISABLED" };
   await expect(restricted.placeOrder(userId, confirmation_id)).rejects.toMatchObject(denied);
   const refused = async (name: string, args: Record<string, string>) =>
@@ -295,6 +302,80 @@ test("a cart-only token cannot place or cancel through MCP or commerce", async (
   await expect(restricted.cancelOrder(userId, order_id)).rejects.toMatchObject(denied);
   expect(await refused("cancel_order", { order_id })).toBe(true);
   expect((await commerce.trackOrder(userId, order_id)).status).toBe("PLACED");
+});
+
+test("a token cannot spend more than its limit, and a cancelled order costs nothing", async () => {
+  const { commerce } = twiggy;
+  const { userId } = await owner();
+  const { id, token } = await commerce.issueAccessToken(userId, "Claude", { spendingLimit: 500 });
+  const claude = await connect(twiggy, token);
+  const spent = async () => (await commerce.listAccessTokens(userId)).find((t) => t.id === id);
+
+  const { order_id } = await place(claude, await previewed(claude));
+  expect(await spent()).toMatchObject({ spending_limit: 500, spent: 343 });
+
+  await claude.call("add_to_cart", { dish_id: "D0002" });
+  const refused = await claude.call("preview_order");
+  expect(refused).toMatchObject({ failed: true, body: { code: "OVER_SPENDING_LIMIT" } });
+  expect(refused.body.message).toMatch(/“Claude” may still spend ₹157 of its ₹500.*website/);
+  // A yes to a preview from the website does not help the assistant, and works on the website.
+  const { confirmation_id } = await commerce.previewOrder(userId, {});
+  expect((await place(claude, confirmation_id)).code).toBe("OVER_SPENDING_LIMIT");
+  expect(await commerce.listOrders(userId)).toMatchObject({ orders: [{ order_id }] });
+
+  await claude.call("cancel_order", { order_id });
+  expect(await spent()).toMatchObject({ spent: 0 });
+  expect((await place(claude, confirmation_id)).outcome).toBe("placed");
+});
+
+test("the limit of a token also holds when it talks to Genie", async () => {
+  const { userId } = await owner();
+  const { token } = await twiggy.commerce.issueAccessToken(userId, "Script", {
+    spendingLimit: 100,
+  });
+  const found = await twiggy.commerce.resolveAccessToken(token);
+  if (!found) throw Error("Missing token");
+  const { client, call } = await connectWith(twiggy.endpoint.fetchAs(userId, found.access));
+  await call("add_to_cart", { dish_id: "D0001" });
+  expect((await call("preview_order")).body.code).toBe("OVER_SPENDING_LIMIT");
+  await client.close();
+});
+
+test("an order keeps who passed on the yes, and why we asked twice", async () => {
+  const { commerce, endpoint } = twiggy;
+  const { userId } = await owner({ budget: 300 });
+  const { id, token } = await commerce.issueAccessToken(userId, "Claude");
+  const twice = async (session: Pick<Session, "call">) => {
+    await session.call("add_to_cart", { dish_id: "D0001" });
+    const first = (await session.call("preview_order")).body.confirmation_id;
+    const { confirmation_id } = (await session.call("place_order", { confirmation_id: first }))
+      .body;
+    return (await session.call("place_order", { confirmation_id })).body.order;
+  };
+  const asked_twice_because = ["OVER_BUDGET"];
+  const byClaude = await twice(await connect(twiggy, token));
+  expect(byClaude.approval).toEqual({ via: "assistant", assistant: "Claude", asked_twice_because });
+  // The name stays when the token is gone.
+  await commerce.revokeAccessToken(userId, id);
+  expect(await commerce.trackOrder(userId, byClaude.order_id)).toMatchObject({
+    approval: byClaude.approval,
+  });
+  twiggy.clock.offsetMs = 3 * 60_000;
+  const byGenie = await twice(await connectWith(endpoint.fetchAs(userId)));
+  expect(byGenie.approval).toEqual({ via: "genie", assistant: null, asked_twice_because });
+
+  await commerce.saveProfile(userId, { diet: "nonveg", allergens: [], city: "Bengaluru" });
+  await commerce.addToCart(userId, { dish_id: "D0002", quantity: 1, replace_cart: false });
+  const { confirmation_id } = await commerce.previewOrder(userId, {});
+  expect((await commerce.placeOrder(userId, confirmation_id)).order?.approval).toEqual({
+    via: "website",
+    assistant: null,
+    asked_twice_because: [],
+  });
+  const { orders } = schema;
+  const before = { approvedVia: null, askedTwiceBecause: null };
+  await twiggy.db.update(orders).set(before).where(eq(orders.id, byClaude.order_id));
+  expect((await commerce.trackOrder(userId, byClaude.order_id)).approval).toBeNull();
 });
 
 test("cart and preview notes include the extra allergens for that request", async () => {

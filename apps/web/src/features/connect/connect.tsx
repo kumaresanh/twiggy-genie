@@ -1,11 +1,18 @@
 "use client";
 import type { Commerce } from "@twiggy/commerce";
 import { useEffect, useState } from "react";
+import { price } from "@/components/ui/food";
 import { request, useAction } from "@/components/ui/request";
 import { CLIENTS, type Client, setup } from "./setup";
 
 type Token = Awaited<ReturnType<Commerce["issueAccessToken"]>>;
 type Entry = Awaited<ReturnType<Commerce["listAccessTokens"]>>[number];
+
+function rights({ can_order, spending_limit, spent }: Entry) {
+  if (!can_order) return "Cart only";
+  if (spending_limit === null) return "Can order";
+  return `Can order, ${price(spent)} of ${price(spending_limit)} used`;
+}
 
 function Copy({ value }: { value: string }) {
   const [message, set] = useState("");
@@ -56,19 +63,15 @@ export function Connect({ initial }: { initial: Entry[] }) {
           onSubmit={(e) => {
             e.preventDefault();
             const form = new FormData(e.currentTarget);
-            const wanted = { name: form.get("name"), can_order: form.has("can_order") };
+            const wanted = {
+              name: form.get("name"),
+              can_order: form.has("can_order"),
+              spending_limit: Number(form.get("spending_limit")) || null,
+            };
             run(async () => {
               const created = await request<Token>("tokens", "POST", wanted);
               setIssued(created);
-              setTokens([
-                {
-                  id: created.id,
-                  name: created.name,
-                  expires_at: created.expires_at,
-                  can_order: created.can_order,
-                },
-                ...tokens,
-              ]);
+              setTokens([created, ...tokens]);
             });
           }}
         >
@@ -79,6 +82,16 @@ export function Connect({ initial }: { initial: Entry[] }) {
           <label className="flex items-center gap-2">
             <input className="size-5 shrink-0" type="checkbox" name="can_order" defaultChecked />
             It may place and cancel orders. Without this it can only prepare your cart.
+          </label>
+          <label>
+            Spending limit in ₹, for all its orders together
+            <input
+              name="spending_limit"
+              type="number"
+              min={1}
+              max={1_000_000}
+              placeholder="No limit"
+            />
           </label>
           <button type="submit" disabled={busy} className="btn">
             Create a token
@@ -94,8 +107,7 @@ export function Connect({ initial }: { initial: Entry[] }) {
         {tokens.map((entry) => (
           <div className="row" key={entry.id}>
             <span>
-              {entry.name} · {entry.can_order ? "Can order" : "Cart only"} · Expires{" "}
-              {entry.expires_at.slice(0, 10)}
+              {entry.name} · {rights(entry)} · Expires {entry.expires_at.slice(0, 10)}
             </span>
             <button
               className="text-chilli"

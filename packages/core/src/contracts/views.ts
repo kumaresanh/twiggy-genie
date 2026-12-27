@@ -109,6 +109,12 @@ const confirmationFields = {
 
 export const previewView = cartView.extend({ ...confirmationFields, next_step: z.string() });
 
+const approval = z.object({
+  via: z.enum(["website", "genie", "assistant"]),
+  assistant: z.string().nullable().describe("The name of the token that was used"),
+  asked_twice_because: z.array(z.enum(RECONFIRM_REASONS)),
+});
+
 export const orderView = z.object({
   order_id: z.string(),
   status: z.enum([...ORDER_STAGES, "CANCELLED"]),
@@ -120,6 +126,7 @@ export const orderView = z.object({
     .describe("Group order: who pays what. Empty for an order of one person"),
   address: z.string(),
   eta_minutes: z.number().describe("Promised when the order was placed"),
+  approval: approval.nullable().describe("Who passed on the user's yes. Null in old orders"),
   minutes_left: z.number().describe("Until delivery, from now. 0 when delivered or cancelled"),
   placed_at: z.string(),
   timeline: z.array(
@@ -167,5 +174,6 @@ export type MenuView = z.infer<typeof menuView>;
 export type CartView = z.infer<typeof cartView>;
 export type PreviewView = z.infer<typeof previewView>;
 export type OrderView = z.infer<typeof orderView>;
+export type Approval = z.infer<typeof approval>;
 export type ShareView = z.infer<typeof shareView>;
 export type PlaceOrderView = z.infer<typeof placeOrderView>;

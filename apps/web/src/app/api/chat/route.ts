@@ -35,7 +35,7 @@ export const GET = userRoute(
   chat,
 );
 
-export const POST = userRoute(async ({ request, userId, commerce }) => {
+export const POST = userRoute(async ({ request, userId, access, commerce }) => {
   const { id, text, after: lastSeenReply } = await readBody(request, chatInput);
   const { db, genie, genieWithoutAi, mcp } = await services();
   const { city, diet, allergens, budget } = await commerce.getProfile(userId);
@@ -69,7 +69,7 @@ export const POST = userRoute(async ({ request, userId, commerce }) => {
       text,
       customer: { city, diet, allergens, budget },
       weather,
-      fetch: mcp.fetchAs(userId),
+      fetch: mcp.fetchAs(userId, access),
       onReply: (reply) => {
         console.info(replyLine(reply.message));
         const save = () => saveReply(db, { id, lease }, asked, reply);

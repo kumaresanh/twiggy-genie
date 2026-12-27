@@ -37,6 +37,7 @@ import { Arrival } from "../src/features/checkout/arrival.tsx";
 import { Ask } from "../src/features/checkout/confirm.tsx";
 import { sameCart } from "../src/features/checkout/snapshot.ts";
 import { CLIENTS, setup } from "../src/features/connect/setup.ts";
+import { ApprovedBy } from "../src/features/orders/approval.tsx";
 import { finished, followOrder } from "../src/features/orders/timing.ts";
 import { isDomainError } from "../src/server/domain-error.ts";
 import { replyLine } from "../src/server/reply-log.ts";
@@ -179,6 +180,24 @@ test("when the time is up, the button asks for a new check and is no yes", () =>
   expect(page(0, false, true)).toContain("Yes, place order");
 });
 
+test("an order never claims to know the yes that an assistant reports", () => {
+  const page = (via: "website" | "genie" | "assistant") =>
+    renderToStaticMarkup(
+      createElement(ApprovedBy, {
+        via,
+        assistant: via === "assistant" ? "Claude" : null,
+        asked_twice_because: ["OVER_BUDGET", "SAME_ORDER_AGAIN"],
+      }),
+    );
+  expect(page("assistant")).toContain("“Claude” told us that you said yes");
+  expect(page("assistant")).toContain("We cannot see that chat");
+  expect(page("genie")).toContain("You said yes to Genie");
+  expect(page("website")).toContain("You pressed yes on this website");
+  expect(page("website")).toContain(
+    "We asked twice, because it is over your budget, and you had just ordered the same",
+  );
+});
+
 test("the time of arrival is shown in its two parts", () => {
   const page = renderToStaticMarkup(createElement(Arrival, { eta: 20, travel: 8 }));
   expect(page).toContain("20 minutes");
@@ -222,6 +241,7 @@ function eventStream() {
       status,
       timeline: [],
       split: [],
+      approval: null,
       placed_at: new Date(0).toISOString(),
     };
     source.onmessage?.({ data: JSON.stringify(order) });

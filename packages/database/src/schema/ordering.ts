@@ -1,4 +1,4 @@
-import type { City, Diet } from "@twiggy/core";
+import type { Approval, City, Diet } from "@twiggy/core";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -12,7 +12,7 @@ import {
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
-import { userReference } from "./auth.ts";
+import { accessTokens, userReference } from "./auth.ts";
 import { dishes, restaurants } from "./catalog.ts";
 
 export const profiles = pgTable("profiles", {
@@ -103,6 +103,14 @@ export const orders = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     /** The link of the group that ordered this, so that friends can follow it. */
     shareId: text("share_id").unique(),
+    /** Who passed on the yes. Null in orders from before this was kept. */
+    approvedVia: text("approved_via").$type<Approval["via"]>(),
+    askedTwiceBecause: text("asked_twice_because").array().$type<Approval["asked_twice_because"]>(),
+    /** The name of the token stays with the order when the token is gone. */
+    assistant: text("assistant"),
+    accessTokenId: text("access_token_id").references(() => accessTokens.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => [index("orders_user_placed_idx").on(table.userId, table.placedAt)],
 );

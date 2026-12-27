@@ -1,4 +1,4 @@
-import { CART_ONLY, type Commerce, withOrderPermission } from "@twiggy/commerce";
+import { type Access, CART_ONLY, type Commerce, commerceFor } from "@twiggy/commerce";
 import { DomainError, rejectNul } from "@twiggy/core";
 import { z } from "zod";
 import { isDomainError } from "./domain-error";
@@ -6,7 +6,7 @@ import { CHANGES, withinLimit } from "./rate-limit";
 import { services } from "./services";
 
 function statusOf({ code }: DomainError): number {
-  if (code === "ORDERING_DISABLED") return 403;
+  if (code === "ORDERING_DISABLED" || code === "OVER_SPENDING_LIMIT") return 403;
   if (code.endsWith("_NOT_FOUND")) return 404;
   return code.startsWith("INVALID_") ? 400 : 409;
 }
@@ -55,18 +55,23 @@ interface RouteOptions {
 }
 
 /** The web app sends a login cookie. Scripts can send the same bearer token they use for MCP. */
-async function accessOf(request: Request, { loginOnly }: RouteOptions) {
+async function senderOf(
+  request: Request,
+  { loginOnly }: RouteOptions,
+): Promise<{ userId: string; access: Access } | null> {
   const { auth, commerce } = await services();
   const bearer = /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
   if (bearer && !loginOnly) return commerce.resolveAccessToken(bearer);
   const session = await auth.api.getSession({ headers: request.headers });
-  return session ? { userId: session.user.id, canOrder: true } : null;
+  if (!session) return null;
+  return { userId: session.user.id, access: { via: "website", canOrder: true, token: null } };
 }
 
 interface UserRequest<Params> {
   request: Request;
   params: Params;
   userId: string;
+  access: Access;
   commerce: Commerce;
 }
 
@@ -77,13 +82,13 @@ export function userRoute<Params = unknown>(
 ) {
   return (request: Request, { params }: { params: Promise<Params> }) =>
     respond(async () => {
-      const access = await accessOf(request, options);
-      if (!access) {
+      const sender = await senderOf(request, options);
+      if (!sender) {
         const how = options.loginOnly ? "Log in first." : "Log in, or send a bearer token.";
         return problem(401, "UNAUTHENTICATED", how);
       }
-      const { userId, canOrder } = access;
-      if (options.requiresOrdering && !canOrder)
+      const { userId, access } = sender;
+      if (options.requiresOrdering && !access.canOrder)
         return problem(403, "ORDERING_DISABLED", CART_ONLY);
       const { commerce, db } = await services();
       const mayGoOn =
@@ -95,7 +100,8 @@ export function userRoute<Params = unknown>(
         request,
         params: routeParams,
         userId,
-        commerce: withOrderPermission(commerce, canOrder),
+        access,
+        commerce: commerceFor(commerce, access),
       });
     });
 }

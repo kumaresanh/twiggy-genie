@@ -4,6 +4,7 @@ import { readBody, userRoute } from "@/server/http";
 const body = z.object({
   name: z.string().trim().min(1).max(60),
   can_order: z.boolean().optional(),
+  spending_limit: z.int().min(1).max(1_000_000).nullish(),
 });
 
 const loginOnly = { loginOnly: true };
@@ -14,6 +15,6 @@ export const GET = userRoute(
 );
 
 export const POST = userRoute(async ({ commerce, userId, request }) => {
-  const { name, can_order } = await readBody(request, body);
-  return commerce.issueAccessToken(userId, name, can_order);
+  const { name, can_order: canOrder, spending_limit } = await readBody(request, body);
+  return commerce.issueAccessToken(userId, name, { canOrder, spendingLimit: spending_limit });
 }, loginOnly);

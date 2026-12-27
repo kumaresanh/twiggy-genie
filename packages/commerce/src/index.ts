@@ -1,6 +1,7 @@
 import { DomainError, explainReconfirmation } from "@twiggy/core";
 import type { Database } from "@twiggy/database";
 import {
+  type Access,
   createEvalUser,
   issueAccessToken,
   listAccessTokens,
@@ -60,9 +61,16 @@ export type Commerce = ReturnType<typeof createCommerce>;
 
 export const CART_ONLY = "Prepare the cart and let the user finish on the Twiggy website.";
 
-/** Bind the token's rights once, without changing the shared service for other requests. */
-export function withOrderPermission(commerce: Commerce, canOrder: boolean): Commerce {
-  if (canOrder) return commerce;
+export type { Access };
+
+/** Bind who is asking once, without changing the shared service for other requests. */
+export function commerceFor(shared: Commerce, access: Access): Commerce {
+  const commerce: Commerce = {
+    ...shared,
+    previewOrder: (userId, input) => shared.previewOrder(userId, input, access),
+    placeOrder: (userId, confirmationId) => shared.placeOrder(userId, confirmationId, access),
+  };
+  if (access.canOrder) return commerce;
   const refuse = async (): Promise<never> => {
     throw new DomainError(
       "ORDERING_DISABLED",
