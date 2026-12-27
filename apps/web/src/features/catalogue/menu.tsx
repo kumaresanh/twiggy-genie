@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Modal } from "@/components/ui/dialog";
 import { DishArt } from "@/components/ui/dish-art";
-import { price, spice } from "@/components/ui/food";
+import { price, spice, versionOf } from "@/components/ui/food";
 import { Add, Stepper, useCartActions } from "@/features/cart/cart";
 import { CartPanel } from "@/features/cart/panel";
 import { Allergens, Mark, Rating, tint } from "./cards";
@@ -147,7 +147,7 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
                     <li key={dish.dish_id}>
                       <Mark kind={dish.veg_type} />
                       <button type="button" onClick={(event) => open(dish, event.currentTarget)}>
-                        {dish.name.match(/\((.+)\)/)?.[1] ?? "Standard"}
+                        {versionOf(dish.name)}
                       </button>
                       <span className="heat text-muted">
                         {spice[dish.spice_level]}

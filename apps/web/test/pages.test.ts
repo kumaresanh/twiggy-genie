@@ -9,6 +9,7 @@ import {
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
+import { versionOf } from "../src/components/ui/food.ts";
 import { checked, failure } from "../src/components/ui/request.ts";
 import { clock, learnTime, secondsLeft } from "../src/components/ui/time.ts";
 import { AuthForm } from "../src/features/account/auth.tsx";
@@ -110,6 +111,12 @@ test("groups matching versions by price and keeps blocked dishes separate", () =
   );
   expect([...groups]).toEqual([["Dosa", [small, large]]]);
   expect(excluded).toEqual([blocked]);
+});
+
+test("a version keeps every label of the name", () => {
+  expect(versionOf("Dosa")).toBe("Standard");
+  expect(versionOf("Dosa (Large)")).toBe("Large");
+  expect(versionOf("Veg Thali (Coastal) (Special)")).toBe("Coastal, Special");
 });
 
 test("trace reports only known counts and keeps a refused step's reason", () => {

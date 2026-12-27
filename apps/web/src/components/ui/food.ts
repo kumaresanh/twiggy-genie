@@ -24,3 +24,9 @@ export function price(amount: number) {
 export function baseName(name: string) {
   return name.split(" (")[0] ?? name;
 }
+
+/** The rest of the name: "Coastal, Special" for "Veg Thali (Coastal) (Special)". */
+export function versionOf(name: string) {
+  const [, ...labels] = name.split(" (");
+  return labels.map((label) => label.replace(")", "")).join(", ") || "Standard";
+}
