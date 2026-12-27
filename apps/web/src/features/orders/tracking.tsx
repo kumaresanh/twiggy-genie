@@ -114,7 +114,7 @@ export function Tracking({ initial }: { initial: OrderView }) {
               className="btn secondary"
               disabled={action.busy}
               onClick={() => {
-                if (confirm("Cancel this order?")) action.run(cancel);
+                if (confirm("Cancel this order?")) void action.run(cancel);
               }}
             >
               Cancel order

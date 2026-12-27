@@ -12,7 +12,8 @@ import { declinePreview } from "./checkout.ts";
 import { step, type Work, write, writeRefusal } from "./step.ts";
 
 /** "Cancel it and order a dosa instead" goes on. "Cancel it, I ordered by mistake" does not. */
-const GOES_ON = /^\W*(?:please\s+)?(?:order|get\s+me|add|bring|i\s+(?:want|need))\b|\binstead\b/i;
+const GOES_ON =
+  /(?:^\W*(?:please\s+)?(?:order|get\s+me|add|bring|i\s+(?:want|need))\b)|\binstead\b/i;
 
 /**
  * Cancels, asks which order, or says why not. The model has no tool for this. Returns what is left

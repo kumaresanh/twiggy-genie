@@ -45,7 +45,7 @@ function readRefusal(content: unknown): Refusal {
  */
 export async function connectTwiggy(fetch: typeof globalThis.fetch): Promise<Twiggy> {
   const client = await createMCPClient({
-    transport: { type: "http", url: "http://twiggy.internal/mcp", fetch },
+    transport: { type: "http", url: "https://twiggy.internal/mcp", fetch },
   });
   let calls = 0;
   return {

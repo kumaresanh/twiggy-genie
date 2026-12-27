@@ -51,7 +51,7 @@ function Join({
       onSubmit={(event) => {
         event.preventDefault();
         const name = String(new FormData(event.currentTarget).get("name"));
-        run(async () => {
+        void run(async () => {
           try {
             await join(name, false);
           } catch (e) {
@@ -143,7 +143,7 @@ export function Group({ id, initial, limits }: { id: string; initial: GroupView;
                     ? "Stop the group order? Your friends’ dishes will be removed."
                     : "Leave? Your dishes will be removed.";
                   if (!confirm(what)) return;
-                  run(async () => {
+                  void run(async () => {
                     await request("group", "DELETE");
                     location.assign(isHost ? "/checkout" : "/");
                   });

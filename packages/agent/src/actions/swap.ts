@@ -27,7 +27,7 @@ function comparedWith(old: Line, spice: number | null | undefined, wanted: strin
 }
 
 /** Finds another dish and changes both in one step. Same restaurant first, as one order needs. */
-export async function swap(work: Work, cart: CartView, old: Line, wanted: string): Promise<true> {
+export async function swap(work: Work, cart: CartView, old: Line, wanted: string): Promise<void> {
   const { state, writer, text } = work;
   const language = languageOf(text);
   const { restaurant, items } = cart;
@@ -65,7 +65,7 @@ export async function swap(work: Work, cart: CartView, old: Line, wanted: string
     await addDishes(work, cart, [plates], {
       done: replies.swapped(old.name, here, language),
     });
-    return true;
+    return;
   }
   const elsewhere = items.length === 1 ? await find(namesFood ? wanted : "", "") : undefined;
   if (elsewhere) {
@@ -73,10 +73,9 @@ export async function swap(work: Work, cart: CartView, old: Line, wanted: string
     state.open = { about: "offer", offer };
     write(writer, replies.chosen(elsewhere, language));
     write(writer, replies.replaceCart(cart, elsewhere));
-    return true;
+    return;
   }
   write(writer, replies.nothingToSwap(old.name, place, language));
   state.wishes = lastingWishes(state.wishes);
   await preview(work);
-  return true;
 }

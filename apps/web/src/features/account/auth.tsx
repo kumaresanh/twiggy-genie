@@ -13,7 +13,7 @@ export function AuthForm({ signup, next }: { signup: boolean; next: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         const data = Object.fromEntries(new FormData(e.currentTarget));
-        run(async () => {
+        void run(async () => {
           await request(`auth/${signup ? "sign-up" : "sign-in"}/email`, "POST", data);
           location.replace(signup ? `/profile${suffix}` : next);
         });

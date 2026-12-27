@@ -25,6 +25,7 @@ const authInfo = (token: string, userId: string, access: Access) => ({
   scopes: access.canOrder ? ["order"] : [],
   extra: { access },
 });
+const MAY_ORDER: Omit<Access, "via"> = { canOrder: true, token: null };
 
 /** One request can hold many calls, and each of them counts towards the user's limit. */
 async function messagesIn(request: Request): Promise<number> {
@@ -132,10 +133,7 @@ export function createMcpEndpoint(commerce: Commerce) {
      * wire format, without a network trip or a token to store.
      */
     fetchAs:
-      (
-        userId: string,
-        access: Omit<Access, "via"> = { canOrder: true, token: null },
-      ): typeof fetch =>
+      (userId: string, access = MAY_ORDER): typeof fetch =>
       (input, init) =>
         answer(new Request(input, init), authInfo("", userId, { ...access, via: "genie" })),
   };

@@ -68,7 +68,7 @@ export function Connect({ initial }: { initial: Entry[] }) {
               can_order: form.has("can_order"),
               spending_limit: Number(form.get("spending_limit")) || null,
             };
-            run(async () => {
+            void run(async () => {
               const created = await request<Token>("tokens", "POST", wanted);
               setIssued(created);
               setTokens([created, ...tokens]);
@@ -115,7 +115,7 @@ export function Connect({ initial }: { initial: Entry[] }) {
               disabled={busy}
               onClick={() => {
                 if (confirm(`Revoke ${entry.name}?`))
-                  run(async () => {
+                  void run(async () => {
                     await request(`tokens/${entry.id}`, "DELETE");
                     if (entry.id === issued?.id) setIssued(null);
                     setTokens(tokens.filter((other) => other.id !== entry.id));

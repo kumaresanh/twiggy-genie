@@ -223,17 +223,18 @@ export function takeAvoided(text: string) {
   const allowed: string[] = [];
   let rest = "";
   let readUntil = 0;
-  for (let index = 0; index < words.length; index++) {
+  for (let index = 0, next = 0; index < words.length; index = next) {
+    next = index + 1;
     const reading = readFoods(words, index);
     if (!reading) continue;
     const { foods, end, says } = reading;
+    next = end;
     if (says !== "nothing") {
       (says === "avoided" ? avoided : allowed).push(...foods);
       const last = tokens[end - 1];
       rest += `${text.slice(readUntil, tokens[index]?.index)} `;
       readUntil = last ? last.index + last[0].length : text.length;
     }
-    index = end - 1;
   }
   return { avoided, allowed, rest: rest + text.slice(readUntil) };
 }

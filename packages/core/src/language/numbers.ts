@@ -98,27 +98,28 @@ export function wordsToDigits(spoken: string): string {
 
   let result = "";
   let copied = 0;
-  for (let index = 0; index < tokens.length; index++) {
+  for (let index = 0, next = 0; index < tokens.length; index = next) {
+    next = index + 1;
     // "Kar do" means "please do", and not two.
     if (word(index) === "do" && word(index - 1) === "kar") continue;
     const words: string[] = [];
-    let next = index;
-    for (; next < tokens.length; next++) {
-      const joins = /^(and|aur)$/.test(word(next)) && SCALES.has(word(next - 1));
-      if (joins && words.length > 0 && isNumber(next + 1)) continue;
-      if (!isNumber(next) && !isScale(next, words)) break;
-      words.push(word(next));
+    let end = index;
+    for (; end < tokens.length; end++) {
+      const joins = /^(and|aur)$/.test(word(end)) && SCALES.has(word(end - 1));
+      if (joins && words.length > 0 && isNumber(end + 1)) continue;
+      if (!isNumber(end) && !isScale(end, words)) break;
+      words.push(word(end));
     }
     const first = tokens[index];
-    const last = tokens[next - 1];
+    const last = tokens[end - 1];
     if (!first || !last || words.length === 0) continue;
-    index = next - 1;
+    next = end;
     const isDigits = words.length === 1 && /^\d/.test(first[0]);
     const before = text.slice(Math.max(0, first.index - LONGEST_LIMIT), first.index);
     const isLimit = AFTER_LIMIT.test(before);
     const hasScale = words.some((some) => SCALES.has(some));
     // "Biryani for two" is no amount.
-    if (isDigits || !(hasScale || isLimit || UNIT.test(word(next)))) continue;
+    if (isDigits || !(hasScale || isLimit || UNIT.test(word(end)))) continue;
     result += text.slice(copied, first.index) + (amountOf(words, isLimit) ?? "?");
     copied = last.index + last[0].length;
   }

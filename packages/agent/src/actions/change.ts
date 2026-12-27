@@ -34,7 +34,10 @@ export async function changeCart(
     write(writer, replies.whichLine(lines, languageOf(text)));
     return true;
   }
-  if ("wanted" in change) return swap(work, cart, line, change.wanted);
+  if ("wanted" in change) {
+    await swap(work, cart, line, change.wanted);
+    return true;
+  }
   for (const each of lines) {
     const quantity = "to" in change ? change.to : Math.max(0, each.quantity + change.by);
     if (!(await setQuantity(work, cart, each, quantity))) return true;

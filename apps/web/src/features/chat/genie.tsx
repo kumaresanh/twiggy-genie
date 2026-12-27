@@ -65,7 +65,7 @@ function useConversation(session: Session) {
 
   function send(text: string) {
     if (busy || !text.trim() || text.length > 500) return;
-    run(async () => {
+    void run(async () => {
       started.current = true;
       setInput("");
       setProblem("");

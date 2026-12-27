@@ -29,7 +29,7 @@ export function Profile({
             .split(",")
             .map((a) => a.trim())
             .filter(Boolean);
-          run(async () => {
+          void run(async () => {
             await request("profile", "PUT", {
               city: data.get("city"),
               address: data.get("address"),
