@@ -209,6 +209,35 @@ test.each([
   expect(await chat.cart()).toEqual([]);
 });
 
+const SPOKEN =
+  "Give me some pizza plus Give me pizza plus chickens and I want some Masala Dosa the sweet corns";
+test.each([
+  [SPOKEN, "“pizza” or “corn”"],
+  ["give me pizza plus masala dosa", "“pizza”"],
+])("%j: a model that only talks cannot hide the food that was named", async (text, missing) => {
+  const chat = await startChat();
+  chat.moves.push("I found 3 dishes for you.");
+  const reply = await chat.say(text);
+  expect(reply.text).toContain(`No menu here mentions ${missing}.`);
+  expect(reply.text).not.toContain("in the mood for");
+  await chat.say("the first one");
+  expect(await chat.cart()).toEqual(["1 Masala Dosa"]);
+});
+
+test("what no menu has is said once, also when the model searched for less of it", async () => {
+  const chat = await startChat();
+  chat.moves.push({ search_restaurants: { query: "pizza" } }, "I found 3 dishes for you.");
+  const { text } = await chat.say(SPOKEN);
+  expect(text.match(/No menu here mentions/g)).toHaveLength(1);
+});
+
+test("a feeling is no food, so it gets no list of dishes", async () => {
+  const chat = await startChat();
+  chat.moves.push("Your boss was 100% wrong.");
+  const { text } = await chat.say("my boss shouted at the whole office");
+  expect(text).not.toContain("No menu here");
+});
+
 test("a model that searches with other words cannot hide the word that no menu has", async () => {
   const chat = await startChat();
   chat.moves.push({ search_restaurants: { query: "dosa" } }, "Here is something nice.");

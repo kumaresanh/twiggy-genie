@@ -1,4 +1,10 @@
-import { type CartView, hindiToLatin, languageOf, type OrderView } from "@twiggy/core";
+import {
+  type CartView,
+  hindiToLatin,
+  languageOf,
+  type OrderView,
+  withoutMissingWords,
+} from "@twiggy/core";
 import type { Said } from "../ask-model.ts";
 import type { KnownDish } from "../memory/state.ts";
 import { ASKS_ABOUT_A_DISH } from "../policy/limits.ts";
@@ -24,7 +30,10 @@ export function tellFacts(
   { cart, orders }: { cart: CartView; orders: OrderView[] },
 ): boolean {
   const isPreview = hasPreview(turn);
-  if (missing && turn.outcome && !turn.tell?.includes(missing)) write(writer, missing);
+  if (missing && turn.outcome && !turn.tell?.includes(missing)) {
+    write(writer, missing);
+    turn.tell &&= withoutMissingWords(turn.tell);
+  }
   if (!isPreview && (turn.question || turn.state.open)) return false;
   // A preview does not show what was refused after its last dish.
   if (turn.tell) write(writer, turn.tell);

@@ -21,6 +21,8 @@ export interface Work {
   talkedAbout?: Topic;
   /** The words of the user that no menu has. A model may search on without them. */
   missing?: string | null;
+  /** It asks for food, although no dish fits every word. */
+  wantsFood?: boolean;
 }
 
 /**

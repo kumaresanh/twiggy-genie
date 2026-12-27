@@ -19,6 +19,9 @@ export const noSuchWord = (words: string[]) =>
   `${NO_SUCH_WORD}${words.map((word) => `“${word}”`).join(" or ")}.`;
 export const missingWords = ({ notes }: { notes: string[] }) =>
   notes.find((note) => note.startsWith(NO_SUCH_WORD)) ?? null;
+/** For a text that comes after the same news about more words. */
+export const withoutMissingWords = (text: string) =>
+  text.replace(new RegExp(`${NO_SUCH_WORD}[^.]*\\.\\s*`), "");
 
 /** Advice for an assistant that searches. Genie does not repeat it to people. */
 export const SEARCH_ONE_DISH = "Search for one dish at a time.";

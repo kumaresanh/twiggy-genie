@@ -143,6 +143,7 @@ export async function answerClearly(work: Work, known: Known): Promise<boolean> 
     const view = await addExact(work, cart, query);
     if (!view || (await addTogether(work, cart, query))) return true;
     work.missing = missingWords(view);
+    work.wantsFood = knownWords(view) > 0 || ASKS_FOR_FOOD.test(query);
     if (isExact(view) || !isUnderstood(view)) return false;
     await tellNearby(work, known, view);
     return true;
@@ -165,6 +166,8 @@ async function addOrShow(
 }
 
 const isExact = ({ match }: SearchView) => match === "exact";
+const unknownWords = ({ notes }: SearchView) => notes.join(" ").match(/“/g)?.length ?? 0;
+const knownWords = (view: SearchView) => new Set(view.applied.words).size - unknownWords(view);
 /**
  * The menus know every word of the wish, and still nothing fits. A model may search on with fewer
  * words, and then nobody says why the wish itself is not possible.
@@ -258,10 +261,9 @@ export async function answerWithoutModel(work: Work, known: Known): Promise<void
 }
 
 /** "Tell me about quantum physics": no menu knows one of its words, and it asks for no food. */
-function isAboutSomethingElse(query: string, { notes }: SearchView): boolean {
+function isAboutSomethingElse(query: string, view: SearchView): boolean {
   const words = wordsIn(query).filter(isContent);
-  const unknown = notes.join(" ").match(/“/g)?.length ?? 0;
-  return words.length > 1 && unknown >= words.length && !ASKS_FOR_FOOD.test(query);
+  return words.length > 1 && unknownWords(view) >= words.length && !ASKS_FOR_FOOD.test(query);
 }
 
 async function searchNearby(work: Work, known: Known): Promise<void> {

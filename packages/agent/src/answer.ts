@@ -114,7 +114,6 @@ export async function answer(
     cartBefore: cart,
     cart,
     needsPreview: false,
-
     question: null,
     tell: null,
     topic: null,
@@ -148,8 +147,8 @@ export async function answer(
   if (question) write(writer, question);
   else if (hasAnswer) return;
   else if (turn.outcome) write(writer, turn.outcome);
-  else if (!spoken.text || pickedDish(text, state)) {
-    // No model answered, or it did nothing about "I'll take the first one".
+  else if (!spoken.text || pickedDish(text, state) || (work.wantsFood && !asksSomething(text))) {
+    // No model answered, or it did nothing about "pizza and dosa" or "I'll take the first one".
     if (asking.codeFirst || !(await answerClearly(work, known)))
       await answerWithoutModel(work, known);
   } else {
