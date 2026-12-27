@@ -1,6 +1,6 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
-import { type City, dishesFor, type Moment } from "@twiggy/core";
+import type { City, Moment } from "@twiggy/core";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { DishArt } from "@/components/ui/dish-art";
 import { failure, useAction } from "@/components/ui/request";
@@ -14,23 +14,24 @@ import { lastReply, latestChat, openChat, sendTurn } from "./session";
 import { summary, textOf } from "./trace";
 
 type Session = { chat: ReturnType<typeof openChat>; question: string };
-type Around = { city: City; moment: Moment };
+type Around = { city: City; moment: Moment; idea: string | undefined };
 
 function Welcome({
   city,
   moment,
+  idea,
   send,
   busy,
 }: Around & { send: (text: string) => void; busy: boolean }) {
   return (
     <div className="welcome">
-      <DishArt name={dishesFor(moment)[0] ?? ""} />
+      <DishArt name={idea ?? ""} />
       <h2>{greeting(moment, city)}</h2>
       <p className="text-muted">
         Say a dish, a taste, a price or a time, in English, हिन्दी or Hinglish. Nothing is ordered
         without your yes.
       </p>
-      <Examples moment={moment} ask={send} busy={busy} />
+      <Examples moment={moment} idea={idea} ask={send} busy={busy} />
     </div>
   );
 }

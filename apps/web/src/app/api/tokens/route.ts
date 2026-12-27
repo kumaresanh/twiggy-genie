@@ -2,7 +2,7 @@ import { z } from "zod";
 import { readBody, userRoute } from "@/server/http";
 
 const body = z.object({
-  name: z.string().trim().min(1).max(60),
+  name: z.string().trim().min(1, "Give the token a name.").max(60),
   can_order: z.boolean().optional(),
   spending_limit: z.int().min(1).max(1_000_000).nullish(),
 });

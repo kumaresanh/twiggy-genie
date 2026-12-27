@@ -15,7 +15,7 @@ export function takeQuestion() {
   }
 }
 
-export function AskGenie({ moment }: { moment: Moment }) {
+export function AskGenie({ moment, idea }: { moment: Moment; idea: string | undefined }) {
   const [error, setError] = useState("");
 
   function ask(question: string) {
@@ -50,7 +50,7 @@ export function AskGenie({ moment }: { moment: Moment }) {
         </button>
       </form>
       {error && <p role="alert">{error}</p>}
-      <Examples moment={moment} ask={ask} />
+      <Examples moment={moment} idea={idea} ask={ask} />
     </>
   );
 }

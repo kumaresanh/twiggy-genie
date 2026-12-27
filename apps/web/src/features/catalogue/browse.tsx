@@ -11,6 +11,7 @@ export function Browse({ places, city }: { places: Listing[]; city: string }) {
   const [sort, setSort] = useState("Best match");
   const [active, setActive] = useState<string[]>([]);
   const bar = useRef<HTMLDivElement>(null);
+  const kitchens = new Set(places.map((place) => place.cuisine));
   const shown = places
     .flatMap((place) => {
       if (food && food !== place.cuisine) return [];
@@ -40,22 +41,24 @@ export function Browse({ places, city }: { places: Listing[]; city: string }) {
       <section className="wrap">
         <h2>Browse by food</h2>
         <div className="foods">
-          {Object.entries(cuisines).map(([name, [background, dish]]) => (
-            <button
-              type="button"
-              key={name}
-              aria-pressed={name === food}
-              onClick={() => {
-                setFood(name === food ? "" : name);
-                if (food !== name) bar.current?.scrollIntoView();
-              }}
-            >
-              <span style={{ background }}>
-                <DishArt name={dish} />
-              </span>
-              {name}
-            </button>
-          ))}
+          {Object.entries(cuisines)
+            .filter(([name]) => kitchens.has(name))
+            .map(([name, [background, dish]]) => (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={name === food}
+                onClick={() => {
+                  setFood(name === food ? "" : name);
+                  if (food !== name) bar.current?.scrollIntoView();
+                }}
+              >
+                <span style={{ background }}>
+                  <DishArt name={dish} />
+                </span>
+                {name}
+              </button>
+            ))}
         </div>
       </section>
       <div className="filters stickybar" ref={bar}>

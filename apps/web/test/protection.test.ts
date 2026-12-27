@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { schema } from "@twiggy/database";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
-import { startTwiggy, type Twiggy } from "../../../tests/contract/harness.ts";
+import { newUser, startTwiggy, type Twiggy } from "../../../tests/contract/harness.ts";
 import config from "../next.config.ts";
+import { citiesWith } from "../src/server/cities.ts";
 import { withinLimit } from "../src/server/rate-limit.ts";
 
 const SITE = "https://twiggy.test";
@@ -127,4 +128,21 @@ test("guessing a password is stopped over all server instances together", async 
   }
   expect(statuses).toEqual([...Array(8).fill(401), 429, 429]);
   expect((await instances[0]("sign-in/email", wrong, "203.0.113.3")).status).toBe(401);
+});
+
+test("an empty search names only cities that have the food, for this diet and these allergies", async () => {
+  const { commerce } = twiggy;
+  const cities = async (query: string, profile: object = {}) => {
+    const { token } = await newUser(commerce, { diet: "veg", ...profile });
+    const { userId } = (await commerce.resolveAccessToken(token)) ?? { userId: "" };
+    const result = await commerce.searchRestaurants(userId, { query, limit: 20 });
+    return citiesWith(commerce, userId, query, result);
+  };
+  expect(await cities("biryani")).toEqual(["Mumbai", "Hyderabad", "Chennai"]);
+  expect(await cities("masala dosa")).toEqual([]);
+  expect(await cities("sushi")).toEqual([]);
+  // Prawns are on the menu in other cities, but not for this customer.
+  expect(await cities("prawn curry")).toEqual([]);
+  expect(await cities("prawn curry", { diet: "nonveg" })).not.toEqual([]);
+  expect(await cities("prawn curry", { diet: "nonveg", allergens: ["shellfish"] })).toEqual([]);
 });

@@ -9,7 +9,7 @@ import { price, spice, versionOf } from "@/components/ui/food";
 import { Add, Stepper, useCartActions } from "@/features/cart/cart";
 import { CartPanel } from "@/features/cart/panel";
 import { Allergens, Mark, Rating, tint } from "./cards";
-import { groupMenu } from "./groups";
+import { groupMenu, placeProblem } from "./groups";
 
 type MenuData = Awaited<ReturnType<Commerce["getMenu"]>>;
 type Item = MenuData["dishes"][number];
@@ -96,6 +96,7 @@ function close() {
 export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
   const [filter, setFilter] = useState("");
   const { groups, blocked } = groupMenu(menu.dishes, filter);
+  const isShut = !!placeProblem(menu.dishes);
   const id = useSearchParams().get("dish");
   const selected = menu.dishes.find((dish) => dish.dish_id === id);
   return (
@@ -162,17 +163,24 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
               </div>
             </article>
           ))}
-          {!groups.size && (
+          {!groups.size && !(isShut && blocked.length > 0) && (
             <p className="py-3 text-muted" role="status">
-              {filter ? `No available dish matches “${filter}”.` : blocked[0]?.blocked_reason}
+              {filter
+                ? `No dish here matches “${filter}”.`
+                : "No dish here fits your diet and allergies."}
             </p>
           )}
           {blocked.length > 0 && (
             <details className="blocked" open={!!filter}>
               <summary className="row cursor-pointer p-4 font-semibold">
-                {blocked.length} {blocked.length === 1 ? "dish doesn’t" : "dishes don’t"} fit you{" "}
+                {blocked.length}{" "}
+                {isShut
+                  ? "dishes on the menu"
+                  : blocked.length === 1
+                    ? "dish doesn’t fit you"
+                    : "dishes don’t fit you"}{" "}
                 <span className="flex items-center gap-1 text-muted">
-                  See why <ChevronDown />
+                  {isShut ? "Look inside" : "See why"} <ChevronDown />
                 </span>
               </summary>
               <ul>
@@ -182,7 +190,9 @@ export function Menu({ menu, limits }: { menu: MenuData; limits: string }) {
                     <button type="button" onClick={(event) => open(dish, event.currentTarget)}>
                       {dish.name}
                     </button>
-                    <span className="text-chilli">{dish.blocked_reason}</span>
+                    <span className="text-chilli">
+                      {isShut ? <Allergens values={dish.allergens} /> : dish.blocked_reason}
+                    </span>
                     <b className="money">{price(dish.price)}</b>
                   </li>
                 ))}

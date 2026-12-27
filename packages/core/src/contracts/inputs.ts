@@ -114,7 +114,7 @@ export const placeOrderInput = z.object({
 });
 
 export const joinGroupInput = z.object({
-  name: z.string().transform(personName).pipe(z.string().min(1)),
+  name: z.string().transform(personName).pipe(z.string().min(1, "Enter your name.")),
   replace_cart: z.boolean().default(false),
 });
 

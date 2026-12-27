@@ -2,9 +2,11 @@ import type { Commerce } from "@twiggy/commerce";
 import { type Dish, NO_LABEL, type SearchView } from "@twiggy/core";
 import { ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { DishArt } from "@/components/ui/dish-art";
 import { baseName, price, spice } from "@/components/ui/food";
 import { Add } from "@/features/cart/cart";
+import { whyEmpty } from "./groups";
 
 export type Listing = Awaited<ReturnType<Commerce["listRestaurants"]>>[number];
 export const cuisines: Record<string, [string, string]> = {
@@ -93,18 +95,29 @@ export function Restaurants({ places }: { places: Listing[] }) {
   );
 }
 
-export function Results({ result, limit = 18 }: { result: SearchView; limit?: number }) {
-  const hidden = result.hidden_by_restrictions;
+export function Results({
+  result,
+  limit = 18,
+  elsewhere,
+}: {
+  result: SearchView;
+  limit?: number;
+  /** Shown when nothing matches: where this food can be found. */
+  elsewhere?: ReactNode;
+}) {
+  const isEmpty = result.match !== "exact";
+  const hidden = isEmpty ? 0 : result.hidden_by_restrictions;
   const dishes = result.restaurants
     .flatMap((place) => place.dishes.map((dish) => ({ place, dish })))
     .slice(0, limit);
   return (
     <>
-      {result.match !== "exact" && (
-        <p className="notice">
-          No available dishes matched your search.
-          {result.match === "alternatives" && " These are alternatives that fit your limits."}
-        </p>
+      {isEmpty && (
+        <div className="notice">
+          <b>{whyEmpty(result)}</b>
+          {elsewhere}
+          {dishes.length > 0 && <p>Here is other food that fits you.</p>}
+        </div>
       )}
       {hidden > 0 && (
         <p className="fit my-3">

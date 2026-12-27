@@ -15,9 +15,9 @@ export function problem(
   status: number,
   code: string,
   message: string,
-  order_id?: string,
+  extra?: { order_id?: string | undefined; details?: string },
 ): Response {
-  return Response.json({ error: { code, message, order_id } }, { status });
+  return Response.json({ error: { code, message, ...extra } }, { status });
 }
 
 export const tooManyTestUsers = () =>
@@ -30,8 +30,12 @@ export async function respond(run: () => Promise<unknown>): Promise<Response> {
     return result instanceof Response ? result : Response.json(result ?? { ok: true });
   } catch (error) {
     if (isDomainError(error))
-      return problem(statusOf(error), error.code, error.message, error.orderId);
-    if (error instanceof z.ZodError) return problem(400, "INVALID_INPUT", z.prettifyError(error));
+      return problem(statusOf(error), error.code, error.message, { order_id: error.orderId });
+    if (error instanceof z.ZodError) {
+      const message = [...new Set(error.issues.map((issue) => issue.message))].join(" ");
+      // The pages show the message. The details name the field, for whoever writes a script.
+      return problem(400, "INVALID_INPUT", message, { details: z.prettifyError(error) });
+    }
     console.error("Request failed:", error);
     return problem(500, "INTERNAL", "Something went wrong. Please try again.");
   }

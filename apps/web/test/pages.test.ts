@@ -3,7 +3,9 @@ import {
   type CartView,
   type MenuView,
   NO_LABEL,
+  noSuchWord,
   type OrderView,
+  profileInput,
   type SearchView,
 } from "@twiggy/core";
 import { createElement } from "react";
@@ -14,8 +16,16 @@ import { checked, failure } from "../src/components/ui/request.ts";
 import { clock, learnTime, secondsLeft } from "../src/components/ui/time.ts";
 import { AuthForm } from "../src/features/account/auth.tsx";
 import { addDish, setQuantity } from "../src/features/cart/items.ts";
+import { Browse } from "../src/features/catalogue/browse.tsx";
 import { Notes } from "../src/features/catalogue/cards.tsx";
-import { distinctMeals, groupMenu } from "../src/features/catalogue/groups.ts";
+import {
+  distinctMeals,
+  groupMenu,
+  ideaFor,
+  placeProblem,
+  sameFoodFirst,
+  whyEmpty,
+} from "../src/features/catalogue/groups.ts";
 import { takeQuestion } from "../src/features/chat/ask.tsx";
 import { examples } from "../src/features/chat/examples.tsx";
 import { lastReply, openChat, sendTurn } from "../src/features/chat/session.ts";
@@ -41,6 +51,7 @@ import { CLIENTS, setup } from "../src/features/connect/setup.ts";
 import { ApprovedBy } from "../src/features/orders/approval.tsx";
 import { finished, followOrder } from "../src/features/orders/timing.ts";
 import { isDomainError } from "../src/server/domain-error.ts";
+import { readBody, respond } from "../src/server/http.ts";
 import { replyLine } from "../src/server/reply-log.ts";
 
 afterEach(() => {
@@ -68,6 +79,23 @@ test("a rule refusal from another bundle keeps its code, unrelated errors stay p
     isDomainError(Object.assign(new Error("Database unavailable"), { code: refusal.code })),
   ).toBe(false);
   expect(isDomainError(Object.assign(refusal, { code: "UNKNOWN" }))).toBe(false);
+});
+
+test("a wrong field gets a sentence for people, and the details stay for scripts", async () => {
+  const refusal = async (change: object) => {
+    const body = JSON.stringify({ diet: "veg", city: "Pune", ...change });
+    const request = new Request("https://twiggy.test", { method: "PUT", body });
+    const response = await respond(() => readBody(request, profileInput));
+    expect(response.status).toBe(400);
+    return (await response.json()).error;
+  };
+  expect(await refusal({ address: "       " })).toMatchObject({
+    code: "INVALID_INPUT",
+    message: "Enter your full delivery address.",
+    details: expect.stringContaining("address"),
+  });
+  const { message } = await refusal({ allergens: ["a".repeat(41), "b".repeat(41)] });
+  expect(message).toBe("Write each allergy in 40 letters or fewer.");
 });
 
 test.each([true, false])("a form with a password never puts it in the address (%j)", (signup) => {
@@ -111,6 +139,53 @@ test("groups matching versions by price and keeps blocked dishes separate", () =
   );
   expect([...groups]).toEqual([["Dosa", [small, large]]]);
   expect(excluded).toEqual([blocked]);
+});
+
+test("a closed restaurant is one problem of the place, not of every dish", () => {
+  const closed = { blocked_reason: "Sweet Junction 91 is closed right now." };
+  const peanut = { blocked_reason: "Kung Pao Chicken contains peanut." };
+  expect(placeProblem([closed, closed])).toBe(closed.blocked_reason);
+  expect(placeProblem([peanut, { blocked_reason: null }])).toBeNull();
+  expect(placeProblem([{ blocked_reason: null }])).toBeNull();
+  expect(placeProblem([])).toBeNull();
+});
+
+test("instead of a closed restaurant, open ones with the same food come first", () => {
+  const place = (name: string, cuisine: string, rating: number, is_open = true) => ({
+    name,
+    cuisine,
+    rating,
+    is_open,
+  });
+  const places = [
+    place("shut", "Chinese", 5, false),
+    place("other", "Desserts", 4.9),
+    place("same", "Chinese", 3.5),
+    place("same, better", "Chinese", 4),
+  ];
+  expect(sameFoodFirst(places, "Chinese").map(({ name }) => name)).toEqual([
+    "same, better",
+    "same",
+    "other",
+  ]);
+});
+
+test("an empty search says the true reason", () => {
+  const words = (...all: string[]) => ({
+    ...NO_DISHES,
+    applied: { ...NO_DISHES.applied, words: all },
+  });
+  const missing = { ...words("biryani"), notes: [noSuchWord(["biryani"])] };
+  expect(whyEmpty(missing)).toBe("We can’t find “biryani” here yet.");
+  expect(whyEmpty(words("idli", "dosa"))).toBe("No single dish matches “idli dosa”.");
+  expect(whyEmpty(NO_DISHES)).toBe("Nothing here fits this search yet.");
+  expect(whyEmpty({ ...missing, hidden_by_restrictions: 24 })).toBe(
+    "24 dishes match, but they don’t fit your diet or allergies.",
+  );
+  expect(whyEmpty({ ...missing, hidden_by_restrictions: 1 })).toMatch(/^1 dish matches, but it/);
+  expect(whyEmpty({ ...missing, closed_matches: ["Sweet Junction 91"] })).toBe(
+    "Closed right now: Sweet Junction 91.",
+  );
 });
 
 test("a version keeps every label of the name", () => {
@@ -629,8 +704,43 @@ test("voice works under both browser names and explains a refused microphone", (
 });
 
 test("the examples follow the time of day and the weather", () => {
-  expect(examples({ meal: "breakfast", mood: null })).toContain("Idli Sambar");
-  expect(examples({ meal: "dinner", mood: "rainy" })).toContain("Pav Bhaji");
+  const places = [{ is_open: true, names: ["Idli Sambar (Large)", "Pav Bhaji", "Vada Pav"] }];
+  expect(examples(ideaFor({ meal: "breakfast", mood: null }, places))).toContain("Idli Sambar");
+  expect(examples(ideaFor({ meal: "dinner", mood: "rainy" }, places))).toContain("Pav Bhaji");
+});
+
+test("no idea is a dish that nobody here cooks now", () => {
+  const snack = { meal: "snack", mood: null } as const;
+  const closed = { is_open: false, names: ["Vada Pav"] };
+  expect(ideaFor(snack, [closed, { is_open: true, names: ["Medu Vada (Combo)"] }])).toBe(
+    "Medu Vada",
+  );
+  expect(ideaFor(snack, [closed])).toBeUndefined();
+  expect(examples(undefined)).not.toContain(undefined);
+});
+
+test("the home page offers only the foods that a restaurant in the city has", () => {
+  const place = {
+    restaurant_id: "R091",
+    name: "Sweet Junction 91",
+    description: "",
+    descriptionFiltered: false,
+    city: "Bengaluru" as const,
+    cuisine: "Chinese",
+    rating: 4,
+    is_open: true,
+    open_hours: "10:00-23:00",
+    total: 1,
+    fit: 1,
+    from: 100,
+    fast: 20,
+    slow: 30,
+    names: ["Kung Pao Chicken"],
+    veg: null,
+  };
+  const page = renderToStaticMarkup(createElement(Browse, { places: [place], city: "Bengaluru" }));
+  expect(page).toContain("</span>Chinese</button>");
+  expect(page).not.toContain("Biryani");
 });
 
 test.each(CLIENTS)("%s gets the address and the token, and the token is in no URL", (client) => {

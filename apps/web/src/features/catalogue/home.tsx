@@ -8,7 +8,7 @@ import { greeting } from "@/features/chat/examples";
 import { catalogue } from "@/server/viewer";
 import { momentOf } from "@/server/weather";
 import { Browse } from "./browse";
-import { distinctMeals } from "./groups";
+import { distinctMeals, ideaFor } from "./groups";
 
 export default async function Home() {
   const { city, reader, userId, profile, commerce } = await catalogue();
@@ -28,7 +28,7 @@ export default async function Home() {
         <section className="ask">
           <div>
             <h1>{greeting(moment, city)}</h1>
-            <AskGenie moment={moment} />
+            <AskGenie moment={moment} idea={ideaFor(moment, places)} />
           </div>
           <div className="feast">
             {[
