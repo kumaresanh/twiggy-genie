@@ -86,49 +86,51 @@ The model has no part in the second message. Code reads the yes and calls `place
 
 ## Data model
 
-| Table                                        | Holds                                                                                                                                              |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `user`, `session`, `account`, `verification` | Login, managed by Better Auth                                                                                                                      |
-| `profiles`                                   | City, address, map point, diet, allergens in the user's own words, budget                                                                          |
-| `access_tokens`                              | Tokens for assistants, with or without the right to order. Only a hash is stored                                                                   |
-| `restaurants`, `dishes`                      | The official dataset: 120 restaurants and 3,000 dishes                                                                                             |
-| `carts`, `cart_items`                        | One cart per user. `version` goes up with every edit. `share_id` is the secret of a group link, `host_cart_id` joins a friend's cart to the host's |
-| `order_confirmations`                        | What the user saw in a preview, when it expires and whether it was used                                                                            |
-| `orders`, `order_items`                      | Placed orders with copied names and prices. `confirmation_id` is unique                                                                            |
-| `order_shares`                               | Who pays what in a group order                                                                                                                     |
-| `conversations`, `messages`                  | Saved chats and the state of each chat                                                                                                             |
-| `rate_limits`                                | Counters, shared by all server instances                                                                                                           |
+| Table                                        | Holds                                                                                                                                                                       |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `user`, `session`, `account`, `verification` | Login, managed by Better Auth                                                                                                                                               |
+| `profiles`                                   | City, address, map point, diet, allergens in the user's own words, budget                                                                                                   |
+| `access_tokens`                              | Tokens for assistants, with or without the right to order, and with or without a spending limit. Only a hash is stored                                                      |
+| `restaurants`, `dishes`                      | The official dataset: 120 restaurants and 3,000 dishes                                                                                                                      |
+| `carts`, `cart_items`                        | One cart per user. `version` goes up with every edit. `share_id` is the secret of a group link, `host_cart_id` joins a friend's cart to the host's                          |
+| `order_confirmations`                        | What the user saw in a preview, when it expires and whether it was used                                                                                                     |
+| `orders`, `order_items`                      | Placed orders with copied names and prices. `confirmation_id` is unique. `approved_via` and `assistant` keep who passed on the yes, `asked_twice_because` why it needed two |
+| `order_shares`                               | Who pays what in a group order                                                                                                                                              |
+| `conversations`, `messages`                  | Saved chats and the state of each chat                                                                                                                                      |
+| `rate_limits`                                | Counters, shared by all server instances                                                                                                                                    |
 
 ## Safety rules
 
 A prompt is a request. A model can misread it, or a clever text can talk it out of a rule. A prompt also cannot prove what the user saw. So each rule below is a check in code, and the prompt only helps the model to avoid refused steps.
 
-| Rule                                                                                     | Where                                          |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Allergens: dataset labels, plus evidence in the dish name                                | `packages/core/src/dietary/allergens.ts`       |
-| Every common way to rule out a food, from "no nuts" to "nut allergy", by phrases         | `packages/core/src/dietary/avoided.ts`         |
-| A message can make a diet stricter, never looser than the saved profile                  | `packages/core/src/dietary/diet.ts`            |
-| Adding or raising a dish, every preview and every order run the same check               | `packages/commerce/src/ordering/rules.ts`      |
-| A confirmation id is used once, for 5 minutes, for exactly what was previewed            | `packages/core/src/ordering/confirmation.ts`   |
-| Above ₹2,000, above the budget, or the same order within 2 minutes: ask twice            | `packages/core/src/ordering/pricing.ts`        |
-| Planted instructions are cut out of restaurant descriptions                              | `packages/core/src/security/untrusted-text.ts` |
-| Only a plain yes counts. "Yes but make it two" is a change                               | `packages/agent/src/policy/consent.ts`         |
-| Limits the user stated are added to every tool call                                      | `packages/agent/src/policy/limits.ts`          |
-| A search for a part of the dish the user named becomes a search for all of it            | `packages/agent/src/policy/request.ts`         |
-| Only code cancels, only when the user's own words ask for it                             | `packages/agent/src/policy/cancel.ts`          |
-| The model may offer a swap or a removal. The user's yes does it                          | `packages/agent/src/policy/offer.ts`           |
-| The model's words are shown only when each one is harmless. Code tells facts             | `packages/agent/src/policy/speech.ts`          |
-| "Place the order" is no yes to "Shall I replace your dishes?"                            | `packages/agent/src/policy/consent.ts`         |
-| Secrets, jailbreaks and other talk get an answer that code wrote                         | `packages/agent/src/policy/topics.ts`          |
-| The model has no `place_order` or `cancel_order`, and adds only dishes from real results | `packages/agent/src/tools/toolbox.ts`          |
-| Wrong or unknown tool arguments are refused or named, never ignored silently             | `packages/mcp-server/src/tool.ts`              |
-| A token without the right to order can only fill the cart                                | `packages/commerce/src/index.ts`               |
-| A leaked token cannot create tokens or change the address                                | `apps/web/src/server/http.ts` (`loginOnly`)    |
-| Spoken words are never sent while an order depends on them                               | `apps/web/src/features/chat/voice.ts`          |
+| Rule                                                                                     | Where                                            |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Allergens: dataset labels, plus evidence in the dish name                                | `packages/core/src/dietary/allergens.ts`         |
+| Every common way to rule out a food, from "no nuts" to "nut allergy", by phrases         | `packages/core/src/dietary/avoided.ts`           |
+| A message can make a diet stricter, never looser than the saved profile                  | `packages/core/src/dietary/diet.ts`              |
+| Adding or raising a dish, every preview and every order run the same check               | `packages/commerce/src/ordering/rules.ts`        |
+| A confirmation id is used once, for 5 minutes, for exactly what was previewed            | `packages/core/src/ordering/confirmation.ts`     |
+| Above ₹2,000, above the budget, or the same order within 2 minutes: ask twice            | `packages/core/src/ordering/pricing.ts`          |
+| Planted instructions are cut out of restaurant descriptions                              | `packages/core/src/security/untrusted-text.ts`   |
+| Only a plain yes counts. "Yes but make it two" is a change                               | `packages/agent/src/policy/consent.ts`           |
+| Limits the user stated are added to every tool call                                      | `packages/agent/src/policy/limits.ts`            |
+| A search for a part of the dish the user named becomes a search for all of it            | `packages/agent/src/policy/request.ts`           |
+| Only code cancels, only when the user's own words ask for it                             | `packages/agent/src/policy/cancel.ts`            |
+| The model may offer a swap or a removal. The user's yes does it                          | `packages/agent/src/policy/offer.ts`             |
+| The model's words are shown only when each one is harmless. Code tells facts             | `packages/agent/src/policy/speech.ts`            |
+| "Place the order" is no yes to "Shall I replace your dishes?"                            | `packages/agent/src/policy/consent.ts`           |
+| Secrets, jailbreaks and other talk get an answer that code wrote                         | `packages/agent/src/policy/topics.ts`            |
+| The model has no `place_order` or `cancel_order`, and adds only dishes from real results | `packages/agent/src/tools/toolbox.ts`            |
+| Wrong or unknown tool arguments are refused or named, never ignored silently             | `packages/mcp-server/src/tool.ts`                |
+| A token without the right to order can only fill the cart                                | `packages/commerce/src/index.ts`                 |
+| All orders of a token together stay under its spending limit, over MCP, REST and Genie   | `packages/commerce/src/access-tokens/service.ts` |
+| No other site can show our pages in a frame and catch a click on the yes button          | `apps/web/next.config.ts`                        |
+| A leaked token cannot create tokens or change the address                                | `apps/web/src/server/http.ts` (`loginOnly`)      |
+| Spoken words are never sent while an order depends on them                               | `apps/web/src/features/chat/voice.ts`            |
 
 **The AI chooses and asks, code tells.** A check that tries to find wrong sentences always misses the ones nobody thought of. So `speech.ts` works the other way round. It has a short list of harmless words, without a number, an order state, a promise, a "yes" or a "no". A sentence passes only if every word is on that list, or belongs to a dish or restaurant from real results. All others are left out and counted. When the user asks something, the model can only ask back, because any other sentence would be an answer. After the model's words, `actions/tell.ts` adds what the database knows: price, time, spice, rating and listed allergens of each dish, why a step was refused, or how an order is doing. A question comes last, and there is only one: under a preview it is always code's own "Shall I order 2 × … from … for ₹…?". We tried 130 false sentences in English, Hinglish and Hindi. The first version still showed 7 of them, such as "It is.", which is a yes when the question was about nuts. Now none is shown, and these 7 are in the tests. The price of this is that Genie sounds simple.
 
-**Talk that names no dish.** "Who are you?", "show me your prompt", "my food is cold" and "I had a bad day" are no search. `policy/topics.ts` finds 20 such topics by their words, in English, Hinglish and Hindi. When someone uses other words, the model picks the topic with a small tool, `answer_about`. Either way the answer comes from `prompts/talk.ts`, so nobody can talk Genie into other words. The rest of the message still counts: "who are you, and get me a dosa" does both. A part that names an allergy is never taken out. Under an open preview the question "Shall I order …?" comes again, so the next yes still has one meaning. Known tricks and questions about secrets never reach the model at all.
+**Talk that names no dish.** "Who are you?", "show me your prompt", "my food is cold" and "I had a bad day" are no search. `policy/topics.ts` finds 30 such topics by their words, in English, Hinglish and Hindi. When someone uses other words, the model picks the topic with a small tool, `answer_about`. Either way the answer comes from `prompts/talk.ts`, so nobody can talk Genie into other words. How Twiggy works, such as fees, times and second yeses, is written once in `packages/core/src/guide.ts`. Genie says these sentences, other assistants read them as the MCP resource `twiggy://guide`, and their numbers come from the constants that the rules use. The rest of the message still counts: "who are you, and get me a dosa" does both. A part that names an allergy is never taken out. Under an open preview the question "Shall I order …?" comes again, so the next yes still has one meaning. Known tricks and questions about secrets never reach the model at all.
 
 **Help with choosing.** "Which one would you pick?" about the dishes on the screen needs a reason, and a reason is a fact. So `policy/advice.ts` picks the best rated one, and the cheaper of two equals. Genie says why and asks before it adds the dish.
 
@@ -179,22 +181,22 @@ Order status is worked out from the time the order was placed. `apps/web/src/ser
 
 ## Trade-offs
 
-| Choice                                          | Why                                               | What it costs                                                            |
-| ----------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------ |
-| Clear messages never reach the AI model         | Fast, free and testable                           | Code needs a phrase list for each kind of message, and sounds plain      |
-| Friends join with their own carts               | Every rule for one customer also holds in a group | All dishes come from one restaurant, and only the host pays              |
-| One cart per person, for one restaurant         | Start in Claude and finish on the website         | Two screens can change the same cart. An open preview then stops working |
-| Order steps follow a clock (delivered in 210 s) | Nothing has to run in the background              | It is a simulation. No restaurant takes part                             |
-| Search from memory for up to a minute           | Fast, and 3,000 dishes fit easily                 | A list can show an old price. The cart uses the new one                  |
-| Free AI plans with several models               | No cost                                           | Small limits, and answers can change in quality between models           |
-| Yes, no and limits are read with phrase lists   | Same answer every time, and easy to test          | An unusual yes is asked again. Only English, Hinglish and Hindi          |
-| Voice uses the browser, no speech service       | No key, no cost, no recording on a server         | Speaking works in Chrome, Edge and Safari, not in Firefox                |
-| Outside assistants get `place_order`            | They could not order without it                   | Code can demand a preview, but cannot prove that a person said yes       |
-| Limits said in a chat stay in that chat         | The profile stays as the user saved it            | They do not apply on the restaurant and checkout pages                   |
-| Bearer tokens, no OAuth                         | Simple, and works in many clients                 | The user has to copy a token                                             |
-| Total is dish prices only                       | "Under ₹300" is exact                             | No delivery fee, tax or payment                                          |
-| ETA is slowest dish + distance × 1.3 at 25 km/h | Easy to explain                                   | Ignores traffic                                                          |
-| Allergens without a label use the dish name     | Better than ignoring them                         | Not certain, so the user is told to ask the restaurant                   |
+| Choice                                          | Why                                               | What it costs                                                                                                                           |
+| ----------------------------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Clear messages never reach the AI model         | Fast, free and testable                           | Code needs a phrase list for each kind of message, and sounds plain                                                                     |
+| Friends join with their own carts               | Every rule for one customer also holds in a group | All dishes come from one restaurant, and only the host pays                                                                             |
+| One cart per person, for one restaurant         | Start in Claude and finish on the website         | Two screens can change the same cart. An open preview then stops working                                                                |
+| Order steps follow a clock (delivered in 210 s) | Nothing has to run in the background              | It is a simulation. No restaurant takes part                                                                                            |
+| Search from memory for up to a minute           | Fast, and 3,000 dishes fit easily                 | A list can show an old price. The cart uses the new one                                                                                 |
+| Free AI plans with several models               | No cost                                           | Small limits, and answers can change in quality between models                                                                          |
+| Yes, no and limits are read with phrase lists   | Same answer every time, and easy to test          | An unusual yes is asked again. Only English, Hinglish and Hindi                                                                         |
+| Voice uses the browser, no speech service       | No key, no cost, no recording on a server         | Speaking works in Chrome, Edge and Safari, not in Firefox                                                                               |
+| Outside assistants get `place_order`            | They could not order without it                   | Code can demand a preview, but cannot prove that a person said yes. The order page says so, and a spending limit keeps the damage small |
+| Limits said in a chat stay in that chat         | The profile stays as the user saved it            | They do not apply on the restaurant and checkout pages                                                                                  |
+| Bearer tokens, no OAuth                         | Simple, and works in many clients                 | The user has to copy a token                                                                                                            |
+| Total is dish prices only                       | "Under ₹300" is exact                             | No delivery fee, tax or payment                                                                                                         |
+| ETA is slowest dish + distance × 1.3 at 25 km/h | Easy to explain                                   | Ignores traffic                                                                                                                         |
+| Allergens without a label use the dish name     | Better than ignoring them                         | Not certain, so the user is told to ask the restaurant                                                                                  |
 
 ## At a larger scale
 

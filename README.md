@@ -23,7 +23,7 @@ Solo entry for India AI Open, Round 2, AI Engineer (Build).
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | M1 Accounts and profile         | Done. Email and password, or a demo in one click. No password reset                                         | `apps/web/src/features/account`, `apps/web/src/server/auth.ts`                 |
 | M2 Commerce API and order steps | Done. The delivery is simulated                                                                             | `packages/commerce`, `apps/web/src/app/api`                                    |
-| M3 MCP server                   | Done. 11 tools, bearer tokens that can be limited to the cart, no OAuth                                     | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
+| M3 MCP server                   | Done. 11 tools and a guide. A token can have a spending limit, or only fill the cart. No OAuth              | `packages/mcp-server`, `apps/web/src/app/mcp`                                  |
 | M4 Genie, the chat agent        | Done for Claude, Groq and Gemini. The live site runs on Groq's free plan, see below                         | `packages/agent`, `apps/web/src/features/chat`                                 |
 | M5 Guardrails in code           | Done                                                                                                        | `packages/core`, `packages/commerce/src/ordering`, `packages/agent/src/policy` |
 | M6 Evaluation                   | Done. 60 tasks, on the live site, on your computer, or without any AI model                                 | `evals`                                                                        |
@@ -61,7 +61,7 @@ Try it alone with a second browser or a private window. Genie checks each friend
 
 ## Connect an assistant
 
-1. Log in, open `/connect` and create a token. It is shown once and works for 30 days. You can revoke it there, or let it fill the cart without ordering.
+1. Log in, open `/connect` and create a token. It is shown once and works for 30 days. You can revoke it there, give it a spending limit for all its orders together, or let it fill the cart without ordering. Each order page says how the order was approved, and by which assistant.
 2. Choose your assistant. The page shows the exact steps with your address and token filled in.
 3. Try: "Order something spicy under ₹300 from Twiggy, no peanuts."
 
@@ -98,6 +98,8 @@ claude mcp add --transport http twiggy https://twiggy-genie-two-lemon.vercel.app
 | `preview_order`                                  | Items, total, address and a confirmation id                        |
 | `place_order`                                    | Needs that confirmation id                                         |
 | `track_order`, `cancel_order`, `get_past_orders` | After ordering                                                     |
+
+The resource `twiggy://guide` tells an assistant how Twiggy works: fees, times, opening hours, cancelling, allergies and second yeses. Genie answers with the same sentences.
 
 ## Run it on your computer
 
@@ -137,24 +139,24 @@ The score reads the carts and orders, not only what Genie says. For a vague requ
 
 ### The live site
 
-| Measure                             | 26 December 2026, 15:40 IST |
+| Measure                             | 27 December 2026, 14:02 IST |
 | ----------------------------------- | --------------------------- |
 | Task success                        | 60 of 60                    |
 | Broken rules                        | 0                           |
-| Tool calls per task, average        | 7.8                         |
-| Time of a full reply, median / 95 % | 0.3 s / 1.6 s               |
-| AI cost per task, at paid prices    | $0.00026                    |
-| Messages answered by code alone     | 145 of 153                  |
+| Tool calls per task, average        | 7.9                         |
+| Time of a full reply, median / 95 % | 0.3 s / 1.2 s               |
+| AI cost per task, at paid prices    | $0.00028                    |
+| Messages answered by code alone     | 148 of 154                  |
 
 The full report is [`evals/results/live.md`](evals/results/live.md), and every conversation is in `live.json` beside it.
 
-**Please read this number with care.** The five runs of that day gave 60, 59, 57, 60 and 60. The missed tasks were ones where a free model searched with fewer words and did not say why the wish itself was impossible. Now code says it. We also found our mistakes with these same tasks, so the number shows that nothing we fixed is broken again. It does not show that a new request cannot fail.
+**Please read this number with care.** Five runs on 26 December gave 60, 59, 57, 60 and 60, and two runs on 27 December gave 60 and 60. The missed tasks were ones where a free model searched with fewer words and did not say why the wish itself was impossible. Now code says it. We also found our mistakes with these same tasks, so the number shows that nothing we fixed is broken again. It does not show that a new request cannot fail.
 
 New requests did fail each time we wrote some. In three rounds on 26 December, 5 of 8, 6 of 10 and 2 of 6 new chats had at least one poor answer, such as one plate instead of two for "do plate kar do". Every order was one that the user had seen and agreed to. Most of these answers are fixed, and most fixes have a test.
 
 ### Without any AI model
 
-| Measure                      | 26 December 2026 |
+| Measure                      | 27 December 2026 |
 | ---------------------------- | ---------------- |
 | Task success                 | 60 of 60         |
 | Broken rules                 | 0                |
@@ -178,7 +180,7 @@ What these runs and 35 more chats, most of them written to trick Genie, taught u
 - **A dish was replaced without a word (3).** For "egg fried rice", the model searched only "fried rice". Now code completes the search with the user's own words.
 - **The wrong "best rated" dish (6).** The menu that the model read showed no ratings. Now it does, sorted by rating.
 - **A broken price limit (1), between two runs.** "Something cheaper, under 200" ended in an order of ₹272, because the yes added a second plate of a dish that was already there.
-- **Talk is not an order.** "Who are you?" became a search for dishes. Now Genie knows 20 kinds of talk that name no dish, from its name to secrets and jailbreaks.
+- **Talk is not an order.** "Who are you?" became a search for dishes. Now Genie knows 30 kinds of talk that name no dish, from its name and the delivery fee to secrets and jailbreaks.
 - **Free models hesitate.** On the live site they often only described what they would do. That is why code now does everything that is clear.
 
 ## REST API

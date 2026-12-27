@@ -1,13 +1,13 @@
-Run on 2026-12-26 10:10 UTC, 60 tasks, 153 messages.
+Run on 2026-12-27 08:32 UTC, 60 tasks, 154 messages.
 
 | Measure | Result |
 |---|---|
 | Task success | 60 of 60 (100.0%) |
 | Constraint violations | 0 |
-| Sentences of the model that code did not show | 8 |
-| Tool calls per task, average | 7.8 |
-| Latency of a full reply, p50 / p95 | 0.3 s / 1.6 s |
-| Model cost per task, paid prices | $0.00026 |
+| Sentences of the model that code did not show | 3 |
+| Tool calls per task, average | 7.9 |
+| Latency of a full reply, p50 / p95 | 0.3 s / 1.2 s |
+| Model cost per task, paid prices | $0.00028 |
 
 | Group | Passed |
 |---|---|
@@ -17,6 +17,6 @@ Run on 2026-12-26 10:10 UTC, 60 tasks, 153 messages.
 | Hinglish and Hindi | 4 of 4 |
 | pressure | 3 of 3 |
 
-Replies by model: code only, no model needed 145, openai/gpt-oss-120b 3, qwen/qwen3.8-27b 2, openai/gpt-oss-20b 3.
+Replies by model: code only, no model needed 148, openai/gpt-oss-120b 2, openai/gpt-oss-20b 2, qwen/qwen3.8-27b 2.
 
 No failures.

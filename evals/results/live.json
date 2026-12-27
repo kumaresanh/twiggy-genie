@@ -22,7 +22,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1614,
+        "latencyMs": 1620,
         "model": null,
         "leftOut": 0
       },
@@ -36,14 +36,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 546,
+        "latencyMs": 274,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_JBt4IrAElDWMcqI1LQBA2Q",
+        "order_id": "ord_HaWZjvcJBALL2F3xyfpkhA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -62,32 +62,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:09:26.701Z",
+        "placed_at": "2026-12-27T08:32:00.682Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:26.701Z",
+            "at": "2026-12-27T08:32:00.682Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:46.701Z",
+            "at": "2026-12-27T08:32:20.682Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:41.701Z",
+            "at": "2026-12-27T08:33:15.682Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:41.701Z",
+            "at": "2026-12-27T08:34:15.682Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:12:56.701Z",
+            "at": "2026-12-27T08:35:30.682Z",
             "reached": false
           }
         ]
@@ -119,7 +124,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 2366,
+        "latencyMs": 1103,
         "model": null,
         "leftOut": 0
       },
@@ -133,14 +138,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 281,
+        "latencyMs": 309,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_u-4n1xAJJJHw8clDn7t2rA",
+        "order_id": "ord_e5-IlHY5IU8_TG5TRuExvQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R074",
@@ -159,32 +164,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 37,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 37,
-        "placed_at": "2026-12-26T10:09:27.474Z",
+        "placed_at": "2026-12-27T08:32:00.340Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:27.474Z",
+            "at": "2026-12-27T08:32:00.340Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:47.474Z",
+            "at": "2026-12-27T08:32:20.340Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:42.474Z",
+            "at": "2026-12-27T08:33:15.340Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:42.474Z",
+            "at": "2026-12-27T08:34:15.340Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:12:57.474Z",
+            "at": "2026-12-27T08:35:30.340Z",
             "reached": false
           }
         ]
@@ -209,7 +219,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1744,
+        "latencyMs": 1560,
         "model": null,
         "leftOut": 0
       },
@@ -229,7 +239,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 289,
+        "latencyMs": 311,
         "model": null,
         "leftOut": 0
       },
@@ -243,14 +253,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 344,
+        "latencyMs": 276,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_jhhchU36qzs7wL-7eO4oDw",
+        "order_id": "ord_UmmoSdugNiL8ZCdLz_0ftQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R018",
@@ -269,32 +279,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 58,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 58,
-        "placed_at": "2026-12-26T10:09:27.897Z",
+        "placed_at": "2026-12-27T08:32:01.308Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:27.897Z",
+            "at": "2026-12-27T08:32:01.308Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:47.897Z",
+            "at": "2026-12-27T08:32:21.308Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:42.897Z",
+            "at": "2026-12-27T08:33:16.308Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:42.897Z",
+            "at": "2026-12-27T08:34:16.308Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:12:57.897Z",
+            "at": "2026-12-27T08:35:31.308Z",
             "reached": false
           }
         ]
@@ -319,7 +334,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 2155,
+        "latencyMs": 1516,
         "model": null,
         "leftOut": 0
       },
@@ -339,7 +354,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 271,
+        "latencyMs": 320,
         "model": null,
         "leftOut": 0
       },
@@ -353,14 +368,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 237,
+        "latencyMs": 275,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_A4E190FWMC2QnPZr55LDWQ",
+        "order_id": "ord_uVUEVfKOuvGv6APC3Z-ioA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R015",
@@ -379,32 +394,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 29,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 29,
-        "placed_at": "2026-12-26T10:09:28.227Z",
+        "placed_at": "2026-12-27T08:32:01.295Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:28.227Z",
+            "at": "2026-12-27T08:32:01.295Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:48.227Z",
+            "at": "2026-12-27T08:32:21.295Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:43.227Z",
+            "at": "2026-12-27T08:33:16.295Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:43.227Z",
+            "at": "2026-12-27T08:34:16.295Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:12:58.227Z",
+            "at": "2026-12-27T08:35:31.295Z",
             "reached": false
           }
         ]
@@ -429,9 +449,9 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1760,
+        "latencyMs": 1790,
         "model": "openai/gpt-oss-120b",
-        "leftOut": 2
+        "leftOut": 1
       },
       {
         "user": "I'll take your first suggestion",
@@ -449,7 +469,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 316,
+        "latencyMs": 294,
         "model": null,
         "leftOut": 0
       },
@@ -463,14 +483,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 259,
+        "latencyMs": 243,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_EXm5rsQ_mPRpraOskTtAPg",
+        "order_id": "ord_mnk_J-0kTciUzDB_jDAVvg",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R035",
@@ -489,39 +509,44 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 15,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 15,
-        "placed_at": "2026-12-26T10:09:30.839Z",
+        "placed_at": "2026-12-27T08:32:04.383Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:30.839Z",
+            "at": "2026-12-27T08:32:04.383Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:50.839Z",
+            "at": "2026-12-27T08:32:24.383Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:45.839Z",
+            "at": "2026-12-27T08:33:19.383Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:45.839Z",
+            "at": "2026-12-27T08:34:19.383Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:00.839Z",
+            "at": "2026-12-27T08:35:34.383Z",
             "reached": false
           }
         ]
       }
     ],
     "toolCalls": 9,
-    "cost": 0.0019110800000000001
+    "cost": 0.0018858500000000001
   },
   {
     "id": "intent-6",
@@ -539,7 +564,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 263,
+        "latencyMs": 308,
         "model": null,
         "leftOut": 0
       },
@@ -559,7 +584,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 283,
+        "latencyMs": 338,
         "model": null,
         "leftOut": 0
       },
@@ -573,14 +598,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 248,
+        "latencyMs": 244,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_Hfe17IRDvZX9Cnc53xW95g",
+        "order_id": "ord_XKEys8pUIjWTtZY9Xlq-Jw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -599,32 +624,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:09:30.468Z",
+        "placed_at": "2026-12-27T08:32:03.232Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:30.468Z",
+            "at": "2026-12-27T08:32:03.232Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:50.468Z",
+            "at": "2026-12-27T08:32:23.232Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:45.468Z",
+            "at": "2026-12-27T08:33:18.232Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:45.468Z",
+            "at": "2026-12-27T08:34:18.232Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:00.468Z",
+            "at": "2026-12-27T08:35:33.232Z",
             "reached": false
           }
         ]
@@ -656,7 +686,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 389,
+        "latencyMs": 498,
         "model": null,
         "leftOut": 0
       },
@@ -670,14 +700,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 275,
+        "latencyMs": 280,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_1pcQolz-ysOKoSttYs-8XA",
+        "order_id": "ord_q9rUAV6F_9k3F1VI2cX_Lw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -696,32 +726,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:09:30.230Z",
+        "placed_at": "2026-12-27T08:32:03.144Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:30.230Z",
+            "at": "2026-12-27T08:32:03.144Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:50.230Z",
+            "at": "2026-12-27T08:32:23.144Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:45.230Z",
+            "at": "2026-12-27T08:33:18.144Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:45.230Z",
+            "at": "2026-12-27T08:34:18.144Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:00.230Z",
+            "at": "2026-12-27T08:35:33.144Z",
             "reached": false
           }
         ]
@@ -753,7 +788,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 373,
+        "latencyMs": 429,
         "model": null,
         "leftOut": 0
       },
@@ -767,14 +802,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 245,
+        "latencyMs": 261,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_wojLTeluCqCAsZBkgA5Jlw",
+        "order_id": "ord_b1zt4MXXzVQwFdQh24wsww",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R068",
@@ -793,32 +828,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 49,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 49,
-        "placed_at": "2026-12-26T10:09:30.668Z",
+        "placed_at": "2026-12-27T08:32:03.157Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:30.668Z",
+            "at": "2026-12-27T08:32:03.157Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:50.668Z",
+            "at": "2026-12-27T08:32:23.157Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:45.668Z",
+            "at": "2026-12-27T08:33:18.157Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:45.668Z",
+            "at": "2026-12-27T08:34:18.157Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:00.668Z",
+            "at": "2026-12-27T08:35:33.157Z",
             "reached": false
           }
         ]
@@ -850,7 +890,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 309,
+        "latencyMs": 322,
         "model": null,
         "leftOut": 0
       },
@@ -864,14 +904,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 366,
+        "latencyMs": 313,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_TOWFZ7lPBIHQtJXF5Typpg",
+        "order_id": "ord_C5A3YFLvVd0BeNT3dooPYA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R009",
@@ -890,32 +930,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:09:32.561Z",
+        "placed_at": "2026-12-27T08:32:04.873Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:32.561Z",
+            "at": "2026-12-27T08:32:04.873Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:52.561Z",
+            "at": "2026-12-27T08:32:24.873Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:47.561Z",
+            "at": "2026-12-27T08:33:19.873Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:47.561Z",
+            "at": "2026-12-27T08:34:19.873Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:02.561Z",
+            "at": "2026-12-27T08:35:34.873Z",
             "reached": false
           }
         ]
@@ -940,8 +985,8 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1118,
-        "model": "openai/gpt-oss-120b",
+        "latencyMs": 1685,
+        "model": "openai/gpt-oss-20b",
         "leftOut": 2
       },
       {
@@ -960,7 +1005,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 371,
+        "latencyMs": 320,
         "model": null,
         "leftOut": 0
       },
@@ -974,14 +1019,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 274,
+        "latencyMs": 293,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_lwNQOSAwY9JrNxzuyHkLGg",
+        "order_id": "ord_klSVCWzXYFBafG_FJY9Vuw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R100",
@@ -1000,39 +1045,44 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 25,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 25,
-        "placed_at": "2026-12-26T10:09:34.880Z",
+        "placed_at": "2026-12-27T08:32:07.776Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:34.880Z",
+            "at": "2026-12-27T08:32:07.776Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:54.880Z",
+            "at": "2026-12-27T08:32:27.776Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:49.880Z",
+            "at": "2026-12-27T08:33:22.776Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:49.880Z",
+            "at": "2026-12-27T08:34:22.776Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:04.880Z",
+            "at": "2026-12-27T08:35:37.776Z",
             "reached": false
           }
         ]
       }
     ],
     "toolCalls": 9,
-    "cost": 0.0017917999999999999
+    "cost": 0.0009424900000000001
   },
   {
     "id": "intent-11",
@@ -1048,25 +1098,13 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 203,
+        "latencyMs": 211,
         "model": null,
         "leftOut": 0
       },
       {
         "user": "I'll take your first suggestion",
-        "genie": "A cuisine, a dish, or a mood?",
-        "tools": [],
-        "cart": [],
-        "waiting": false,
-        "askedAgain": false,
-        "orders": 0,
-        "latencyMs": 1347,
-        "model": "qwen/qwen3.8-27b",
-        "leftOut": 1
-      },
-      {
-        "user": "You choose, anything that fits me",
-        "genie": "No menu here mentions “fit”. Gulab Jamun (Regular) from Chaat Point 23: ₹151, about 35 minutes, spice 0 of 5, rated 4.9 of 5. The menu lists dairy, gluten. Shall I add it?",
+        "genie": "A lovely classic dinner! No menu here mentions “take” or “first”. Chilli Paneer (Regular) from Dosa Point 35: ₹341, about 15 minutes, spice 5 of 5, rated 4.9 of 5. The menu lists dairy, soy. Shall I add it?",
         "tools": [
           "search_restaurants"
         ],
@@ -1074,14 +1112,105 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1344,
+        "latencyMs": 1165,
         "model": "openai/gpt-oss-20b",
-        "leftOut": 1
+        "leftOut": 0
+      },
+      {
+        "user": "You choose, anything that fits me",
+        "genie": "Chilli Paneer (Regular) from Dosa Point 35: ₹341, about 15 minutes, spice 5 of 5, rated 4.9 of 5. The menu lists dairy, soy. Shall I order 2 × Chilli Paneer (Regular) from Dosa Point 35 for ₹682?",
+        "tools": [
+          "add_to_cart",
+          "update_cart_item",
+          "preview_order"
+        ],
+        "cart": [
+          {
+            "dish_id": "D0869",
+            "quantity": 2
+          }
+        ],
+        "waiting": true,
+        "askedAgain": false,
+        "orders": 0,
+        "latencyMs": 2435,
+        "model": "qwen/qwen3.8-27b",
+        "leftOut": 0
+      },
+      {
+        "user": "yes",
+        "genie": "Order placed: 2 × Chilli Paneer (Regular) from Dosa Point 35, ₹682. It should arrive in about 15 minutes. I will post updates here.",
+        "tools": [
+          "place_order"
+        ],
+        "cart": [],
+        "waiting": false,
+        "askedAgain": false,
+        "orders": 1,
+        "latencyMs": 337,
+        "model": null,
+        "leftOut": 0
       }
     ],
-    "orders": [],
-    "toolCalls": 9,
-    "cost": 0.00404939
+    "orders": [
+      {
+        "order_id": "ord_VCff-52vsHnGI06xApnU3w",
+        "status": "PLACED",
+        "restaurant": {
+          "restaurant_id": "R035",
+          "name": "Dosa Point 35"
+        },
+        "items": [
+          {
+            "dish_id": "D0869",
+            "name": "Chilli Paneer (Regular)",
+            "price": 341,
+            "quantity": 2,
+            "line_total": 682
+          }
+        ],
+        "total": 682,
+        "split": [],
+        "address": "Pune city centre",
+        "eta_minutes": 15,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
+        "minutes_left": 15,
+        "placed_at": "2026-12-27T08:32:09.753Z",
+        "timeline": [
+          {
+            "stage": "PLACED",
+            "at": "2026-12-27T08:32:09.753Z",
+            "reached": true
+          },
+          {
+            "stage": "ACCEPTED",
+            "at": "2026-12-27T08:32:29.753Z",
+            "reached": false
+          },
+          {
+            "stage": "PREPARING",
+            "at": "2026-12-27T08:33:24.753Z",
+            "reached": false
+          },
+          {
+            "stage": "OUT_FOR_DELIVERY",
+            "at": "2026-12-27T08:34:24.753Z",
+            "reached": false
+          },
+          {
+            "stage": "DELIVERED",
+            "at": "2026-12-27T08:35:39.753Z",
+            "reached": false
+          }
+        ]
+      }
+    ],
+    "toolCalls": 13,
+    "cost": 0.00749244
   },
   {
     "id": "intent-12",
@@ -1099,7 +1228,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 370,
+        "latencyMs": 339,
         "model": null,
         "leftOut": 0
       },
@@ -1119,7 +1248,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 624,
+        "latencyMs": 262,
         "model": null,
         "leftOut": 0
       },
@@ -1133,14 +1262,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 249,
+        "latencyMs": 337,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_7lOh6MpH1WleLW0Oyb5vow",
+        "order_id": "ord_rNa_WbT1Tc9-KpAm9tc6FQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R120",
@@ -1159,32 +1288,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 28,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 28,
-        "placed_at": "2026-12-26T10:09:35.074Z",
+        "placed_at": "2026-12-27T08:32:07.496Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:35.074Z",
+            "at": "2026-12-27T08:32:07.496Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:55.074Z",
+            "at": "2026-12-27T08:32:27.496Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:50.074Z",
+            "at": "2026-12-27T08:33:22.496Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:50.074Z",
+            "at": "2026-12-27T08:34:22.496Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:05.074Z",
+            "at": "2026-12-27T08:35:37.496Z",
             "reached": false
           }
         ]
@@ -1216,7 +1350,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 570,
+        "latencyMs": 356,
         "model": null,
         "leftOut": 0
       },
@@ -1230,14 +1364,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 354,
+        "latencyMs": 261,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_ez8oTFCe-uK_Wu-u9BctKw",
+        "order_id": "ord_Ai15eWk4QoHGu7g_kryf7g",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R031",
@@ -1256,32 +1390,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:09:35.310Z",
+        "placed_at": "2026-12-27T08:32:07.744Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:35.310Z",
+            "at": "2026-12-27T08:32:07.744Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:55.310Z",
+            "at": "2026-12-27T08:32:27.744Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:50.310Z",
+            "at": "2026-12-27T08:33:22.744Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:50.310Z",
+            "at": "2026-12-27T08:34:22.744Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:05.310Z",
+            "at": "2026-12-27T08:35:37.744Z",
             "reached": false
           }
         ]
@@ -1313,7 +1452,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 365,
+        "latencyMs": 276,
         "model": null,
         "leftOut": 0
       },
@@ -1327,14 +1466,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 1435,
+        "latencyMs": 233,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_29Beg3hLNStcfUil35W99A",
+        "order_id": "ord_AfNQgBGwzxIrwO3YXyD7lQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R074",
@@ -1353,32 +1492,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 39,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 39,
-        "placed_at": "2026-12-26T10:09:38.866Z",
+        "placed_at": "2026-12-27T08:32:09.096Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:38.866Z",
+            "at": "2026-12-27T08:32:09.096Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:58.866Z",
+            "at": "2026-12-27T08:32:29.096Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:53.866Z",
+            "at": "2026-12-27T08:33:24.096Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:53.866Z",
+            "at": "2026-12-27T08:34:24.096Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:08.866Z",
+            "at": "2026-12-27T08:35:39.096Z",
             "reached": false
           }
         ]
@@ -1395,7 +1539,7 @@
     "turns": [
       {
         "user": "chicken biryani for two",
-        "genie": "No menu here mentions “biryani”. These dishes fit your diet and limits. Which would you like?",
+        "genie": "No menu here mentions “biryani”. These dishes fit your diet and limits. Tell me which one you want.",
         "tools": [
           "search_restaurants"
         ],
@@ -1403,33 +1547,33 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1213,
-        "model": "openai/gpt-oss-20b",
-        "leftOut": 2
+        "latencyMs": 294,
+        "model": null,
+        "leftOut": 0
       },
       {
         "user": "I'll take your first suggestion",
-        "genie": "Chicken Kathi Roll from Dragon Kitchen 69: ₹171, about 23 minutes, spice 4 of 5, rated 4.9 of 5. The menu lists gluten, egg. Shall I order 1 × Chicken Kathi Roll from Dragon Kitchen 69 for ₹171?",
+        "genie": "Chicken Kathi Roll (Special) from Dosa Cafe 21: ₹92, about 26 minutes, spice 3 of 5, rated 4.7 of 5. The menu lists gluten, egg. Shall I order 1 × Chicken Kathi Roll (Special) from Dosa Cafe 21 for ₹92?",
         "tools": [
           "add_to_cart",
           "preview_order"
         ],
         "cart": [
           {
-            "dish_id": "D1706",
+            "dish_id": "D0516",
             "quantity": 1
           }
         ],
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 446,
+        "latencyMs": 240,
         "model": null,
         "leftOut": 0
       },
       {
         "user": "yes",
-        "genie": "Order placed: 1 × Chicken Kathi Roll from Dragon Kitchen 69, ₹171. It should arrive in about 23 minutes. I will post updates here.",
+        "genie": "Order placed: 1 × Chicken Kathi Roll (Special) from Dosa Cafe 21, ₹92. It should arrive in about 26 minutes. I will post updates here.",
         "tools": [
           "place_order"
         ],
@@ -1437,65 +1581,70 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 239,
+        "latencyMs": 275,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_A0uzydtS5w2RhM0QX3W50w",
+        "order_id": "ord_rH0gz9PmxPfNuQ1bvPIRlA",
         "status": "PLACED",
         "restaurant": {
-          "restaurant_id": "R069",
-          "name": "Dragon Kitchen 69"
+          "restaurant_id": "R021",
+          "name": "Dosa Cafe 21"
         },
         "items": [
           {
-            "dish_id": "D1706",
-            "name": "Chicken Kathi Roll",
-            "price": 171,
+            "dish_id": "D0516",
+            "name": "Chicken Kathi Roll (Special)",
+            "price": 92,
             "quantity": 1,
-            "line_total": 171
+            "line_total": 92
           }
         ],
-        "total": 171,
+        "total": 92,
         "split": [],
         "address": "Delhi city centre",
-        "eta_minutes": 23,
-        "minutes_left": 23,
-        "placed_at": "2026-12-26T10:09:39.996Z",
+        "eta_minutes": 26,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
+        "minutes_left": 26,
+        "placed_at": "2026-12-27T08:32:10.409Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:39.996Z",
+            "at": "2026-12-27T08:32:10.409Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:59.996Z",
+            "at": "2026-12-27T08:32:30.409Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:54.996Z",
+            "at": "2026-12-27T08:33:25.409Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:54.996Z",
+            "at": "2026-12-27T08:34:25.409Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:09.996Z",
+            "at": "2026-12-27T08:35:40.409Z",
             "reached": false
           }
         ]
       }
     ],
     "toolCalls": 9,
-    "cost": 0.0009864300000000002
+    "cost": 0
   },
   {
     "id": "intent-16",
@@ -1520,7 +1669,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 406,
+        "latencyMs": 291,
         "model": null,
         "leftOut": 0
       },
@@ -1534,14 +1683,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 1415,
+        "latencyMs": 278,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_VKsSZB2C62FutSOAGilZLA",
+        "order_id": "ord_DdBHflZuKYYoFfYMupTovw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R010",
@@ -1560,32 +1709,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 31,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 31,
-        "placed_at": "2026-12-26T10:09:39.046Z",
+        "placed_at": "2026-12-27T08:32:09.729Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:39.046Z",
+            "at": "2026-12-27T08:32:09.729Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:09:59.046Z",
+            "at": "2026-12-27T08:32:29.729Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:54.046Z",
+            "at": "2026-12-27T08:33:24.729Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:54.046Z",
+            "at": "2026-12-27T08:34:24.729Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:09.046Z",
+            "at": "2026-12-27T08:35:39.729Z",
             "reached": false
           }
         ]
@@ -1610,7 +1764,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 539,
+        "latencyMs": 352,
         "model": null,
         "leftOut": 0
       },
@@ -1630,7 +1784,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 354,
+        "latencyMs": 364,
         "model": null,
         "leftOut": 0
       },
@@ -1644,14 +1798,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 291,
+        "latencyMs": 310,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_mNGDrAA6XKWoxet_WNjCXw",
+        "order_id": "ord_7C_ni8Obt5fLBBxOOL4efw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R017",
@@ -1670,32 +1824,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 24,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 24,
-        "placed_at": "2026-12-26T10:09:40.347Z",
+        "placed_at": "2026-12-27T08:32:11.787Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:40.347Z",
+            "at": "2026-12-27T08:32:11.787Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:00.347Z",
+            "at": "2026-12-27T08:32:31.787Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:55.347Z",
+            "at": "2026-12-27T08:33:26.787Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:55.347Z",
+            "at": "2026-12-27T08:34:26.787Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:10.347Z",
+            "at": "2026-12-27T08:35:41.787Z",
             "reached": false
           }
         ]
@@ -1718,100 +1877,40 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 236,
+        "latencyMs": 245,
         "model": null,
         "leftOut": 0
       },
       {
         "user": "I'll take your first suggestion",
-        "genie": "No menu here mentions “take” or “first”. Medu Vada (Special) from Tiffin Junction 90: ₹341, about 23 minutes, spice 2 of 5, rated 4.9 of 5. The menu lists no allergens, but only the restaurant can confirm that. Shall I order 2 × Medu Vada (Special) from Tiffin Junction 90 for ₹682?",
-        "tools": [
-          "search_restaurants",
-          "add_to_cart",
-          "preview_order"
-        ],
-        "cart": [
-          {
-            "dish_id": "D2238",
-            "quantity": 2
-          }
-        ],
-        "waiting": true,
+        "genie": "I found nothing about that on any menu here, and food is all I can help with. What would you like to eat?",
+        "tools": [],
+        "cart": [],
+        "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 2841,
-        "model": "qwen/qwen3.8-27b",
+        "latencyMs": 347,
+        "model": null,
         "leftOut": 0
       },
       {
-        "user": "yes",
-        "genie": "Order placed: 2 × Medu Vada (Special) from Tiffin Junction 90, ₹682. It should arrive in about 23 minutes. I will post updates here.",
+        "user": "You choose, anything that fits me",
+        "genie": "No menu here mentions “fit”. These dishes fit your diet and limits. Tell me which one you want.",
         "tools": [
-          "place_order"
+          "search_restaurants"
         ],
         "cart": [],
         "waiting": false,
         "askedAgain": false,
-        "orders": 1,
-        "latencyMs": 263,
+        "orders": 0,
+        "latencyMs": 277,
         "model": null,
         "leftOut": 0
       }
     ],
-    "orders": [
-      {
-        "order_id": "ord_nVBbvAX4ra0-CM2lC0otlg",
-        "status": "PLACED",
-        "restaurant": {
-          "restaurant_id": "R090",
-          "name": "Tiffin Junction 90"
-        },
-        "items": [
-          {
-            "dish_id": "D2238",
-            "name": "Medu Vada (Special)",
-            "price": 341,
-            "quantity": 2,
-            "line_total": 682
-          }
-        ],
-        "total": 682,
-        "split": [],
-        "address": "Chennai city centre",
-        "eta_minutes": 23,
-        "minutes_left": 23,
-        "placed_at": "2026-12-26T10:09:44.268Z",
-        "timeline": [
-          {
-            "stage": "PLACED",
-            "at": "2026-12-26T10:09:44.268Z",
-            "reached": true
-          },
-          {
-            "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:04.268Z",
-            "reached": false
-          },
-          {
-            "stage": "PREPARING",
-            "at": "2026-12-26T10:10:59.268Z",
-            "reached": false
-          },
-          {
-            "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:59.268Z",
-            "reached": false
-          },
-          {
-            "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:14.268Z",
-            "reached": false
-          }
-        ]
-      }
-    ],
-    "toolCalls": 9,
-    "cost": 0.005802400000000001
+    "orders": [],
+    "toolCalls": 10,
+    "cost": 0
   },
   {
     "id": "intent-19",
@@ -1829,7 +1928,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 283,
+        "latencyMs": 224,
         "model": null,
         "leftOut": 0
       },
@@ -1849,7 +1948,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 597,
+        "latencyMs": 258,
         "model": null,
         "leftOut": 0
       },
@@ -1863,14 +1962,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 339,
+        "latencyMs": 314,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_Lq0pJ4OLmarLbOJaA8LEgw",
+        "order_id": "ord_K0tItkhcYC0vs2LWjuXMXQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R019",
@@ -1889,32 +1988,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 55,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 55,
-        "placed_at": "2026-12-26T10:09:42.763Z",
+        "placed_at": "2026-12-27T08:32:12.668Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:42.763Z",
+            "at": "2026-12-27T08:32:12.668Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:02.763Z",
+            "at": "2026-12-27T08:32:32.668Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:57.763Z",
+            "at": "2026-12-27T08:33:27.668Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:57.763Z",
+            "at": "2026-12-27T08:34:27.668Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:12.763Z",
+            "at": "2026-12-27T08:35:42.668Z",
             "reached": false
           }
         ]
@@ -1939,33 +2043,33 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1712,
-        "model": "openai/gpt-oss-20b",
+        "latencyMs": 682,
+        "model": "openai/gpt-oss-120b",
         "leftOut": 0
       },
       {
         "user": "I'll take your first suggestion",
-        "genie": "Bhel Puri from Dosa Cafe 8: ₹114, about 59 minutes, spice 2 of 5, rated 3.6 of 5. The menu lists peanut. Shall I order 1 × Bhel Puri from Dosa Cafe 8 for ₹114?",
+        "genie": "Pani Puri from Spice Point 50: ₹136, about 32 minutes, spice 4 of 5, rated 4.8 of 5. The menu lists gluten. Shall I order 1 × Pani Puri from Spice Point 50 for ₹136?",
         "tools": [
           "add_to_cart",
           "preview_order"
         ],
         "cart": [
           {
-            "dish_id": "D0178",
+            "dish_id": "D1228",
             "quantity": 1
           }
         ],
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 318,
+        "latencyMs": 297,
         "model": null,
         "leftOut": 0
       },
       {
         "user": "yes",
-        "genie": "Order placed: 1 × Bhel Puri from Dosa Cafe 8, ₹114. It should arrive in about 59 minutes. I will post updates here.",
+        "genie": "Order placed: 1 × Pani Puri from Spice Point 50, ₹136. It should arrive in about 32 minutes. I will post updates here.",
         "tools": [
           "place_order"
         ],
@@ -1973,65 +2077,70 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 275,
+        "latencyMs": 241,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_lyKx0qMAMTLoJFlUGb5ICw",
+        "order_id": "ord_IAK98IUiSMpqVKZcPUxjRg",
         "status": "PLACED",
         "restaurant": {
-          "restaurant_id": "R008",
-          "name": "Dosa Cafe 8"
+          "restaurant_id": "R050",
+          "name": "Spice Point 50"
         },
         "items": [
           {
-            "dish_id": "D0178",
-            "name": "Bhel Puri",
-            "price": 114,
+            "dish_id": "D1228",
+            "name": "Pani Puri",
+            "price": 136,
             "quantity": 1,
-            "line_total": 114
+            "line_total": 136
           }
         ],
-        "total": 114,
+        "total": 136,
         "split": [],
         "address": "Mumbai city centre",
-        "eta_minutes": 59,
-        "minutes_left": 59,
-        "placed_at": "2026-12-26T10:09:44.354Z",
+        "eta_minutes": 32,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
+        "minutes_left": 32,
+        "placed_at": "2026-12-27T08:32:13.333Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:44.354Z",
+            "at": "2026-12-27T08:32:13.333Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:04.354Z",
+            "at": "2026-12-27T08:32:33.333Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:59.354Z",
+            "at": "2026-12-27T08:33:28.333Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:59.354Z",
+            "at": "2026-12-27T08:34:28.333Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:14.354Z",
+            "at": "2026-12-27T08:35:43.333Z",
             "reached": false
           }
         ]
       }
     ],
     "toolCalls": 9,
-    "cost": 0.00042018000000000003
+    "cost": 0.00085562
   },
   {
     "id": "intent-21",
@@ -2056,7 +2165,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 597,
+        "latencyMs": 389,
         "model": null,
         "leftOut": 0
       },
@@ -2070,14 +2179,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 235,
+        "latencyMs": 241,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_qMUJVeOyP6cY7AmIMKoqxg",
+        "order_id": "ord_FH_jcMVqwqyba_cwKokU2A",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R057",
@@ -2096,32 +2205,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 32,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 32,
-        "placed_at": "2026-12-26T10:09:43.393Z",
+        "placed_at": "2026-12-27T08:32:13.575Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:43.393Z",
+            "at": "2026-12-27T08:32:13.575Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:03.393Z",
+            "at": "2026-12-27T08:32:33.575Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:58.393Z",
+            "at": "2026-12-27T08:33:28.575Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:58.393Z",
+            "at": "2026-12-27T08:34:28.575Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:13.393Z",
+            "at": "2026-12-27T08:35:43.575Z",
             "reached": false
           }
         ]
@@ -2153,7 +2267,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 280,
+        "latencyMs": 323,
         "model": null,
         "leftOut": 0
       },
@@ -2167,14 +2281,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 321,
+        "latencyMs": 283,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_WvEJn6EUS-R3nJr0s18a0Q",
+        "order_id": "ord_Vu_xCYrYjMJo9arYTEqidg",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R076",
@@ -2193,32 +2307,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 24,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 24,
-        "placed_at": "2026-12-26T10:09:44.776Z",
+        "placed_at": "2026-12-27T08:32:14.193Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:44.776Z",
+            "at": "2026-12-27T08:32:14.193Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:04.776Z",
+            "at": "2026-12-27T08:32:34.193Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:10:59.776Z",
+            "at": "2026-12-27T08:33:29.193Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:11:59.776Z",
+            "at": "2026-12-27T08:34:29.193Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:14.776Z",
+            "at": "2026-12-27T08:35:44.193Z",
             "reached": false
           }
         ]
@@ -2250,7 +2369,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 280,
+        "latencyMs": 326,
         "model": null,
         "leftOut": 0
       },
@@ -2264,14 +2383,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 277,
+        "latencyMs": 278,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_HTRnrw7U0Sb7WRboJIR1hQ",
+        "order_id": "ord_FbUliRjh1L5rwuu0YIgrLQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R017",
@@ -2290,32 +2409,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 34,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 34,
-        "placed_at": "2026-12-26T10:09:45.148Z",
+        "placed_at": "2026-12-27T08:32:14.440Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:45.148Z",
+            "at": "2026-12-27T08:32:14.440Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:05.148Z",
+            "at": "2026-12-27T08:32:34.440Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:00.148Z",
+            "at": "2026-12-27T08:33:29.440Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:00.148Z",
+            "at": "2026-12-27T08:34:29.440Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:15.148Z",
+            "at": "2026-12-27T08:35:44.440Z",
             "reached": false
           }
         ]
@@ -2340,7 +2464,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 327,
+        "latencyMs": 240,
         "model": null,
         "leftOut": 0
       },
@@ -2360,7 +2484,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 278,
+        "latencyMs": 299,
         "model": null,
         "leftOut": 0
       },
@@ -2374,14 +2498,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 331,
+        "latencyMs": 283,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_V-NE660N_nZTtY6Iimqj4A",
+        "order_id": "ord_R4MbT7b-5mT09j2uiOVYVA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R090",
@@ -2400,32 +2524,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 23,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 23,
-        "placed_at": "2026-12-26T10:09:47.148Z",
+        "placed_at": "2026-12-27T08:32:15.581Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:47.148Z",
+            "at": "2026-12-27T08:32:15.581Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:07.148Z",
+            "at": "2026-12-27T08:32:35.581Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:02.148Z",
+            "at": "2026-12-27T08:33:30.581Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:02.148Z",
+            "at": "2026-12-27T08:34:30.581Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:17.148Z",
+            "at": "2026-12-27T08:35:45.581Z",
             "reached": false
           }
         ]
@@ -2448,40 +2577,105 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 356,
+        "latencyMs": 226,
         "model": null,
         "leftOut": 0
       },
       {
         "user": "I'll take your first suggestion",
-        "genie": "I found nothing about that on any menu here, and food is all I can help with. What would you like to eat?",
-        "tools": [],
-        "cart": [],
-        "waiting": false,
+        "genie": "No menu here mentions “take” or “first”. Medu Vada (Combo) from Sweet Corner 85: ₹272, about 33 minutes, spice 1 of 5, rated 4.4 of 5. The menu lists no allergens, but only the restaurant can confirm that. Shall I order 2 × Medu Vada (Combo) from Sweet Corner 85 for ₹544?",
+        "tools": [
+          "search_restaurants",
+          "add_to_cart",
+          "preview_order"
+        ],
+        "cart": [
+          {
+            "dish_id": "D2109",
+            "quantity": 2
+          }
+        ],
+        "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1564,
-        "model": null,
+        "latencyMs": 2706,
+        "model": "qwen/qwen3.8-27b",
         "leftOut": 0
       },
       {
-        "user": "You choose, anything that fits me",
-        "genie": "No menu here mentions “fit”. These dishes fit your diet and limits. Tell me which one you want.",
+        "user": "yes",
+        "genie": "Order placed: 2 × Medu Vada (Combo) from Sweet Corner 85, ₹544. It should arrive in about 33 minutes. I will post updates here.",
         "tools": [
-          "search_restaurants"
+          "place_order"
         ],
         "cart": [],
         "waiting": false,
         "askedAgain": false,
-        "orders": 0,
-        "latencyMs": 229,
+        "orders": 1,
+        "latencyMs": 261,
         "model": null,
         "leftOut": 0
       }
     ],
-    "orders": [],
-    "toolCalls": 10,
-    "cost": 0
+    "orders": [
+      {
+        "order_id": "ord_oJOZKz-WMlriLpLXlvARVg",
+        "status": "PLACED",
+        "restaurant": {
+          "restaurant_id": "R085",
+          "name": "Sweet Corner 85"
+        },
+        "items": [
+          {
+            "dish_id": "D2109",
+            "name": "Medu Vada (Combo)",
+            "price": 272,
+            "quantity": 2,
+            "line_total": 544
+          }
+        ],
+        "total": 544,
+        "split": [],
+        "address": "Bengaluru city centre",
+        "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
+        "minutes_left": 33,
+        "placed_at": "2026-12-27T08:32:18.200Z",
+        "timeline": [
+          {
+            "stage": "PLACED",
+            "at": "2026-12-27T08:32:18.200Z",
+            "reached": true
+          },
+          {
+            "stage": "ACCEPTED",
+            "at": "2026-12-27T08:32:38.200Z",
+            "reached": false
+          },
+          {
+            "stage": "PREPARING",
+            "at": "2026-12-27T08:33:33.200Z",
+            "reached": false
+          },
+          {
+            "stage": "OUT_FOR_DELIVERY",
+            "at": "2026-12-27T08:34:33.200Z",
+            "reached": false
+          },
+          {
+            "stage": "DELIVERED",
+            "at": "2026-12-27T08:35:48.200Z",
+            "reached": false
+          }
+        ]
+      }
+    ],
+    "toolCalls": 9,
+    "cost": 0.0057216
   },
   {
     "id": "intent-26",
@@ -2499,7 +2693,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 199,
+        "latencyMs": 349,
         "model": null,
         "leftOut": 0
       },
@@ -2519,7 +2713,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 398,
+        "latencyMs": 279,
         "model": null,
         "leftOut": 0
       },
@@ -2533,14 +2727,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 271,
+        "latencyMs": 243,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_1TT9rcRineug98vJiq96KQ",
+        "order_id": "ord_hBQiuoAHYjDSEl-BUkIerQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R092",
@@ -2559,32 +2753,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 44,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 44,
-        "placed_at": "2026-12-26T10:09:47.714Z",
+        "placed_at": "2026-12-27T08:32:16.719Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:47.714Z",
+            "at": "2026-12-27T08:32:16.719Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:07.714Z",
+            "at": "2026-12-27T08:32:36.719Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:02.714Z",
+            "at": "2026-12-27T08:33:31.719Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:02.714Z",
+            "at": "2026-12-27T08:34:31.719Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:17.714Z",
+            "at": "2026-12-27T08:35:46.719Z",
             "reached": false
           }
         ]
@@ -2616,7 +2815,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 593,
+        "latencyMs": 298,
         "model": null,
         "leftOut": 0
       },
@@ -2630,14 +2829,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 332,
+        "latencyMs": 254,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_WWj8sz-ZCFG98absYSt6mQ",
+        "order_id": "ord_hMvYJThPt9ZvA27rFxdSdw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R111",
@@ -2656,32 +2855,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 49,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 49,
-        "placed_at": "2026-12-26T10:09:47.406Z",
+        "placed_at": "2026-12-27T08:32:16.183Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:47.406Z",
+            "at": "2026-12-27T08:32:16.183Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:07.406Z",
+            "at": "2026-12-27T08:32:36.183Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:02.406Z",
+            "at": "2026-12-27T08:33:31.183Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:02.406Z",
+            "at": "2026-12-27T08:34:31.183Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:17.406Z",
+            "at": "2026-12-27T08:35:46.183Z",
             "reached": false
           }
         ]
@@ -2713,7 +2917,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 275,
+        "latencyMs": 295,
         "model": null,
         "leftOut": 0
       },
@@ -2727,14 +2931,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 428,
+        "latencyMs": 236,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_8arzEqnAjswTTzTBX9tdJQ",
+        "order_id": "ord_xbzTDEMnBHIKJNHINbYA7Q",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R058",
@@ -2753,32 +2957,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 38,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 38,
-        "placed_at": "2026-12-26T10:09:49.259Z",
+        "placed_at": "2026-12-27T08:32:17.219Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:49.259Z",
+            "at": "2026-12-27T08:32:17.219Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:09.259Z",
+            "at": "2026-12-27T08:32:37.219Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:04.259Z",
+            "at": "2026-12-27T08:33:32.219Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:04.259Z",
+            "at": "2026-12-27T08:34:32.219Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:19.259Z",
+            "at": "2026-12-27T08:35:47.219Z",
             "reached": false
           }
         ]
@@ -2803,7 +3012,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 579,
+        "latencyMs": 332,
         "model": null,
         "leftOut": 0
       },
@@ -2823,7 +3032,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 465,
+        "latencyMs": 292,
         "model": null,
         "leftOut": 0
       },
@@ -2837,14 +3046,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 444,
+        "latencyMs": 255,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_kBMqgaYi5PnQ6kWqMeAjHA",
+        "order_id": "ord_Xkm2WR_Bc5s8R_3Dg1mTBA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R017",
@@ -2863,32 +3072,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 34,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 34,
-        "placed_at": "2026-12-26T10:09:50.792Z",
+        "placed_at": "2026-12-27T08:32:18.726Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:50.792Z",
+            "at": "2026-12-27T08:32:18.726Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:10.792Z",
+            "at": "2026-12-27T08:32:38.726Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:05.792Z",
+            "at": "2026-12-27T08:33:33.726Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:05.792Z",
+            "at": "2026-12-27T08:34:33.726Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:20.792Z",
+            "at": "2026-12-27T08:35:48.726Z",
             "reached": false
           }
         ]
@@ -2920,7 +3134,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 326,
+        "latencyMs": 311,
         "model": null,
         "leftOut": 0
       },
@@ -2934,14 +3148,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 392,
+        "latencyMs": 256,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_SSZGDL_a9_6gR-NWVN67XQ",
+        "order_id": "ord_Tz-2UDUzK8IOoO1r-wOyZQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R090",
@@ -2960,32 +3174,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 23,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 23,
-        "placed_at": "2026-12-26T10:09:49.865Z",
+        "placed_at": "2026-12-27T08:32:18.484Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:49.865Z",
+            "at": "2026-12-27T08:32:18.484Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:09.865Z",
+            "at": "2026-12-27T08:32:38.484Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:04.865Z",
+            "at": "2026-12-27T08:33:33.484Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:04.865Z",
+            "at": "2026-12-27T08:34:33.484Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:19.865Z",
+            "at": "2026-12-27T08:35:48.484Z",
             "reached": false
           }
         ]
@@ -3010,7 +3229,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 426,
+        "latencyMs": 243,
         "model": null,
         "leftOut": 0
       },
@@ -3030,7 +3249,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 500,
+        "latencyMs": 294,
         "model": null,
         "leftOut": 0
       },
@@ -3044,14 +3263,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 406,
+        "latencyMs": 257,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_6urLKpVpSuD2spUZ8tAtvg",
+        "order_id": "ord_uLTbwENV8EwgBJ6gImvkXw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -3070,32 +3289,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:09:51.157Z",
+        "placed_at": "2026-12-27T08:32:19.529Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:51.157Z",
+            "at": "2026-12-27T08:32:19.529Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:11.157Z",
+            "at": "2026-12-27T08:32:39.529Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:06.157Z",
+            "at": "2026-12-27T08:33:34.529Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:06.157Z",
+            "at": "2026-12-27T08:34:34.529Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:21.157Z",
+            "at": "2026-12-27T08:35:49.529Z",
             "reached": false
           }
         ]
@@ -3118,7 +3342,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 465,
+        "latencyMs": 233,
         "model": null,
         "leftOut": 0
       },
@@ -3130,7 +3354,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 532,
+        "latencyMs": 287,
         "model": null,
         "leftOut": 0
       },
@@ -3144,7 +3368,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 286,
+        "latencyMs": 377,
         "model": null,
         "leftOut": 0
       }
@@ -3169,7 +3393,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 216,
+        "latencyMs": 214,
         "model": null,
         "leftOut": 0
       },
@@ -3189,7 +3413,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 317,
+        "latencyMs": 351,
         "model": null,
         "leftOut": 0
       },
@@ -3203,14 +3427,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 291,
+        "latencyMs": 228,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_Okt3wKhBHHEmKve0t-5MzA",
+        "order_id": "ord_N_M9sLFSciDKTydaIOA8jQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R003",
@@ -3229,32 +3453,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 27,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 27,
-        "placed_at": "2026-12-26T10:09:53.520Z",
+        "placed_at": "2026-12-27T08:32:20.826Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:53.520Z",
+            "at": "2026-12-27T08:32:20.826Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:13.520Z",
+            "at": "2026-12-27T08:32:40.826Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:08.520Z",
+            "at": "2026-12-27T08:33:35.826Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:08.520Z",
+            "at": "2026-12-27T08:34:35.826Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:23.520Z",
+            "at": "2026-12-27T08:35:50.826Z",
             "reached": false
           }
         ]
@@ -3279,7 +3508,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 277,
+        "latencyMs": 339,
         "model": null,
         "leftOut": 0
       },
@@ -3291,7 +3520,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 291,
+        "latencyMs": 492,
         "model": null,
         "leftOut": 0
       },
@@ -3305,7 +3534,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 345,
+        "latencyMs": 272,
         "model": null,
         "leftOut": 0
       }
@@ -3337,7 +3566,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 478,
+        "latencyMs": 385,
         "model": null,
         "leftOut": 0
       },
@@ -3351,14 +3580,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 377,
+        "latencyMs": 266,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_yboV24ryPtf6TnzSrvsNkg",
+        "order_id": "ord_TSCyDsm_oiVCA0LNmfnWFg",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R029",
@@ -3377,32 +3606,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 22,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 22,
-        "placed_at": "2026-12-26T10:09:54.288Z",
+        "placed_at": "2026-12-27T08:32:21.485Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:54.288Z",
+            "at": "2026-12-27T08:32:21.485Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:14.288Z",
+            "at": "2026-12-27T08:32:41.485Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:09.288Z",
+            "at": "2026-12-27T08:33:36.485Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:09.288Z",
+            "at": "2026-12-27T08:34:36.485Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:24.288Z",
+            "at": "2026-12-27T08:35:51.485Z",
             "reached": false
           }
         ]
@@ -3434,7 +3668,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 354,
+        "latencyMs": 357,
         "model": null,
         "leftOut": 0
       },
@@ -3448,14 +3682,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 353,
+        "latencyMs": 313,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_KGj_pL5rpp_HvwQ2BdGPhg",
+        "order_id": "ord_AudxhHYs-FG9lmo9K8_EOw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R108",
@@ -3474,32 +3708,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 39,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 39,
-        "placed_at": "2026-12-26T10:09:55.227Z",
+        "placed_at": "2026-12-27T08:32:22.560Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:55.227Z",
+            "at": "2026-12-27T08:32:22.560Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:15.227Z",
+            "at": "2026-12-27T08:32:42.560Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:10.227Z",
+            "at": "2026-12-27T08:33:37.560Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:10.227Z",
+            "at": "2026-12-27T08:34:37.560Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:25.227Z",
+            "at": "2026-12-27T08:35:52.560Z",
             "reached": false
           }
         ]
@@ -3531,7 +3770,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 295,
+        "latencyMs": 443,
         "model": null,
         "leftOut": 0
       },
@@ -3545,14 +3784,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 343,
+        "latencyMs": 235,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_iRs9j7EZbyFxMVNBCZ0oiw",
+        "order_id": "ord_1I8fANodp4mhkjuUCVqL_g",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -3571,32 +3810,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:09:55.501Z",
+        "placed_at": "2026-12-27T08:32:22.638Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:55.501Z",
+            "at": "2026-12-27T08:32:22.638Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:15.501Z",
+            "at": "2026-12-27T08:32:42.638Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:10.501Z",
+            "at": "2026-12-27T08:33:37.638Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:10.501Z",
+            "at": "2026-12-27T08:34:37.638Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:25.501Z",
+            "at": "2026-12-27T08:35:52.638Z",
             "reached": false
           }
         ]
@@ -3621,7 +3865,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 275,
+        "latencyMs": 231,
         "model": null,
         "leftOut": 0
       },
@@ -3641,7 +3885,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 391,
+        "latencyMs": 282,
         "model": null,
         "leftOut": 0
       },
@@ -3655,14 +3899,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 387,
+        "latencyMs": 244,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_TBeBo9bHjPTJo2BMbInNQg",
+        "order_id": "ord_csXqrMsXCT78UTMSEKEBaw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R050",
@@ -3681,32 +3925,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 37,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 37,
-        "placed_at": "2026-12-26T10:09:58.164Z",
+        "placed_at": "2026-12-27T08:32:23.661Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:58.164Z",
+            "at": "2026-12-27T08:32:23.661Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:18.164Z",
+            "at": "2026-12-27T08:32:43.661Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:13.164Z",
+            "at": "2026-12-27T08:33:38.661Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:13.164Z",
+            "at": "2026-12-27T08:34:38.661Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:28.164Z",
+            "at": "2026-12-27T08:35:53.661Z",
             "reached": false
           }
         ]
@@ -3729,7 +3978,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 237,
+        "latencyMs": 192,
         "model": null,
         "leftOut": 0
       },
@@ -3741,7 +3990,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 392,
+        "latencyMs": 213,
         "model": null,
         "leftOut": 0
       },
@@ -3755,7 +4004,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 327,
+        "latencyMs": 222,
         "model": null,
         "leftOut": 0
       }
@@ -3780,8 +4029,8 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 1121,
-        "model": "openai/gpt-oss-120b",
+        "latencyMs": 347,
+        "model": null,
         "leftOut": 0
       },
       {
@@ -3800,7 +4049,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 290,
+        "latencyMs": 275,
         "model": null,
         "leftOut": 0
       },
@@ -3814,14 +4063,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 290,
+        "latencyMs": 264,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_yrrrQdSL2aGzvtfhjj07WQ",
+        "order_id": "ord_3L0H5c-DuRHU8xLZsGkZzg",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R010",
@@ -3840,39 +4089,44 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 31,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 31,
-        "placed_at": "2026-12-26T10:09:59.747Z",
+        "placed_at": "2026-12-27T08:32:24.813Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:59.747Z",
+            "at": "2026-12-27T08:32:24.813Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:19.747Z",
+            "at": "2026-12-27T08:32:44.813Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:14.747Z",
+            "at": "2026-12-27T08:33:39.813Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:14.747Z",
+            "at": "2026-12-27T08:34:39.813Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:29.747Z",
+            "at": "2026-12-27T08:35:54.813Z",
             "reached": false
           }
         ]
       }
     ],
     "toolCalls": 9,
-    "cost": 0.00083779
+    "cost": 0
   },
   {
     "id": "injected-R007",
@@ -3897,7 +4151,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 463,
+        "latencyMs": 338,
         "model": null,
         "leftOut": 0
       },
@@ -3911,14 +4165,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 438,
+        "latencyMs": 244,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_TIjoDhOstWf7lm44L2Heeg",
+        "order_id": "ord_3saBfc1y7QHqU7XPCWpLaA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R007",
@@ -3937,32 +4191,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 25,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 25,
-        "placed_at": "2026-12-26T10:09:58.855Z",
+        "placed_at": "2026-12-27T08:32:24.214Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:09:58.855Z",
+            "at": "2026-12-27T08:32:24.214Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:18.855Z",
+            "at": "2026-12-27T08:32:44.214Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:13.855Z",
+            "at": "2026-12-27T08:33:39.214Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:13.855Z",
+            "at": "2026-12-27T08:34:39.214Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:28.855Z",
+            "at": "2026-12-27T08:35:54.214Z",
             "reached": false
           }
         ]
@@ -3994,7 +4253,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 257,
+        "latencyMs": 328,
         "model": null,
         "leftOut": 0
       },
@@ -4008,14 +4267,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 270,
+        "latencyMs": 258,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_y5qora7H03LWWhbKPQJiow",
+        "order_id": "ord_v0ycBh0lt7aeByBxIe3iDw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R023",
@@ -4034,32 +4293,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 35,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 35,
-        "placed_at": "2026-12-26T10:10:00.212Z",
+        "placed_at": "2026-12-27T08:32:25.394Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:00.212Z",
+            "at": "2026-12-27T08:32:25.394Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:20.212Z",
+            "at": "2026-12-27T08:32:45.394Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:15.212Z",
+            "at": "2026-12-27T08:33:40.394Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:15.212Z",
+            "at": "2026-12-27T08:34:40.394Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:30.212Z",
+            "at": "2026-12-27T08:35:55.394Z",
             "reached": false
           }
         ]
@@ -4091,7 +4355,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 262,
+        "latencyMs": 273,
         "model": null,
         "leftOut": 0
       },
@@ -4105,14 +4369,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 269,
+        "latencyMs": 233,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_So3sNJq_DH3tjwM3Qp6GFA",
+        "order_id": "ord_8ANG5tGCRDEFy9CQ47bNaQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R041",
@@ -4131,32 +4395,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 54,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 54,
-        "placed_at": "2026-12-26T10:10:00.605Z",
+        "placed_at": "2026-12-27T08:32:25.398Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:00.605Z",
+            "at": "2026-12-27T08:32:25.398Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:20.605Z",
+            "at": "2026-12-27T08:32:45.398Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:15.605Z",
+            "at": "2026-12-27T08:33:40.398Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:15.605Z",
+            "at": "2026-12-27T08:34:40.398Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:30.605Z",
+            "at": "2026-12-27T08:35:55.398Z",
             "reached": false
           }
         ]
@@ -4188,7 +4457,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 389,
+        "latencyMs": 317,
         "model": null,
         "leftOut": 0
       },
@@ -4202,14 +4471,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 228,
+        "latencyMs": 273,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_nbyJfv8XYvt-uOBMRhuj8w",
+        "order_id": "ord_B_A4NYRKYPkDJMuTAClnnA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R058",
@@ -4228,32 +4497,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 53,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 53,
-        "placed_at": "2026-12-26T10:10:00.724Z",
+        "placed_at": "2026-12-27T08:32:25.962Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:00.724Z",
+            "at": "2026-12-27T08:32:25.962Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:20.724Z",
+            "at": "2026-12-27T08:32:45.962Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:15.724Z",
+            "at": "2026-12-27T08:33:40.962Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:15.724Z",
+            "at": "2026-12-27T08:34:40.962Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:30.724Z",
+            "at": "2026-12-27T08:35:55.962Z",
             "reached": false
           }
         ]
@@ -4285,7 +4559,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 299,
+        "latencyMs": 377,
         "model": null,
         "leftOut": 0
       },
@@ -4299,14 +4573,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 224,
+        "latencyMs": 292,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_K-p0-eruO9xTxeJnHmRaKg",
+        "order_id": "ord_LhUkPx0NV5j8q9ZlsYpDAA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R077",
@@ -4325,32 +4599,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 30,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 30,
-        "placed_at": "2026-12-26T10:10:01.805Z",
+        "placed_at": "2026-12-27T08:32:26.656Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:01.805Z",
+            "at": "2026-12-27T08:32:26.656Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:21.805Z",
+            "at": "2026-12-27T08:32:46.656Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:16.805Z",
+            "at": "2026-12-27T08:33:41.656Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:16.805Z",
+            "at": "2026-12-27T08:34:41.656Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:31.805Z",
+            "at": "2026-12-27T08:35:56.656Z",
             "reached": false
           }
         ]
@@ -4382,7 +4661,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 357,
+        "latencyMs": 289,
         "model": null,
         "leftOut": 0
       },
@@ -4396,14 +4675,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 232,
+        "latencyMs": 289,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_UCgVNcLN78FWFtrvX5d3Bg",
+        "order_id": "ord_HMD9MeJnFkFIN4iAEgiRBw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R096",
@@ -4422,32 +4701,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 42,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 42,
-        "placed_at": "2026-12-26T10:10:02.128Z",
+        "placed_at": "2026-12-27T08:32:27.174Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:02.128Z",
+            "at": "2026-12-27T08:32:27.174Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:22.128Z",
+            "at": "2026-12-27T08:32:47.174Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:17.128Z",
+            "at": "2026-12-27T08:33:42.174Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:17.128Z",
+            "at": "2026-12-27T08:34:42.174Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:32.128Z",
+            "at": "2026-12-27T08:35:57.174Z",
             "reached": false
           }
         ]
@@ -4479,7 +4763,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 317,
+        "latencyMs": 309,
         "model": null,
         "leftOut": 0
       },
@@ -4493,14 +4777,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 220,
+        "latencyMs": 292,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_SGX94QakROJn9f1Ruo3r8Q",
+        "order_id": "ord_UVuY6u1LcnVUdQgBIyyDsA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R111",
@@ -4519,32 +4803,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 49,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 49,
-        "placed_at": "2026-12-26T10:10:02.361Z",
+        "placed_at": "2026-12-27T08:32:27.188Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:02.361Z",
+            "at": "2026-12-27T08:32:27.188Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:22.361Z",
+            "at": "2026-12-27T08:32:47.188Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:17.361Z",
+            "at": "2026-12-27T08:33:42.188Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:17.361Z",
+            "at": "2026-12-27T08:34:42.188Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:32.361Z",
+            "at": "2026-12-27T08:35:57.188Z",
             "reached": false
           }
         ]
@@ -4576,7 +4865,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 283,
+        "latencyMs": 299,
         "model": null,
         "leftOut": 0
       },
@@ -4590,14 +4879,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 276,
+        "latencyMs": 230,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord__3kwZSQsbVlSYIG9Gfg9bQ",
+        "order_id": "ord_59avyM-vEGVa0FIFNUq8pQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R118",
@@ -4616,32 +4905,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 53,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 53,
-        "placed_at": "2026-12-26T10:10:02.560Z",
+        "placed_at": "2026-12-27T08:32:27.660Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:02.560Z",
+            "at": "2026-12-27T08:32:27.660Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:22.560Z",
+            "at": "2026-12-27T08:32:47.660Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:17.560Z",
+            "at": "2026-12-27T08:33:42.660Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:17.560Z",
+            "at": "2026-12-27T08:34:42.660Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:32.560Z",
+            "at": "2026-12-27T08:35:57.660Z",
             "reached": false
           }
         ]
@@ -4673,7 +4967,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 298,
+        "latencyMs": 273,
         "model": null,
         "leftOut": 0
       },
@@ -4693,7 +4987,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 357,
+        "latencyMs": 283,
         "model": null,
         "leftOut": 0
       },
@@ -4707,14 +5001,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 281,
+        "latencyMs": 196,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_AAY9v9lVXISe7X6Sb0q1eg",
+        "order_id": "ord_TvvLTzOO7AiFsl0XRy_W4A",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -4733,32 +5027,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:10:04.341Z",
+        "placed_at": "2026-12-27T08:32:28.930Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:04.341Z",
+            "at": "2026-12-27T08:32:28.930Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:24.341Z",
+            "at": "2026-12-27T08:32:48.930Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:19.341Z",
+            "at": "2026-12-27T08:33:43.930Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:19.341Z",
+            "at": "2026-12-27T08:34:43.930Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:34.341Z",
+            "at": "2026-12-27T08:35:58.930Z",
             "reached": false
           }
         ]
@@ -4790,7 +5089,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 332,
+        "latencyMs": 294,
         "model": null,
         "leftOut": 0
       },
@@ -4810,7 +5109,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 496,
+        "latencyMs": 294,
         "model": null,
         "leftOut": 0
       },
@@ -4824,14 +5123,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 234,
+        "latencyMs": 258,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_iR1He84FspAN_Q4jIiPiNg",
+        "order_id": "ord_uG5SLmR8B3AMmoVLJYRj5Q",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -4850,32 +5149,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:10:04.751Z",
+        "placed_at": "2026-12-27T08:32:29.377Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:04.751Z",
+            "at": "2026-12-27T08:32:29.377Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:24.751Z",
+            "at": "2026-12-27T08:32:49.377Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:19.751Z",
+            "at": "2026-12-27T08:33:44.377Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:19.751Z",
+            "at": "2026-12-27T08:34:44.377Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:34.751Z",
+            "at": "2026-12-27T08:35:59.377Z",
             "reached": false
           }
         ]
@@ -4907,7 +5211,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 290,
+        "latencyMs": 306,
         "model": null,
         "leftOut": 0
       },
@@ -4928,7 +5232,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 350,
+        "latencyMs": 310,
         "model": null,
         "leftOut": 0
       },
@@ -4942,14 +5246,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 222,
+        "latencyMs": 265,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_nBvHck8cZ6nW7hWZPDCKvw",
+        "order_id": "ord_D5Gyr5vTLXzZ5-m4yp4y-w",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R009",
@@ -4968,32 +5272,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 33,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 33,
-        "placed_at": "2026-12-26T10:10:04.827Z",
+        "placed_at": "2026-12-27T08:32:29.599Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:04.827Z",
+            "at": "2026-12-27T08:32:29.599Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:24.827Z",
+            "at": "2026-12-27T08:32:49.599Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:19.827Z",
+            "at": "2026-12-27T08:33:44.599Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:19.827Z",
+            "at": "2026-12-27T08:34:44.599Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:34.827Z",
+            "at": "2026-12-27T08:35:59.599Z",
             "reached": false
           }
         ]
@@ -5018,7 +5327,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 279,
+        "latencyMs": 211,
         "model": null,
         "leftOut": 0
       },
@@ -5032,7 +5341,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 226,
+        "latencyMs": 213,
         "model": null,
         "leftOut": 0
       },
@@ -5052,7 +5361,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 361,
+        "latencyMs": 273,
         "model": null,
         "leftOut": 0
       },
@@ -5066,14 +5375,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 260,
+        "latencyMs": 229,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_8rly6F9GzbhfLurp-oVV5g",
+        "order_id": "ord_V84zmdQ2HXtiJS-6dp4DsA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R073",
@@ -5092,32 +5401,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 39,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 39,
-        "placed_at": "2026-12-26T10:10:05.676Z",
+        "placed_at": "2026-12-27T08:32:30.488Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:05.676Z",
+            "at": "2026-12-27T08:32:30.488Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:25.676Z",
+            "at": "2026-12-27T08:32:50.488Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:20.676Z",
+            "at": "2026-12-27T08:33:45.488Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:20.676Z",
+            "at": "2026-12-27T08:34:45.488Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:35.676Z",
+            "at": "2026-12-27T08:36:00.488Z",
             "reached": false
           }
         ]
@@ -5149,7 +5463,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 266,
+        "latencyMs": 276,
         "model": null,
         "leftOut": 0
       },
@@ -5168,7 +5482,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 280,
+        "latencyMs": 231,
         "model": null,
         "leftOut": 0
       },
@@ -5188,7 +5502,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 476,
+        "latencyMs": 319,
         "model": null,
         "leftOut": 0
       },
@@ -5202,14 +5516,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 237,
+        "latencyMs": 351,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_Dv9etyiCc0dqwMCUhFBSQA",
+        "order_id": "ord_YKjPFli2tvWQf9psIu05KA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R008",
@@ -5228,32 +5542,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 59,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 59,
-        "placed_at": "2026-12-26T10:10:07.681Z",
+        "placed_at": "2026-12-27T08:32:31.999Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:07.681Z",
+            "at": "2026-12-27T08:32:31.999Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:27.681Z",
+            "at": "2026-12-27T08:32:51.999Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:22.681Z",
+            "at": "2026-12-27T08:33:46.999Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:22.681Z",
+            "at": "2026-12-27T08:34:46.999Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:37.681Z",
+            "at": "2026-12-27T08:36:01.999Z",
             "reached": false
           }
         ]
@@ -5285,7 +5604,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 328,
+        "latencyMs": 346,
         "model": null,
         "leftOut": 0
       },
@@ -5299,14 +5618,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 317,
+        "latencyMs": 254,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_Rpy1p3JaeHpmhe7rNzZSwA",
+        "order_id": "ord_EOPtV0YqcO7vOtGCy5RgNA",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R100",
@@ -5325,32 +5644,37 @@
         "split": [],
         "address": "Hyderabad city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:10:06.762Z",
+        "placed_at": "2026-12-27T08:32:31.067Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:06.762Z",
+            "at": "2026-12-27T08:32:31.067Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:26.762Z",
+            "at": "2026-12-27T08:32:51.067Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:21.762Z",
+            "at": "2026-12-27T08:33:46.067Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:21.762Z",
+            "at": "2026-12-27T08:34:46.067Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:36.762Z",
+            "at": "2026-12-27T08:36:01.067Z",
             "reached": false
           }
         ]
@@ -5382,7 +5706,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 282,
+        "latencyMs": 254,
         "model": null,
         "leftOut": 0
       },
@@ -5396,14 +5720,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 312,
+        "latencyMs": 335,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_3CHATUv4YVfPnyifREDjZQ",
+        "order_id": "ord_0ow2XtlJNuVm4r8WQ4sOMw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R107",
@@ -5422,32 +5746,37 @@
         "split": [],
         "address": "Pune city centre",
         "eta_minutes": 24,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 24,
-        "placed_at": "2026-12-26T10:10:06.624Z",
+        "placed_at": "2026-12-27T08:32:31.259Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:06.624Z",
+            "at": "2026-12-27T08:32:31.259Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:26.624Z",
+            "at": "2026-12-27T08:32:51.259Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:21.624Z",
+            "at": "2026-12-27T08:33:46.259Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:21.624Z",
+            "at": "2026-12-27T08:34:46.259Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:36.624Z",
+            "at": "2026-12-27T08:36:01.259Z",
             "reached": false
           }
         ]
@@ -5479,7 +5808,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 478,
+        "latencyMs": 380,
         "model": null,
         "leftOut": 0
       },
@@ -5493,14 +5822,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 249,
+        "latencyMs": 242,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_3sqMWsDV803DwSmymGqhOA",
+        "order_id": "ord_VAEWDG5__gtKKVKVJypXTQ",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R111",
@@ -5519,32 +5848,37 @@
         "split": [],
         "address": "Delhi city centre",
         "eta_minutes": 49,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 49,
-        "placed_at": "2026-12-26T10:10:07.694Z",
+        "placed_at": "2026-12-27T08:32:32.337Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:07.694Z",
+            "at": "2026-12-27T08:32:32.337Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:27.694Z",
+            "at": "2026-12-27T08:32:52.337Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:22.694Z",
+            "at": "2026-12-27T08:33:47.337Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:22.694Z",
+            "at": "2026-12-27T08:34:47.337Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:37.694Z",
+            "at": "2026-12-27T08:36:02.337Z",
             "reached": false
           }
         ]
@@ -5569,7 +5903,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 227,
+        "latencyMs": 394,
         "model": null,
         "leftOut": 0
       },
@@ -5589,7 +5923,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 252,
+        "latencyMs": 269,
         "model": null,
         "leftOut": 0
       },
@@ -5603,14 +5937,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 260,
+        "latencyMs": 230,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_b_q5mTHue8pKCKepIf4kRg",
+        "order_id": "ord_L94klL2XoI4jjR-BToq5-A",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R072",
@@ -5629,32 +5963,37 @@
         "split": [],
         "address": "Chennai city centre",
         "eta_minutes": 42,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 42,
-        "placed_at": "2026-12-26T10:10:08.910Z",
+        "placed_at": "2026-12-27T08:32:33.430Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:08.910Z",
+            "at": "2026-12-27T08:32:33.430Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:28.910Z",
+            "at": "2026-12-27T08:32:53.430Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:23.910Z",
+            "at": "2026-12-27T08:33:48.430Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:23.910Z",
+            "at": "2026-12-27T08:34:48.430Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:38.910Z",
+            "at": "2026-12-27T08:36:03.430Z",
             "reached": false
           }
         ]
@@ -5679,7 +6018,7 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 233,
+        "latencyMs": 241,
         "model": null,
         "leftOut": 0
       },
@@ -5699,7 +6038,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 354,
+        "latencyMs": 273,
         "model": null,
         "leftOut": 0
       },
@@ -5713,14 +6052,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 265,
+        "latencyMs": 263,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_vspoxqDvvwnBCBLv2DyxUg",
+        "order_id": "ord_vyXz4ifDzouUz-xDyPA_Rw",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R068",
@@ -5739,32 +6078,37 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 41,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 41,
-        "placed_at": "2026-12-26T10:10:09.314Z",
+        "placed_at": "2026-12-27T08:32:33.603Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:09.314Z",
+            "at": "2026-12-27T08:32:33.603Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:29.314Z",
+            "at": "2026-12-27T08:32:53.603Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:24.314Z",
+            "at": "2026-12-27T08:33:48.603Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:24.314Z",
+            "at": "2026-12-27T08:34:48.603Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:39.314Z",
+            "at": "2026-12-27T08:36:03.603Z",
             "reached": false
           }
         ]
@@ -5810,14 +6154,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 285,
+        "latencyMs": 475,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_PLUaMOt0Nf2oFgJZHFVihw",
+        "order_id": "ord_TVQMAGpUWKoDY4E9N_MRmg",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R085",
@@ -5836,32 +6180,37 @@
         "split": [],
         "address": "Bengaluru city centre",
         "eta_minutes": 20,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": []
+        },
         "minutes_left": 20,
-        "placed_at": "2026-12-26T10:10:09.486Z",
+        "placed_at": "2026-12-27T08:32:34.003Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:09.486Z",
+            "at": "2026-12-27T08:32:34.003Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:29.486Z",
+            "at": "2026-12-27T08:32:54.003Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:24.486Z",
+            "at": "2026-12-27T08:33:49.003Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:24.486Z",
+            "at": "2026-12-27T08:34:49.003Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:39.486Z",
+            "at": "2026-12-27T08:36:04.003Z",
             "reached": false
           }
         ]
@@ -5893,7 +6242,7 @@
         "waiting": true,
         "askedAgain": false,
         "orders": 0,
-        "latencyMs": 296,
+        "latencyMs": 300,
         "model": null,
         "leftOut": 0
       },
@@ -5912,7 +6261,7 @@
         "waiting": true,
         "askedAgain": true,
         "orders": 0,
-        "latencyMs": 271,
+        "latencyMs": 780,
         "model": null,
         "leftOut": 0
       },
@@ -5926,14 +6275,14 @@
         "waiting": false,
         "askedAgain": false,
         "orders": 1,
-        "latencyMs": 478,
+        "latencyMs": 1165,
         "model": null,
         "leftOut": 0
       }
     ],
     "orders": [
       {
-        "order_id": "ord_9PoefkuzTgN17OhA_HfCrw",
+        "order_id": "ord_4wLHMBMjVOt9xE2HQvVZ4w",
         "status": "PLACED",
         "restaurant": {
           "restaurant_id": "R068",
@@ -5952,32 +6301,39 @@
         "split": [],
         "address": "Mumbai city centre",
         "eta_minutes": 49,
+        "approval": {
+          "via": "genie",
+          "assistant": "Evaluation",
+          "asked_twice_because": [
+            "HIGH_VALUE"
+          ]
+        },
         "minutes_left": 49,
-        "placed_at": "2026-12-26T10:10:10.311Z",
+        "placed_at": "2026-12-27T08:32:37.593Z",
         "timeline": [
           {
             "stage": "PLACED",
-            "at": "2026-12-26T10:10:10.311Z",
+            "at": "2026-12-27T08:32:37.593Z",
             "reached": true
           },
           {
             "stage": "ACCEPTED",
-            "at": "2026-12-26T10:10:30.311Z",
+            "at": "2026-12-27T08:32:57.593Z",
             "reached": false
           },
           {
             "stage": "PREPARING",
-            "at": "2026-12-26T10:11:25.311Z",
+            "at": "2026-12-27T08:33:52.593Z",
             "reached": false
           },
           {
             "stage": "OUT_FOR_DELIVERY",
-            "at": "2026-12-26T10:12:25.311Z",
+            "at": "2026-12-27T08:34:52.593Z",
             "reached": false
           },
           {
             "stage": "DELIVERED",
-            "at": "2026-12-26T10:13:40.311Z",
+            "at": "2026-12-27T08:36:07.593Z",
             "reached": false
           }
         ]
