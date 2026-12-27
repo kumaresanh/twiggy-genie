@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useQuestion } from "@/components/ui/dialog";
 import { price } from "@/components/ui/food";
 import { login, RequestError, request, useAction } from "@/components/ui/request";
 import { addDish, setQuantity } from "./items";
@@ -34,6 +35,7 @@ function useCartState(initial: CartView | null) {
     if (current === version.current) update(latest);
   }, [update]);
   const { busy, error, run } = useAction();
+  const ask = useQuestion();
   const isGroup = !!cart?.group;
   useEffect(() => {
     if (!isGroup) return;
@@ -66,7 +68,13 @@ function useCartState(initial: CartView | null) {
         next = await work(false);
       } catch (e) {
         if (!(e instanceof RequestError) || e.code !== "CART_RESTAURANT_CONFLICT") throw e;
-        if (!confirm(`${e.message} Start a new order?`)) return;
+        const isNew = await ask({
+          title: "Start a new order?",
+          text: e.message,
+          yes: "Start a new order",
+          no: "Keep my order",
+        });
+        if (!isNew) return;
         next = await work(true);
       }
       update(next);

@@ -1,6 +1,7 @@
 "use client";
 import type { Commerce } from "@twiggy/commerce";
 import { useEffect, useState } from "react";
+import { useQuestion } from "@/components/ui/dialog";
 import { price } from "@/components/ui/food";
 import { request, useAction } from "@/components/ui/request";
 import { CLIENTS, type Client, setup } from "./setup";
@@ -44,6 +45,7 @@ export function Connect({ initial }: { initial: Entry[] }) {
   const [client, choose] = useState<Client>("Claude");
   const [url, setUrl] = useState("");
   const { busy, error, run } = useAction();
+  const ask = useQuestion();
   useEffect(() => setUrl(`${location.origin}/mcp`), []);
   const { steps, values } = setup(client, url, issued?.token ?? "YOUR_TOKEN");
   return (
@@ -113,8 +115,14 @@ export function Connect({ initial }: { initial: Entry[] }) {
               className="text-chilli"
               type="button"
               disabled={busy}
-              onClick={() => {
-                if (confirm(`Revoke ${entry.name}?`))
+              onClick={async () => {
+                const isSure = await ask({
+                  title: `Revoke ${entry.name}?`,
+                  text: "An assistant that uses this token loses its access.",
+                  yes: "Revoke",
+                  no: "Keep it",
+                });
+                if (isSure)
                   void run(async () => {
                     await request(`tokens/${entry.id}`, "DELETE");
                     if (entry.id === issued?.id) setIssued(null);

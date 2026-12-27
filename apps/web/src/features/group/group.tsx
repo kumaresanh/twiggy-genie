@@ -3,6 +3,7 @@ import type { GroupView } from "@twiggy/core";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useQuestion } from "@/components/ui/dialog";
 import { DishArt } from "@/components/ui/dish-art";
 import { price } from "@/components/ui/food";
 import { RequestError, request, useAction } from "@/components/ui/request";
@@ -40,6 +41,7 @@ function Join({
 }) {
   const { busy, error, run } = useAction();
   const { refresh } = useCart();
+  const ask = useQuestion();
   async function join(name: string, replace_cart: boolean) {
     joined(await request<GroupView>(`group/${id}`, "POST", { name, replace_cart }));
     await refresh();
@@ -56,7 +58,13 @@ function Join({
             await join(name, false);
           } catch (e) {
             if (!(e instanceof RequestError) || e.code !== "CART_RESTAURANT_CONFLICT") throw e;
-            if (confirm(`${e.message} Join anyway?`)) await join(name, true);
+            const isSure = await ask({
+              title: "Join anyway?",
+              text: e.message,
+              yes: "Join the order",
+              no: "Keep my order",
+            });
+            if (isSure) await join(name, true);
           }
         });
       }}
@@ -76,6 +84,7 @@ function Join({
 export function Group({ id, initial, limits }: { id: string; initial: GroupView; limits: string }) {
   const { group, setGroup, ended } = useGroup(id, initial);
   const { busy, error, run } = useAction();
+  const ask = useQuestion();
   const { host, role, restaurant, people, total, order } = group;
   const isHost = role === "host";
   if (ended || !restaurant)
@@ -138,11 +147,16 @@ export function Group({ id, initial, limits }: { id: string; initial: GroupView;
                 type="button"
                 className="btn secondary"
                 disabled={busy}
-                onClick={() => {
-                  const what = isHost
-                    ? "Stop the group order? Your friends’ dishes will be removed."
-                    : "Leave? Your dishes will be removed.";
-                  if (!confirm(what)) return;
+                onClick={async () => {
+                  const isSure = await ask({
+                    title: isHost ? "Stop the group order?" : "Leave the group order?",
+                    text: isHost
+                      ? "Your friends’ dishes will be removed."
+                      : "Your dishes will be removed.",
+                    yes: isHost ? "Stop it" : "Leave",
+                    no: "Go back",
+                  });
+                  if (!isSure) return;
                   void run(async () => {
                     await request("group", "DELETE");
                     location.assign(isHost ? "/checkout" : "/");

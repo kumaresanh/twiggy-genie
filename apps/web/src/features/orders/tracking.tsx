@@ -2,6 +2,7 @@
 import type { OrderStatus, OrderView } from "@twiggy/core";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useQuestion } from "@/components/ui/dialog";
 import { price } from "@/components/ui/food";
 import { request, useAction } from "@/components/ui/request";
 import { Again, Friends, Lines } from "@/features/cart/cart";
@@ -86,6 +87,7 @@ export function OrderCard({
 export function Tracking({ initial }: { initial: OrderView }) {
   const { order, cancel, error } = useTracking(initial);
   const action = useAction();
+  const ask = useQuestion();
   const { status, placed_at, restaurant, address, items, total, eta_minutes, split, approval } =
     order;
   const time = new Date(Date.parse(placed_at) + eta_minutes * 60000).toLocaleTimeString("en-IN", {
@@ -113,8 +115,14 @@ export function Tracking({ initial }: { initial: OrderView }) {
               type="button"
               className="btn secondary"
               disabled={action.busy}
-              onClick={() => {
-                if (confirm("Cancel this order?")) void action.run(cancel);
+              onClick={async () => {
+                const isSure = await ask({
+                  title: "Cancel this order?",
+                  text: `${restaurant.name} will not cook it.`,
+                  yes: "Cancel order",
+                  no: "Keep order",
+                });
+                if (isSure) void action.run(cancel);
               }}
             >
               Cancel order

@@ -6,6 +6,7 @@ import "@fontsource/mukta/700.css";
 import "./globals.css";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { QuestionProvider } from "@/components/ui/dialog";
 import { Header, Phone } from "@/components/ui/frame";
 import { CartProvider } from "@/features/cart/cart";
 import { viewer } from "@/server/viewer";
@@ -17,21 +18,23 @@ export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <CartProvider initial={cart}>
-          <a href="#main" className="sr-only focus:not-sr-only">
-            Skip to food
-          </a>
-          <Header city={city} address={profile?.address ?? null} />
-          <main id="main" tabIndex={-1}>
-            {children}
-          </main>
-          <footer className="bg-mist text-sm text-muted">
-            <div className="wrap flex flex-wrap justify-between gap-3 py-5">
-              Demo orders, no real payment.<Link href="/connect">Connect your assistant</Link>
-            </div>
-          </footer>
-          <Phone />
-        </CartProvider>
+        <QuestionProvider>
+          <CartProvider initial={cart}>
+            <a href="#main" className="sr-only focus:not-sr-only">
+              Skip to food
+            </a>
+            <Header city={city} address={profile?.address ?? null} />
+            <main id="main" tabIndex={-1}>
+              {children}
+            </main>
+            <footer className="bg-mist text-sm text-muted">
+              <div className="wrap flex flex-wrap justify-between gap-3 py-5">
+                Demo orders, no real payment.<Link href="/connect">Connect your assistant</Link>
+              </div>
+            </footer>
+            <Phone />
+          </CartProvider>
+        </QuestionProvider>
       </body>
     </html>
   );
