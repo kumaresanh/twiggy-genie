@@ -3,6 +3,7 @@ import { schema } from "@twiggy/database";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { startTwiggy, type Twiggy } from "../../../tests/contract/harness.ts";
+import config from "../next.config.ts";
 import { withinLimit } from "../src/server/rate-limit.ts";
 
 const SITE = "https://twiggy.test";
@@ -86,6 +87,14 @@ test("a demo signs in a fresh customer with a usual and no pending cart", async 
   expect(limit?.resetsAt.getTime()).toBeGreaterThan(Date.now() + 59 * 60_000);
   await db.update(schema.rateLimits).set({ count: 1_000 }).where(eq(schema.rateLimits.key, key));
   expect((await start(SITE)).status).toBe(429);
+});
+
+test("no other site can show our pages in a frame, and only we may use the microphone", async () => {
+  const [everywhere] = await config.headers();
+  const sent = Object.fromEntries(everywhere?.headers.map(({ key, value }) => [key, value]) ?? []);
+  expect(everywhere?.source).toBe("/:path*");
+  expect(sent["Content-Security-Policy"]).toContain("frame-ancestors 'none'");
+  expect(sent["Permissions-Policy"]).toContain("microphone=(self)");
 });
 
 test("a batch uses up the limit as fast as single requests", async () => {

@@ -21,6 +21,16 @@ export default {
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },
         { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        // Another site must not lay our yes button under its own page and catch the click.
+        {
+          key: "Content-Security-Policy",
+          value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+        },
+        // Genie listens on this site only, and nothing here needs the camera or the position.
+        {
+          key: "Permissions-Policy",
+          value: "microphone=(self), camera=(), geolocation=(), payment=()",
+        },
       ],
     },
     {
