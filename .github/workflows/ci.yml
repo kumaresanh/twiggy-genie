@@ -25,7 +25,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run check
 
   # Installs only the website, as Vercel does, so a missing package shows here first.
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci -w @twiggy/web
+      - run: npm ci --ignore-scripts -w @twiggy/web
       - run: npm run build
 
   postgres:
@@ -68,7 +68,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run db:setup
       # One file after another, because they share this database and change its menu.
       - run: npx vitest run tests/contract --no-file-parallelism
