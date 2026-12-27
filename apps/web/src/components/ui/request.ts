@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { learnTime } from "./time.ts";
 
 export class RequestError extends Error {
   code: string;
@@ -18,6 +19,7 @@ export function login() {
 }
 
 export async function checked(response: Response) {
+  learnTime(response);
   if (response.ok) return response;
   const body = await response.json().catch(() => null);
   const problem = body?.error ?? body;

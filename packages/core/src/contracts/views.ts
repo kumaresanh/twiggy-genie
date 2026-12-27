@@ -92,6 +92,7 @@ export const cartView = z.object({
     .describe("Set in a group order. Only the host places it"),
   total: z.number(),
   eta_minutes: z.number().nullable(),
+  travel_minutes: z.number().nullable().describe("The part of eta_minutes after the cooking"),
   address: z.string(),
   budget: z.number().nullable(),
   notes: z.array(z.string()),

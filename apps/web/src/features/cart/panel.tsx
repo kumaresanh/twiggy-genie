@@ -91,7 +91,11 @@ export function Bag({ mobile = false }: { mobile?: boolean }) {
   const amount = price(cart?.total ?? 0);
   if (!mobile)
     return (
-      <Link href="/checkout" className="bag" aria-label={`Your order, ${count} dishes`}>
+      <Link
+        href="/checkout"
+        className="bag"
+        aria-label={`Your order, ${count} ${count === 1 ? "dish" : "dishes"}`}
+      >
         <ShoppingBag />
         {count > 0 && (
           <>

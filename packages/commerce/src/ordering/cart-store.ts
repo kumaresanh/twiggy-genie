@@ -6,6 +6,7 @@ import {
   DomainError,
   deliveryEtaMinutes,
   type Restaurant,
+  travelMinutes,
 } from "@twiggy/core";
 import { type Database, schema } from "@twiggy/database";
 import { asc, eq, inArray, or, type SQL, sql } from "drizzle-orm";
@@ -152,6 +153,7 @@ export function presentCart(
 ): CartView {
   const { restaurant, lines, friends, shareId } = cart;
   const { group } = customer;
+  const eta = etaOf(cart, customer);
   return {
     restaurant: restaurant && { restaurant_id: restaurant.id, name: restaurant.name },
     items: presentLines(lines),
@@ -164,7 +166,9 @@ export function presentCart(
       ? { group_id: shareId, role: "host", host: "" }
       : group && { group_id: group.id, role: "friend", host: group.host },
     total: totalOf(cart),
-    eta_minutes: etaOf(cart, customer),
+    eta_minutes: eta,
+    travel_minutes:
+      eta === null || !restaurant ? null : travelMinutes(restaurant, customer.location),
     address: customer.address,
     budget: customer.budget,
     notes: lines.length > 0 ? verificationNotes(restrictions) : [],

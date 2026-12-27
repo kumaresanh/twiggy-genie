@@ -27,8 +27,7 @@ function Address({ city, address }: { city: City; address: string | null }) {
       <span className="min-w-0">
         <small className="block text-[13px] text-muted">Deliver to</small>
         <b className="block truncate">
-          {address ? `${address}, ` : ""}
-          {city}
+          {address && !address.includes(city) ? `${address}, ${city}` : (address ?? city)}
         </b>
       </span>
       <ChevronDown />

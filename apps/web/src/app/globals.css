@@ -493,6 +493,21 @@
     font-size: 24px;
     white-space: nowrap;
   }
+  .arrival {
+    @apply mt-3.5 space-y-2;
+  }
+  .arrival ul {
+    @apply flex gap-1.5 text-sm leading-tight;
+  }
+  .arrival li {
+    @apply flex basis-0 items-center gap-1.5 whitespace-nowrap pt-2.5 border-t-[5px] border-mango;
+  }
+  .arrival li + li {
+    @apply border-leaf;
+  }
+  .arrival svg {
+    @apply w-4 shrink-0;
+  }
   .progress {
     @apply grid grid-cols-5 gap-1.5 py-2 text-sm text-muted leading-tight;
   }

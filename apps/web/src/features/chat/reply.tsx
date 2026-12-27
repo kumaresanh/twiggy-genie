@@ -1,4 +1,4 @@
-import type { GenieMessage } from "@twiggy/agent/messages";
+import { CHECK_AGAIN, type GenieMessage } from "@twiggy/agent/messages";
 import { useCart } from "@/features/cart/cart";
 import { Results } from "@/features/catalogue/cards";
 import { Confirm, Snapshot } from "@/features/checkout/confirm";
@@ -70,6 +70,7 @@ export function Reply({
               second={!preview || !!check.is_second_ask}
               disabled={false}
               yes={() => send("Yes, place the order")}
+              again={() => send(CHECK_AGAIN)}
             />
           )}
         </section>

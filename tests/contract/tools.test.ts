@@ -64,6 +64,19 @@ test.each([
   expect((await twiggy.endpoint.handle(request)).status).toBe(401);
 });
 
+test("a cart tells how much of its time is cooking, by the slowest dish, and how much is travel", async () => {
+  const { token } = await newUser(twiggy.commerce);
+  const { call } = await connect(twiggy, token);
+  expect((await call("view_cart")).body).toMatchObject({ eta_minutes: null, travel_minutes: null });
+  await call("add_to_cart", { dish_id: "D0001", quantity: 1 });
+  const { body } = await call("add_to_cart", { dish_id: "D0020", quantity: 1 });
+  const { dishes } = (await call("get_menu", { restaurant_id: "R001" })).body;
+  const cooking = ["D0001", "D0020"].map(
+    (id) => dishes.find((dish: { dish_id: string }) => dish.dish_id === id).prep_minutes,
+  );
+  expect(body.eta_minutes - body.travel_minutes).toBe(Math.max(...cooking));
+});
+
 test("an evaluation token stops working after a day", async () => {
   const { token } = await newUser(twiggy.commerce);
   expect(await twiggy.commerce.resolveAccessToken(token)).not.toBeNull();

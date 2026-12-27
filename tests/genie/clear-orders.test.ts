@@ -1,3 +1,4 @@
+import { CHECK_AGAIN } from "@twiggy/agent/messages";
 import type { Weather } from "@twiggy/core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { startTwiggy, type Twiggy } from "../contract/harness.ts";
@@ -155,6 +156,22 @@ test.each([
   const { tools } = await chat.say(text);
   expect(tools.at(-1)).toMatchObject({ type: "tool-preview_order", state: "output-available" });
   expect((await chat.cart())[0]).toMatch(dish);
+});
+
+test("the button of an old check shows the order again and never orders by itself", async () => {
+  const chat = await startChat();
+  await chat.say("order a masala dosa");
+  try {
+    for (const minutes of [0, 6]) {
+      twiggy.clock.offsetMs = minutes * 60_000;
+      expect((await chat.say(CHECK_AGAIN)).names).toEqual(["preview_order"]);
+    }
+    const { orders } = await twiggy.commerce.listOrders(chat.userId);
+    expect(orders).toEqual([]);
+    expect((await chat.say("yes")).text).toContain("Order placed: 1 ×");
+  } finally {
+    twiggy.clock.offsetMs = 0;
+  }
 });
 
 test("a restaurant that is not here is said at once, and no model can leave it out", async () => {

@@ -8,6 +8,7 @@ import { price } from "@/components/ui/food";
 import { failure, request, useAction } from "@/components/ui/request";
 import { Friends, Lines, useCart } from "@/features/cart/cart";
 import { Notes } from "@/features/catalogue/cards";
+import { Arrival } from "./arrival";
 import { Confirm, Snapshot, warning } from "./confirm";
 import { sameCart } from "./snapshot";
 
@@ -46,9 +47,7 @@ export function Checkout({ limits }: { limits: string }) {
               </p>
               <Link href="/profile?next=/checkout">Change</Link>
             </div>
-            <p className="text-muted">
-              Arrives in about {cart.eta_minutes} minutes, including cooking and travel.
-            </p>
+            <Arrival eta={cart.eta_minutes ?? 0} travel={cart.travel_minutes ?? 0} />
           </section>
           <section className="panel">
             <h2>{cart.restaurant.name}</h2>
@@ -135,6 +134,7 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
           check={check}
           second={!!second || !!check.is_second_ask}
           disabled={busy || editing}
+          again={() => location.reload()}
           yes={() =>
             run(async () => {
               const result = await request<PlaceOrderView>("orders", "POST", {
@@ -149,14 +149,16 @@ function Review({ limits, cart }: { limits: string; cart: CartView }) {
         <p className="fine">Demo order, no real payment.</p>
       )}
       {(problem || error) && <p role="alert">{problem || error}</p>}
-      <button
-        type="button"
-        className="btn secondary w-full"
-        disabled={busy || editing}
-        onClick={() => location.reload()}
-      >
-        {second && !error && !changed ? "No, let me change it" : "Check again"}
-      </button>
+      {(second || changed || problem || error) && (
+        <button
+          type="button"
+          className="btn secondary w-full"
+          disabled={busy || editing}
+          onClick={() => location.reload()}
+        >
+          {second && !error && !changed ? "No, let me change it" : "Check again"}
+        </button>
+      )}
     </aside>
   );
 }

@@ -3,8 +3,8 @@ import type { PlaceOrderView } from "@twiggy/core";
 import { explainReconfirmation } from "@twiggy/core";
 import { useEffect, useState } from "react";
 import { price } from "@/components/ui/food";
+import { clock, secondsLeft } from "@/components/ui/time";
 import { Friends, Lines } from "@/features/cart/cart";
-import { clock, secondsLeft } from "./time";
 
 type Confirmation = NonNullable<PlaceOrderView["second_confirmation"]>;
 
@@ -23,28 +23,52 @@ export function Snapshot({ check }: { check: Confirmation }) {
 
 export const warning = explainReconfirmation;
 
-export function Confirm({
-  check,
-  second,
-  disabled,
-  yes,
-}: {
+interface Question {
   check: Confirmation;
   second: boolean;
   disabled: boolean;
   yes: () => void;
-}) {
+  /** Shows the order as it is now, with a new question. It is never a yes. */
+  again: () => void;
+}
+
+export function Confirm(question: Question) {
+  const { check } = question;
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     function tick() {
-      const remaining = secondsLeft(check.expires_at, Date.now());
+      const remaining = secondsLeft(check.expires_at);
       setLeft(remaining);
       if (remaining > 0) timer = setTimeout(tick, 1000);
     }
     tick();
     return () => clearTimeout(timer);
   }, [check.expires_at]);
+  return <Ask {...question} left={left} />;
+}
+
+/** The server refuses a yes that comes too late, so then the button offers a new check. */
+export function Ask({
+  check,
+  second,
+  disabled,
+  yes,
+  again,
+  left,
+}: Question & { left: number | null }) {
+  // While a yes is on its way, the button waits for the answer.
+  if (left === 0 && !disabled)
+    return (
+      <>
+        <p className="notice" role="status">
+          <b>Time is up.</b> Prices and kitchens can change, so please look once more.
+        </p>
+        <button type="button" className="btn w-full" onClick={again}>
+          Check again
+        </button>
+      </>
+    );
   return (
     <>
       {second && (
@@ -61,12 +85,7 @@ export function Confirm({
         {second ? `Yes, ${price(check.total)} is fine` : "Yes, place order"}
       </button>
       <p className="fine mt-2">
-        Demo order, no real payment.{" "}
-        {left === 0 ? (
-          <span role="status">This check may have expired.</span>
-        ) : (
-          left !== null && `About ${clock(left)} left.`
-        )}
+        Demo order, no real payment. {left !== null && `About ${clock(left)} left.`}
       </p>
     </>
   );

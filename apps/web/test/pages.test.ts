@@ -10,6 +10,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, test, vi } from "vitest";
 import { checked, failure } from "../src/components/ui/request.ts";
+import { clock, learnTime, secondsLeft } from "../src/components/ui/time.ts";
 import { AuthForm } from "../src/features/account/auth.tsx";
 import { addDish, setQuantity } from "../src/features/cart/items.ts";
 import { Notes } from "../src/features/catalogue/cards.tsx";
@@ -32,14 +33,16 @@ import {
   spokenAnswer,
   voiceTurn,
 } from "../src/features/chat/voice.ts";
+import { Arrival } from "../src/features/checkout/arrival.tsx";
+import { Ask } from "../src/features/checkout/confirm.tsx";
 import { sameCart } from "../src/features/checkout/snapshot.ts";
-import { clock, secondsLeft } from "../src/features/checkout/time.ts";
 import { CLIENTS, setup } from "../src/features/connect/setup.ts";
 import { finished, followOrder } from "../src/features/orders/timing.ts";
 import { isDomainError } from "../src/server/domain-error.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 const NO_DISHES: SearchView = {
@@ -131,14 +134,55 @@ test("trace reports only known counts and keeps a refused step's reason", () => 
   ).toBe("Stopped. Contains egg.");
 });
 
-test("counts down from five minutes and never goes negative", () => {
-  const expires = new Date(300000).toISOString();
-  expect([0, 299999, 300000, 400000].map((now) => clock(secondsLeft(expires, now)))).toEqual([
-    "5:00",
-    "0:01",
-    "0:00",
-    "0:00",
-  ]);
+const answerAt = (time: number) =>
+  new Response(null, { headers: { date: new Date(time).toUTCString() } });
+
+test.each([
+  ["right", 0],
+  ["ten minutes fast", 600_000],
+  ["an hour slow", -3_600_000],
+])("counts down from five minutes on a clock that is %s", (_, wrong) => {
+  const start = Date.UTC(2026, 11, 27);
+  const expires = new Date(start + 300_000).toISOString();
+  vi.useFakeTimers({ now: start + wrong });
+  learnTime(answerAt(start));
+  // An answer without a time changes nothing.
+  learnTime(new Response());
+  const shown = [0, 299_999, 300_000, 400_000].map((passed) => {
+    vi.setSystemTime(start + wrong + passed);
+    return clock(secondsLeft(expires));
+  });
+  expect(shown).toEqual(["5:00", "0:01", "0:00", "0:00"]);
+});
+
+test("when the time is up, the button asks for a new check and is no yes", () => {
+  const check = {
+    ...cart,
+    confirmation_id: "cnf_1",
+    expires_at: "",
+    asks_again_because: [],
+  };
+  const page = (left: number | null, second = false, disabled = false) => {
+    const none = () => {};
+    return renderToStaticMarkup(
+      createElement(Ask, { check, second, left, disabled, yes: none, again: none }),
+    );
+  };
+  expect(page(null)).toContain("Yes, place order");
+  expect(page(1)).toContain("About 0:01 left.");
+  for (const second of [false, true]) {
+    expect(page(0, second)).toContain("Check again");
+    expect(page(0, second)).not.toMatch(/Yes/);
+  }
+  // A yes that is on its way may still count.
+  expect(page(0, false, true)).toContain("Yes, place order");
+});
+
+test("the time of arrival is shown in its two parts", () => {
+  const page = renderToStaticMarkup(createElement(Arrival, { eta: 20, travel: 8 }));
+  expect(page).toContain("20 minutes");
+  expect(page).toContain("12 min cooking");
+  expect(page).toContain("8 min on the way");
 });
 
 const restaurant = { restaurant_id: "R001", name: "Dosa House" };
@@ -148,6 +192,7 @@ const cart: CartView = {
   items: [dosa],
   total: 100,
   eta_minutes: 20,
+  travel_minutes: 8,
   address: "1 Hill Road",
   budget: null,
   friends: [],

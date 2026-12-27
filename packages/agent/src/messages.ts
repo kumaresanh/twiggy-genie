@@ -20,6 +20,9 @@ import type { OpenQuestion } from "./memory/state.ts";
  */
 export type GenieMessage = UIMessage<GenieMetadata, Record<string, never>, GenieTools>;
 
+/** What the page says for the user when a preview is too old. It must never count as a yes. */
+export const CHECK_AGAIN = "Check my cart again";
+
 type Step<Input, Output> = { input: Input; output: Output };
 type OrderId = { order_id: string };
 
