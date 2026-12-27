@@ -70,6 +70,23 @@ describe.skipIf(!site)("running site", () => {
     await client.close();
   }, 30_000);
 
+  test.each([{}, { Accept: "*/*" }, { Accept: "application/json" }])(
+    "a small script gets plain JSON from /mcp with %j",
+    async (accept) => {
+      const ask = (method: string, params: object) =>
+        http("/mcp", {
+          method: "POST",
+          headers: { ...bearer, ...accept },
+          body: { jsonrpc: "2.0", id: 1, method, params },
+        });
+      const { status, body } = await ask("tools/list", {});
+      expect(status).toBe(200);
+      expect(body.result.tools).toHaveLength(11);
+      const cart = await ask("tools/call", { name: "view_cart", arguments: {} });
+      expect(cart.body.result.structuredContent.address).toContain("Bengaluru");
+    },
+  );
+
   test("MCP and REST answer 401 without a token", async () => {
     const list = { jsonrpc: "2.0", id: 1, method: "tools/list" };
     const mcp = await http("/mcp", { method: "POST", body: list });

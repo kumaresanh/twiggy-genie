@@ -91,6 +91,12 @@ export function createMcpEndpoint(commerce: Commerce) {
     }
     const headers = new Headers(request.headers);
     headers.set("accept", "application/json, text/event-stream");
+    // On the website the request is an object of Next.js, and `new Request` cannot copy that.
+    const complete = new Request(request.url, {
+      method: "POST",
+      headers,
+      body: await request.text(),
+    });
     const transport = new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
@@ -98,7 +104,7 @@ export function createMcpEndpoint(commerce: Commerce) {
     const server = serverFor(authInfo);
     try {
       await server.connect(transport);
-      return await transport.handleRequest(new Request(request, { headers }), { authInfo });
+      return await transport.handleRequest(complete, { authInfo });
     } finally {
       await server.close();
     }
